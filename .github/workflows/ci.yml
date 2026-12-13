@@ -20,3 +20,25 @@ jobs:
       - name: Check dist size budget (< 5 MB)
         run: test $(du -sk dist | cut -f1) -lt 5120
       - run: npm audit --omit=dev --audit-level=high
+
+  rust-and-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: astral-sh/setup-uv@v6
+      - run: cargo fmt --check --manifest-path crates/finmentor-core/Cargo.toml
+      - run: cargo clippy --manifest-path crates/finmentor-core/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path crates/finmentor-core/Cargo.toml
+      - name: Build PyO3 extension and run golden fixtures
+        run: |
+          uv venv --python 3.12 crates/finmentor-core/.venv
+          uv pip install --python crates/finmentor-core/.venv/bin/python maturin pytest
+          source crates/finmentor-core/.venv/bin/activate
+          maturin develop --manifest-path crates/finmentor-core/Cargo.toml
+          pytest crates/finmentor-core/tests/test_golden_fixtures.py
