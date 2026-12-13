@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {
   BookOpenCheck,
   HelpCircle,
@@ -26,7 +26,7 @@ import type {
   Transaction,
   WorkspaceTab,
 } from './types/finance';
-import {UI_COPY} from './services/i18nService';
+import {UI_COPY, getProfileDisplayName} from './services/i18nService';
 import {PERSONA_PRESETS, type PersonaPreset} from './services/personasData';
 import {
   COUNTRY_PAYROLL_PRESETS,
@@ -38,7 +38,16 @@ import {
   getEffectiveAnnualPayments,
   getProfileCountryCode,
 } from './services/payrollService';
-import {storageRepository} from './services/storageService';
+import {
+  StoragePersistenceError,
+  storageRepository,
+  type StateSnapshot,
+} from './services/storageService';
+import {
+  buildBackupFilename,
+  hasExistingWorkspaceData,
+  type StorageAlert,
+} from './services/storageDiagnostics';
 import {
   FinMentorLockup,
   OfflineIndicator,
@@ -55,9 +64,15 @@ import {SimulatorEmpowermentView} from './components/SimulatorEmpowermentView';
 import {TeacherView} from './components/TeacherView';
 import {TutorDrawer} from './components/TutorDrawer';
 import {
+  StorageAlertBanner,
+  WorkspaceConfirmModal,
+  type PendingOverwriteAction,
+} from './components/StorageSafetyDialogs';
+import {
   AboutMissionView,
   ChallengesHubView,
   PrivacyVaultView,
+  type VaultNotice,
 } from './components/HubAboutPrivacyViews';
 
 const LANGUAGE_STORAGE_KEY = 'finmentor_language';
@@ -97,6 +112,12 @@ export default function App() {
     offerPayrollPreset: boolean;
   } | null>(null);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [storageAlert, setStorageAlert] = useState<StorageAlert | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingOverwriteAction | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [snapshots, setSnapshots] = useState<StateSnapshot[]>([]);
+  const [snapshotsLoading, setSnapshotsLoading] = useState(false);
+  const [restoreNotice, setRestoreNotice] = useState<VaultNotice | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('finmentor_theme') === 'dark';
@@ -119,11 +140,54 @@ export default function App() {
     }
   }, [isDark]);
 
-  useEffect(() => {
-    let mounted = true;
-    async function init() {
-      const saved = await storageRepository.loadState();
-      if (!mounted) return;
+  const refreshSnapshots = useCallback(async () => {
+    setSnapshotsLoading(true);
+    try {
+      const list = await storageRepository.listSnapshots();
+      setSnapshots(list);
+    } catch {
+      setSnapshots([]);
+    } finally {
+      setSnapshotsLoading(false);
+    }
+  }, []);
+
+  const saveWorkspaceState = useCallback(async (next: AppState): Promise<boolean> => {
+    try {
+      await storageRepository.saveState(next);
+      setStorageAlert((prev) =>
+        prev?.kind === 'save_failed' || prev?.kind === 'storage_unavailable' ? null : prev,
+      );
+      return true;
+    } catch (err) {
+      const kind =
+        err instanceof StoragePersistenceError && err.code === 'snapshot_failed'
+          ? 'snapshot_failed'
+          : 'save_failed';
+      setStorageAlert({
+        kind,
+        detail: err instanceof Error ? err.message : undefined,
+        retryAction: 'save',
+        pendingState: next,
+      });
+      return false;
+    }
+  }, []);
+
+  const loadWorkspace = useCallback(async () => {
+    try {
+      const {state: saved, errorCode} = await storageRepository.loadStateWithStatus();
+      if (errorCode) {
+        setStorageAlert({
+          kind: errorCode,
+          retryAction: 'reload',
+        });
+      } else {
+        setStorageAlert((prev) =>
+          prev?.kind === 'corrupt_data' || prev?.kind === 'storage_unavailable' ? null : prev,
+        );
+      }
+
       if (saved) {
         setAppState(saved);
         setLauncherCountry(getProfileCountryCode(saved.profile));
@@ -135,19 +199,54 @@ export default function App() {
         const cloned = JSON.parse(JSON.stringify(PERSONA_PRESETS[0].state)) as AppState;
         cloned.profile.language = readInitialLanguage();
         setAppState(cloned);
-        await storageRepository.saveState(cloned);
+        if (!errorCode) {
+          await saveWorkspaceState(cloned);
+        }
       }
+      await refreshSnapshots();
+    } catch (err) {
+      setStorageAlert({
+        kind: 'storage_unavailable',
+        detail: err instanceof Error ? err.message : undefined,
+        retryAction: 'reload',
+      });
+    } finally {
       setLoading(false);
+    }
+  }, [refreshSnapshots, saveWorkspaceState]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function init() {
+      if (!mounted) return;
+      await loadWorkspace();
     }
     void init();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (activeTab === 'privacy') {
+      void refreshSnapshots();
+    }
+  }, [activeTab, refreshSnapshots]);
 
   const persistState = (next: AppState) => {
     setAppState(next);
-    void storageRepository.saveState(next);
+    void saveWorkspaceState(next);
+  };
+
+  const downloadBackupForState = (target: AppState) => {
+    const json = storageRepository.exportJson(target);
+    const blob = new Blob([json], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = buildBackupFilename(target.profile.language);
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleChangeLauncherLanguage = (nextLang: LanguageCode) => {
@@ -155,7 +254,7 @@ export default function App() {
     saveLanguagePreference(nextLang);
   };
 
-  const handleSelectPersona = (preset: PersonaPreset) => {
+  const applyPersonaPreset = (preset: PersonaPreset) => {
     const cloned: AppState = JSON.parse(JSON.stringify(preset.state)) as AppState;
     // Keep the user's explicit language choice independent of the demo's country/currency
     cloned.profile.language = launcherLanguage;
@@ -163,11 +262,24 @@ export default function App() {
     cloned.profile.countryCode = resolved;
     setLauncherCountry(resolved);
     setCountryBanner(null);
+    setRestoreNotice(null);
     persistState(cloned);
     setActiveTab('overview');
   };
 
+  const handleSelectPersona = (preset: PersonaPreset) => {
+    if (hasExistingWorkspaceData(appState)) {
+      setPendingAction({kind: 'persona_switch', preset});
+      return;
+    }
+    applyPersonaPreset(preset);
+  };
+
   const handleStartBlank = () => {
+    if (hasExistingWorkspaceData(appState)) {
+      setPendingAction({kind: 'start_blank'});
+      return;
+    }
     setShowWizard(true);
   };
 
@@ -176,6 +288,7 @@ export default function App() {
     setLauncherLanguage(nextState.profile.language);
     saveLanguagePreference(nextState.profile.language);
     setCountryBanner(null);
+    setRestoreNotice(null);
     persistState(nextState);
     setShowWizard(false);
     setActiveTab('overview');
@@ -184,14 +297,129 @@ export default function App() {
   const handleReturnToLauncher = () => {
     setCountryBanner(null);
     setShowTutorDrawer(false);
-    setAppState((prev) => {
-      if (!prev) return null;
-      setLauncherLanguage(prev.profile.language);
-      setLauncherCountry(getProfileCountryCode(prev.profile));
-      const next = {...prev, hasEnteredWorkspace: false};
-      void storageRepository.saveState(next);
-      return next;
-    });
+    if (!appState) return;
+    setLauncherLanguage(appState.profile.language);
+    setLauncherCountry(getProfileCountryCode(appState.profile));
+    const next = {...appState, hasEnteredWorkspace: false};
+    persistState(next);
+  };
+
+  const handleWipeAllData = async () => {
+    try {
+      await storageRepository.wipeAll();
+      setStorageAlert(null);
+      setRestoreNotice(null);
+      setSnapshots([]);
+      setShowTutorDrawer(false);
+      setAppState(null);
+      setActiveTab('overview');
+    } catch (err) {
+      setStorageAlert({
+        kind: err instanceof StoragePersistenceError && err.code === 'snapshot_failed' ? 'snapshot_failed' : 'wipe_failed',
+        detail: err instanceof Error ? err.message : undefined,
+        retryAction: 'wipe',
+      });
+    }
+  };
+
+  const handleConfirmPendingAction = async () => {
+    if (!pendingAction || !appState) {
+      setPendingAction(null);
+      return;
+    }
+    setConfirmBusy(true);
+    try {
+      if (pendingAction.kind === 'persona_switch') {
+        await storageRepository.saveSnapshot(appState, 'persona_switch');
+        await refreshSnapshots();
+        applyPersonaPreset(pendingAction.preset);
+        setPendingAction(null);
+        return;
+      }
+
+      if (pendingAction.kind === 'start_blank') {
+        await storageRepository.saveSnapshot(appState, 'start_blank');
+        await refreshSnapshots();
+        setPendingAction(null);
+        setShowWizard(true);
+        return;
+      }
+
+      if (pendingAction.kind === 'restore_json') {
+        await storageRepository.saveSnapshot(appState, 'before_restore');
+        const nextState: AppState = {...pendingAction.nextState, hasEnteredWorkspace: true};
+        setLauncherCountry(getProfileCountryCode(nextState.profile));
+        setLauncherLanguage(nextState.profile.language);
+        saveLanguagePreference(nextState.profile.language);
+        setCountryBanner(null);
+        persistState(nextState);
+        await refreshSnapshots();
+        const restoredLang = nextState.profile.language;
+        const restoredName = getProfileDisplayName(nextState.profile, restoredLang);
+        setRestoreNotice({
+          kind: 'success',
+          message:
+            restoredLang === 'es'
+              ? `Copia restaurada: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos un snapshot previo.`
+              : `Backup restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous snapshot.`,
+        });
+        setPendingAction(null);
+        return;
+      }
+
+      if (pendingAction.kind === 'restore_snapshot') {
+        // Read target snapshot before rotating the list so restoring the 5th snapshot never evicts it
+        const restored = await storageRepository.restoreSnapshot(pendingAction.snapshot.id);
+        if (!restored) {
+          setRestoreNotice({
+            kind: 'error',
+            message:
+              activeLang === 'es'
+                ? 'La instantánea seleccionada ya no está disponible.'
+                : 'The selected snapshot is no longer available.',
+          });
+          setPendingAction(null);
+          return;
+        }
+        await storageRepository.saveSnapshot(appState, 'before_restore');
+        const nextState: AppState = {...restored, hasEnteredWorkspace: true};
+        setLauncherCountry(getProfileCountryCode(nextState.profile));
+        setLauncherLanguage(nextState.profile.language);
+        saveLanguagePreference(nextState.profile.language);
+        setCountryBanner(null);
+        persistState(nextState);
+        await refreshSnapshots();
+        const restoredLang = nextState.profile.language;
+        const restoredName = getProfileDisplayName(nextState.profile, restoredLang);
+        setRestoreNotice({
+          kind: 'success',
+          message:
+            restoredLang === 'es'
+              ? `Snapshot restaurado: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos una copia previa.`
+              : `Snapshot restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous copy.`,
+        });
+        setPendingAction(null);
+      }
+    } catch (err) {
+      setStorageAlert({
+        kind: err instanceof StoragePersistenceError ? err.code : 'snapshot_failed',
+        detail: err instanceof Error ? err.message : undefined,
+      });
+      setPendingAction(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const handleRetryStorageAlert = () => {
+    if (!storageAlert?.retryAction) return;
+    if (storageAlert.retryAction === 'reload') {
+      void loadWorkspace();
+    } else if (storageAlert.retryAction === 'save' && storageAlert.pendingState) {
+      void saveWorkspaceState(storageAlert.pendingState);
+    } else if (storageAlert.retryAction === 'wipe') {
+      void handleWipeAllData();
+    }
   };
 
   if (loading) {
@@ -206,6 +434,22 @@ export default function App() {
   if (!appState || !appState.hasEnteredWorkspace) {
     return (
       <>
+        {storageAlert && (
+          <div className="relative z-20 mx-auto max-w-6xl px-3.5 pt-3.5 sm:px-6 sm:pt-4">
+            <StorageAlertBanner
+              alert={storageAlert}
+              lang={launcherLanguage}
+              canDownloadBackup={Boolean(
+                appState &&
+                  storageAlert?.kind !== 'corrupt_data' &&
+                  storageAlert?.kind !== 'storage_unavailable',
+              )}
+              onRetry={handleRetryStorageAlert}
+              onDownloadBackup={appState ? () => downloadBackupForState(appState) : undefined}
+              onDismiss={() => setStorageAlert(null)}
+            />
+          </div>
+        )}
         <PersonaLauncher
           selectedLanguage={launcherLanguage}
           selectedCountry={launcherCountry}
@@ -231,6 +475,20 @@ export default function App() {
           initialCountry={launcherCountry}
           onClose={() => setShowWizard(false)}
           onComplete={handleCompleteWizard}
+        />
+        <WorkspaceConfirmModal
+          isOpen={pendingAction !== null}
+          action={pendingAction}
+          currentState={appState}
+          lang={launcherLanguage}
+          busy={confirmBusy}
+          onDownloadBackup={() => {
+            if (appState) downloadBackupForState(appState);
+          }}
+          onConfirm={() => void handleConfirmPendingAction()}
+          onCancel={() => {
+            if (!confirmBusy) setPendingAction(null);
+          }}
         />
         <OfflineIndicator label={UI_COPY[launcherLanguage].actions.offlineMode} />
       </>
@@ -378,9 +636,32 @@ export default function App() {
   };
 
   const handleSaveQuickLog = (tx: Transaction) => {
-    void storageRepository.queueOfflineTransaction(appState, tx).then((updated) => {
-      setAppState(updated);
-    });
+    void (async () => {
+      try {
+        const updated = await storageRepository.queueOfflineTransaction(appState, tx);
+        setAppState(updated);
+        setStorageAlert((prev) =>
+          prev?.kind === 'save_failed' || prev?.kind === 'storage_unavailable' ? null : prev,
+        );
+      } catch (err) {
+        const fallbackNext: AppState = {
+          ...appState,
+          schemaVersion: 3,
+          transactions: [tx, ...appState.transactions],
+          lastUpdatedIso: new Date().toISOString(),
+        };
+        setAppState(fallbackNext);
+        setStorageAlert({
+          kind:
+            err instanceof StoragePersistenceError && err.code === 'snapshot_failed'
+              ? 'snapshot_failed'
+              : 'save_failed',
+          detail: err instanceof Error ? err.message : undefined,
+          retryAction: 'save',
+          pendingState: fallbackNext,
+        });
+      }
+    })();
   };
 
   const handleImportCsv = (txs: Transaction[], detectedSubs: SubscriptionItem[]) => {
@@ -436,22 +717,21 @@ export default function App() {
   };
 
   const handleExportJson = () => {
-    const json = storageRepository.exportJson(appState);
-    const blob = new Blob([json], {type: 'application/json'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `finmentor-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBackupForState(appState);
   };
 
-  const handleWipeAllData = () => {
-    void storageRepository.wipeAll().then(() => {
-      setShowTutorDrawer(false);
-      setAppState(null);
-      setActiveTab('overview');
-    });
+  const handleClearSnapshots = async (): Promise<boolean> => {
+    try {
+      await storageRepository.clearSnapshots();
+      await refreshSnapshots();
+      return true;
+    } catch (err) {
+      setStorageAlert({
+        kind: err instanceof StoragePersistenceError ? err.code : 'snapshot_failed',
+        detail: err instanceof Error ? err.message : undefined,
+      });
+      return false;
+    }
   };
 
   const handleOpenGlossaryFromDrawer = () => {
@@ -492,7 +772,12 @@ export default function App() {
   ];
 
   const hasBlockingModal =
-    showTour || showQuickLog || showWizard || showPayrollModal || showMobileMenu;
+    showTour ||
+    showQuickLog ||
+    showWizard ||
+    showPayrollModal ||
+    showMobileMenu ||
+    pendingAction !== null;
 
   return (
     <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-32 md:pb-16">
@@ -829,6 +1114,14 @@ export default function App() {
           )}
 
           <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+            <StorageAlertBanner
+              alert={storageAlert}
+              lang={lang}
+              canDownloadBackup
+              onRetry={handleRetryStorageAlert}
+              onDownloadBackup={handleExportJson}
+              onDismiss={() => setStorageAlert(null)}
+            />
             {countryBanner && (
               <div
                 role="status"
@@ -988,6 +1281,10 @@ export default function App() {
             {activeTab === 'privacy' && (
               <PrivacyVaultView
                 state={appState}
+                snapshots={snapshots}
+                snapshotsLoading={snapshotsLoading}
+                restoreNotice={restoreNotice}
+                onClearRestoreNotice={() => setRestoreNotice(null)}
                 onToggleLocalOnly={() =>
                   handleUpdateProfile({
                     privacySettings: {
@@ -1005,7 +1302,18 @@ export default function App() {
                   })
                 }
                 onExportJson={handleExportJson}
-                onWipeAllData={handleWipeAllData}
+                onRequestRestoreBackup={(nextState, exportedAt) => {
+                  setRestoreNotice(null);
+                  setPendingAction({kind: 'restore_json', nextState, exportedAt});
+                }}
+                onRequestRestoreSnapshot={(snapshot) => {
+                  setRestoreNotice(null);
+                  setPendingAction({kind: 'restore_snapshot', snapshot});
+                }}
+                onClearSnapshots={handleClearSnapshots}
+                onWipeAllData={() => {
+                  void handleWipeAllData();
+                }}
               />
             )}
 
@@ -1073,6 +1381,19 @@ export default function App() {
         profile={profile}
         onClose={() => setShowPayrollModal(false)}
         onSave={handleSavePayroll}
+      />
+
+      <WorkspaceConfirmModal
+        isOpen={pendingAction !== null}
+        action={pendingAction}
+        currentState={appState}
+        lang={lang}
+        busy={confirmBusy}
+        onDownloadBackup={handleExportJson}
+        onConfirm={() => void handleConfirmPendingAction()}
+        onCancel={() => {
+          if (!confirmBusy) setPendingAction(null);
+        }}
       />
 
       <TutorDrawer
