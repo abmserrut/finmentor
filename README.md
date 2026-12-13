@@ -1,20 +1,18 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# FinMentor
 
-# Run and deploy your AI Studio app
+Global, bank-free personal finance, debt analysis, and financial literacy PWA.
+Designed as a local-first tool with transparent regional payroll estimation across 10 country presets plus custom currencies.
 
-This contains everything you need to run your app locally.
+## Stack (Active Roadmap)
+- Frontend: React 19, TypeScript, Tailwind CSS v4, Vite PWA
+- Core & Backend (in progress): Rust (`finmentor-core`) + FastAPI (`uv`) + PostgreSQL
+- Safe Spreadsheet I/O: `read-excel-file` & `write-excel-file`
 
-View your app in AI Studio: https://ai.studio/apps/c6671270-f48e-445e-a538-71d0a372b537
+## Local Commands
+- `npm install`
+- `npm run dev`
+- `npm run lint`
+- `npm test`
+- `npm run build && npm start`
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+*Disclaimer: Educational estimations only, not regulated tax or financial advice.*
