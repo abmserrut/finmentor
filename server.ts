@@ -190,7 +190,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
+    const distDir = fs.existsSync(path.resolve(__dirname, 'dist')) ? path.resolve(__dirname, 'dist') : path.resolve(__dirname, '..', 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       const indexPath = path.join(distDir, 'index.html');
