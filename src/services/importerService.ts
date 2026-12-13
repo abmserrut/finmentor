@@ -55,7 +55,7 @@ export type ExportXlsxCell =
     };
 
 const ACCOUNT_NUMBER_PATTERN = /\b(?:\d[ -]*?){10,19}\b/g;
-const IBAN_PATTERN = /\b[A-Z]{2}\d{2}[A-Z0-9]{10,24}\b/g;
+const IBAN_PATTERN = /\b[A-Z]{2}\d{2}[A-Z0-9]{10,24}\b/gi;
 const FORMULA_TRIGGER_PATTERN = /^[=+\-@\t\r]/;
 
 /**

@@ -339,8 +339,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
               <p className="text-xs text-[var(--text-secondary)]">
                 {profile.privacySettings.localOnly
                   ? lang === 'es'
-                    ? 'Activado: ningún movimiento sale de tu equipo.'
-                    : 'On: zero financial entries ever leave your device.'
+                    ? 'Activado: bloquea sincronización e IA en la nube; nada sale de tu equipo.'
+                    : 'On: blocks cloud sync and online AI; zero data leaves your device.'
                   : lang === 'es'
                     ? 'Listo para respaldo en la nube cuando esté disponible (por ahora sigue en tu equipo).'
                     : 'Ready for optional cloud backup once available (still stays on this device today).'}
@@ -389,8 +389,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             >
               {profile.privacySettings.aiEnabled
                 ? lang === 'es'
-                  ? 'Activado (100% anónimo)'
-                  : 'On (100% anonymous)'
+                  ? 'Activado (resumen + consulta)'
+                  : 'On (summary + question)'
                 : lang === 'es'
                   ? 'Apagado (solo sin conexión)'
                   : 'Off (offline guide only)'}

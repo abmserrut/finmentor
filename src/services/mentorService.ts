@@ -633,27 +633,48 @@ export function generateOfflineMentorResponse(
  * Calls POST /api/mentor preserving the strict standardized MentorRequest contract
  * (`{ mode, region, profileMode, question, anonymizedSummary }`).
  */
+export function redactPromptPii(input: string): {cleaned: string; redactedCount: number} {
+  let redactedCount = 0;
+  const mark = (tag: string) => () => {
+    redactedCount += 1;
+    return tag;
+  };
+  const cleaned = input
+    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,24}\b/gi, mark('[CUENTA]'))
+    .replace(/\b(?:\d[ -]*?){10,19}\b/g, mark('[TARJETA]'))
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, mark('[EMAIL]'))
+    .replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\b\d{3,4}[\s.-])\d{3,4}[\s.-]\d{4}\b/g, mark('[TELEFONO]'));
+  return {cleaned, redactedCount};
+}
+
 export async function askFinMentor(
   request: MentorRequest,
   aiEnabled: boolean,
   language?: LanguageCode,
+  localOnly = false,
 ): Promise<MentorResponse> {
   const activeLang = language ?? getLanguage(request.region);
-  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
-  if (!aiEnabled || !isOnline) {
+  const isOnline = typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
+  if (localOnly || !aiEnabled || !isOnline) {
     return generateOfflineMentorResponse(request, activeLang);
   }
+
+  const {cleaned} = redactPromptPii(request.question);
+  const safeRequest: MentorRequest = {...request, question: cleaned};
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
 
   try {
     const res = await fetch('/api/mentor', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(request),
+      body: JSON.stringify(safeRequest),
+      signal: controller.signal,
     });
 
     if (!res.ok) {
       const errData = (await res.json().catch(() => ({}))) as {error?: string};
-      const fallback = generateOfflineMentorResponse(request, activeLang);
+      const fallback = generateOfflineMentorResponse(safeRequest, activeLang);
       return {
         ...fallback,
         warningFlag:
@@ -665,18 +686,17 @@ export async function askFinMentor(
     }
 
     const data = (await res.json()) as MentorResponse;
-    return {
-      ...data,
-      source: data.source ?? 'gemini_api',
-    };
+    return {...data, source: data.source ?? 'gemini_api'};
   } catch {
-    const fallback = generateOfflineMentorResponse(request, activeLang);
+    const fallback = generateOfflineMentorResponse(safeRequest, activeLang);
     return {
       ...fallback,
       warningFlag:
         activeLang === 'es'
-          ? 'Sin conexión en este momento; respondiendo con la guía guardada en tu equipo.'
-          : 'No connection right now; answering with the built-in offline guide.',
+          ? 'Sin conexión o tiempo de espera agotado; respondiendo con la guía guardada en tu equipo.'
+          : 'No connection or request timed out; answering with the built-in offline guide.',
     };
+  } finally {
+    clearTimeout(timer);
   }
 }
