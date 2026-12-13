@@ -29,6 +29,7 @@ import {
   getEffectiveAnnualPayments,
   roundCents,
 } from '../services/payrollService';
+import {toLocalIsoDate} from '../services/dateService';
 
 type WizardModeChoice = ProfileMode | 'custom_other';
 
@@ -189,7 +190,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
           (lang === 'es' ? 'Perfil personalizado' : 'Custom profile')
         : `${PROFILE_MODE_LABELS[resolvedMode][lang].title} · ${preset.shortLabel[lang]}`;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalIsoDate();
     const stamp = Date.now();
     const transactions: Transaction[] = [];
 

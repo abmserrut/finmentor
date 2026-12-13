@@ -1,0 +1,541 @@
+{
+  "schemaVersion": "1.0.0",
+  "roundingPolicy": "HALF_UP_2DP",
+  "suites": {
+    "budgetPeriods": [
+      {
+        "id": "multi_month_period_isolation_nov_2026",
+        "description": "computeBudgetSummary(state, '2026-11') includes only 2026-11 transactions and ignores 2026-10 and 2026-12",
+        "input": {
+          "period": "2026-11",
+          "profile": {
+            "mode": "salaried",
+            "region": "es-PA",
+            "countryCode": "PA",
+            "currency": "USD",
+            "payCycle": "quincenal",
+            "incomePerCycle": "680.00",
+            "liquidSavings": "1150.00",
+            "householdSize": 1,
+            "businessTaxReserveRate": 0
+          },
+          "subscriptions": [
+            {"id": "s1", "monthlyCost": "12.99", "activeInRotation": true},
+            {"id": "s2", "monthlyCost": "9.99", "activeInRotation": false}
+          ],
+          "transactions": [
+            {"id": "oct_1", "date": "2026-10-31", "amount": "500.00", "type": "expense", "category": "housing_utilities"},
+            {"id": "oct_2", "date": "2026-10-15", "amount": "2000.00", "type": "income", "category": "savings"},
+            {"id": "nov_1", "date": "2026-11-15", "amount": "680.00", "type": "income", "category": "savings"},
+            {"id": "nov_2", "date": "2026-11-30", "amount": "680.00", "type": "income", "category": "savings"},
+            {"id": "nov_3", "date": "2026-11-02", "amount": "470.00", "type": "expense", "category": "housing_utilities"},
+            {"id": "nov_4", "date": "2026-11-10", "amount": "175.00", "type": "expense", "category": "essentials_grocery"},
+            {"id": "nov_5", "date": "2026-11-14", "amount": "24.00", "type": "expense", "category": "commute_essential"},
+            {"id": "nov_6", "date": "2026-11-20", "amount": "46.00", "type": "expense", "category": "commute_ondemand"},
+            {"id": "nov_7", "date": "2026-11-22", "amount": "18.50", "type": "expense", "category": "micro_leak"},
+            {"id": "dec_1", "date": "2026-12-01", "amount": "470.00", "type": "expense", "category": "housing_utilities"},
+            {"id": "dec_2", "date": "2026-12-05", "amount": "300.00", "type": "expense", "category": "essentials_grocery"}
+          ]
+        },
+        "expected": {
+          "monthlyIncome": "1360.00",
+          "housingUtilities": "470.00",
+          "groceries": "175.00",
+          "essentialCommute": "24.00",
+          "essentialsTotal": "669.00",
+          "onDemandMobility": "46.00",
+          "activeSubscriptionsMonthly": "12.99",
+          "pausedSubscriptionsMonthly": "9.99",
+          "reclaimedSubscriptionsAnnual": "119.88",
+          "microLeaks": "18.50",
+          "netMonthlyCashflow": "613.51"
+        }
+      },
+      {
+        "id": "empty_period_falls_back_to_salary_only",
+        "description": "When no transactions match period 2027-01, expenses are 0.00 and salary remains base monthly income",
+        "input": {
+          "period": "2027-01",
+          "profile": {
+            "mode": "salaried",
+            "region": "en-US",
+            "countryCode": "US",
+            "currency": "USD",
+            "payCycle": "monthly_12",
+            "incomePerCycle": "3000.00",
+            "liquidSavings": "6000.00",
+            "householdSize": 2,
+            "businessTaxReserveRate": 0
+          },
+          "subscriptions": [],
+          "transactions": [
+            {"id": "dec_only", "date": "2026-12-20", "amount": "950.00", "type": "expense", "category": "housing_utilities"}
+          ]
+        },
+        "expected": {
+          "monthlyIncome": "3000.00",
+          "housingUtilities": "0.00",
+          "essentialsTotal": "0.00",
+          "netMonthlyCashflow": "3000.00"
+        }
+      }
+    ],
+    "localDatesAndDedupe": [
+      {
+        "id": "panama_late_evening_local_date",
+        "description": "19:00-23:59 in America/Panama (UTC-5) stays on local calendar day rather than shifting to UTC next day",
+        "kind": "timestamp_to_local_date",
+        "input": {
+          "timestamp": "2026-12-13T23:30:00-05:00",
+          "timeZone": "America/Panama"
+        },
+        "expected": {
+          "localDate": "2026-12-13"
+        }
+      },
+      {
+        "id": "excel_local_date_components",
+        "description": "Excel parsed local Date components (year=2026, month=12, day=13) resolve without getUTC* shift",
+        "kind": "excel_date_components",
+        "input": {
+          "year": 2026,
+          "month": 12,
+          "day": 13,
+          "hour": 0,
+          "minute": 0
+        },
+        "expected": {
+          "localDate": "2026-12-13"
+        }
+      },
+      {
+        "id": "dmy_slash_normalization",
+        "description": "Unambiguous DD/MM/YYYY normalizes to canonical YYYY-MM-DD",
+        "kind": "date_string_normalize",
+        "input": {
+          "raw": "13/12/2026",
+          "orderHint": "dmy"
+        },
+        "expected": {
+          "localDate": "2026-12-13"
+        }
+      },
+      {
+        "id": "ambiguous_slash_order_hint",
+        "description": "Ambiguous 03/04/2026 follows explicit orderHint (dmy vs mdy)",
+        "kind": "date_string_normalize_variants",
+        "input": {
+          "raw": "03/04/2026"
+        },
+        "expected": {
+          "dmy": "2026-04-03",
+          "mdy": "2026-03-04"
+        }
+      },
+      {
+        "id": "dedupe_across_date_formats",
+        "description": "13/12/2026 and 2026-12-13 produce identical dedupe fingerprint and match as duplicate",
+        "kind": "dedupe_fingerprint",
+        "input": {
+          "existing": {
+            "date": "2026-12-13",
+            "type": "expense",
+            "amount": "14.50",
+            "description": "Super 99 Albrook"
+          },
+          "incoming": {
+            "date": "13/12/2026",
+            "type": "expense",
+            "amount": "14.50",
+            "description": "  super 99   albrook "
+          }
+        },
+        "expected": {
+          "fingerprint": "2026-12-13|expense|14.50|super 99 albrook",
+          "isDuplicate": true
+        }
+      }
+    ],
+    "amountParsing": [
+      {
+        "id": "us_thousands_and_decimals",
+        "raw": "1,234.56",
+        "expected": {
+          "auto": "1234.56",
+          "dot_decimal": "1234.56",
+          "comma_decimal": null
+        }
+      },
+      {
+        "id": "thousands_comma_only_three_digits",
+        "raw": "1,234",
+        "expected": {
+          "auto": "1234.00",
+          "dot_decimal": "1234.00",
+          "comma_decimal": "1.23"
+        },
+        "note": "In explicit comma_decimal, 1,234 represents 1.234 (1.23 rounded to 2dp); in auto and dot_decimal, 1234.00."
+      },
+      {
+        "id": "thousands_comma_five_digits",
+        "raw": "12,500",
+        "expected": {
+          "auto": "12500.00",
+          "dot_decimal": "12500.00",
+          "comma_decimal": "12.50"
+        }
+      },
+      {
+        "id": "eu_thousands_dot_and_decimal_comma",
+        "raw": "1.234,56",
+        "expected": {
+          "auto": "1234.56",
+          "dot_decimal": null,
+          "comma_decimal": "1234.56"
+        }
+      },
+      {
+        "id": "thousands_dot_only_three_digits",
+        "raw": "1.234",
+        "expected": {
+          "auto": "1234.00",
+          "dot_decimal": "1.23",
+          "comma_decimal": "1234.00"
+        },
+        "note": "In explicit dot_decimal, 1.234 represents 1.234 (1.23 rounded to 2dp); in auto and comma_decimal, 1234.00."
+      },
+      {
+        "id": "negative_comma_decimal",
+        "raw": "-12,50",
+        "expected": {
+          "auto": "-12.50",
+          "dot_decimal": null,
+          "comma_decimal": "-12.50"
+        }
+      },
+      {
+        "id": "accounting_parentheses_negative",
+        "raw": "(45.50)",
+        "expected": {
+          "auto": "-45.50",
+          "dot_decimal": "-45.50",
+          "comma_decimal": null
+        }
+      }
+    ],
+    "flatRatePayroll": [
+      {
+        "id": "flat_12_pays_es_mx_reference",
+        "input": {
+          "countryCode": "US",
+          "payCycle": "monthly_12",
+          "annualPaymentsCount": 12,
+          "amountPerCycle": "2000.00",
+          "inputMode": "gross",
+          "socialSecurityPct": 0,
+          "educationalInsurancePct": 0,
+          "flatIncomeTaxPct": 15,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "2000.00",
+          "netPerCycle": "1700.00",
+          "grossMonthly": "2000.00",
+          "netMonthly": "1700.00",
+          "annualTaxableBase": "24000.00",
+          "annualIncomeTax": "3600.00",
+          "incomeTaxPerCycle": "300.00",
+          "incomeTaxMonthly": "300.00",
+          "isReachable": true
+        }
+      },
+      {
+        "id": "flat_13_pays_latam_reference",
+        "input": {
+          "countryCode": "MX",
+          "payCycle": "monthly_12",
+          "annualPaymentsCount": 13,
+          "amountPerCycle": "2000.00",
+          "inputMode": "gross",
+          "socialSecurityPct": 0,
+          "educationalInsurancePct": 0,
+          "flatIncomeTaxPct": 15,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "2000.00",
+          "netPerCycle": "1700.00",
+          "grossMonthly": "2000.00",
+          "netMonthly": "1700.00",
+          "annualTaxableBase": "26000.00",
+          "annualIncomeTax": "3900.00",
+          "incomeTaxPerCycle": "300.00",
+          "incomeTaxMonthly": "300.00",
+          "isReachable": true
+        }
+      },
+      {
+        "id": "flat_14_pays_spain_fixes_double_multiplication",
+        "description": "2000 x 14 pays at 15% flat rate MUST yield annualIncomeTax=4200.00 and taxPerCycle=300.00 (never 4900.00)",
+        "input": {
+          "countryCode": "ES",
+          "payCycle": "monthly_14",
+          "annualPaymentsCount": 14,
+          "amountPerCycle": "2000.00",
+          "inputMode": "gross",
+          "socialSecurityPct": 0,
+          "educationalInsurancePct": 0,
+          "flatIncomeTaxPct": 15,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "2000.00",
+          "netPerCycle": "1700.00",
+          "grossMonthly": "2333.33",
+          "netMonthly": "1983.33",
+          "annualTaxableBase": "28000.00",
+          "annualIncomeTax": "4200.00",
+          "incomeTaxPerCycle": "300.00",
+          "incomeTaxMonthly": "350.00",
+          "isReachable": true
+        }
+      },
+      {
+        "id": "flat_14_pays_inverse_net_to_gross",
+        "description": "Inverse Net -> Gross for 14 pays at 15% flat rate recovers 2000.00 from 1700.00 netPerCycle",
+        "input": {
+          "countryCode": "ES",
+          "payCycle": "monthly_14",
+          "annualPaymentsCount": 14,
+          "amountPerCycle": "1700.00",
+          "inputMode": "net",
+          "socialSecurityPct": 0,
+          "educationalInsurancePct": 0,
+          "flatIncomeTaxPct": 15,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "2000.00",
+          "netPerCycle": "1700.00",
+          "annualTaxableBase": "28000.00",
+          "annualIncomeTax": "4200.00",
+          "incomeTaxPerCycle": "300.00",
+          "isReachable": true
+        }
+      }
+    ],
+    "panamaPayroll": [
+      {
+        "id": "pa_800_monthly_0pct_bracket",
+        "input": {
+          "countryCode": "PA",
+          "payCycle": "quincenal",
+          "annualPaymentsCount": 13,
+          "grossMonthly": "800.00",
+          "socialSecurityPct": 9.75,
+          "thirteenthSocialSecurityPct": 7.25,
+          "educationalInsurancePct": 1.25,
+          "useProgressivePanamaIsr": true,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "400.00",
+          "netPerCycle": "356.00",
+          "netMonthly": "712.00",
+          "annualTaxableBase": "10400.00",
+          "taxBracket": "0%",
+          "annualIncomeTax": "0.00",
+          "socialSecurityMonthly": "78.00",
+          "educationalInsuranceMonthly": "10.00",
+          "incomeTaxMonthly": "0.00",
+          "totalDeductionsMonthly": "88.00",
+          "thirteenthMonth": {
+            "annualGross": "800.00",
+            "annualSocialSecurity": "58.00",
+            "annualEducationalInsurance": "0.00",
+            "annualIncomeTaxShare": "0.00",
+            "annualNet": "742.00",
+            "installmentGross": "266.67",
+            "installmentSocialSecurity": "19.33",
+            "installmentEducationalInsurance": "0.00",
+            "installmentIncomeTaxShare": "0.00",
+            "installmentNet": "247.33"
+          }
+        }
+      },
+      {
+        "id": "pa_1500_monthly_15pct_bracket",
+        "input": {
+          "countryCode": "PA",
+          "payCycle": "quincenal",
+          "annualPaymentsCount": 13,
+          "grossMonthly": "1500.00",
+          "socialSecurityPct": 9.75,
+          "thirteenthSocialSecurityPct": 7.25,
+          "educationalInsurancePct": 1.25,
+          "useProgressivePanamaIsr": true,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "750.00",
+          "netPerCycle": "618.46",
+          "netMonthly": "1236.92",
+          "annualTaxableBase": "19500.00",
+          "taxBracket": "15%",
+          "annualIncomeTax": "1275.00",
+          "socialSecurityMonthly": "146.25",
+          "educationalInsuranceMonthly": "18.75",
+          "incomeTaxMonthly": "98.08",
+          "totalDeductionsMonthly": "263.08",
+          "thirteenthMonth": {
+            "annualGross": "1500.00",
+            "annualSocialSecurity": "108.75",
+            "annualEducationalInsurance": "0.00",
+            "annualIncomeTaxShare": "98.08",
+            "annualNet": "1293.17"
+          }
+        }
+      },
+      {
+        "id": "pa_4500_monthly_25pct_bracket",
+        "input": {
+          "countryCode": "PA",
+          "payCycle": "monthly_12",
+          "annualPaymentsCount": 13,
+          "grossMonthly": "4500.00",
+          "socialSecurityPct": 9.75,
+          "thirteenthSocialSecurityPct": 7.25,
+          "educationalInsurancePct": 1.25,
+          "useProgressivePanamaIsr": true,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "4500.00",
+          "netPerCycle": "3391.54",
+          "netMonthly": "3391.54",
+          "annualTaxableBase": "58500.00",
+          "taxBracket": "25%",
+          "annualIncomeTax": "7975.00",
+          "socialSecurityMonthly": "438.75",
+          "educationalInsuranceMonthly": "56.25",
+          "incomeTaxMonthly": "613.46",
+          "totalDeductionsMonthly": "1108.46"
+        }
+      },
+      {
+        "id": "pa_0_monthly_zero_guard",
+        "input": {
+          "countryCode": "PA",
+          "payCycle": "quincenal",
+          "annualPaymentsCount": 13,
+          "grossMonthly": "0.00",
+          "socialSecurityPct": 9.75,
+          "thirteenthSocialSecurityPct": 7.25,
+          "educationalInsurancePct": 1.25,
+          "useProgressivePanamaIsr": true,
+          "extraDeductions": []
+        },
+        "expected": {
+          "grossPerCycle": "0.00",
+          "netPerCycle": "0.00",
+          "netMonthly": "0.00",
+          "annualTaxableBase": "0.00",
+          "taxBracket": "0%",
+          "annualIncomeTax": "0.00",
+          "totalDeductionsMonthly": "0.00",
+          "isReachable": true
+        }
+      },
+      {
+        "id": "pa_1000_monthly_with_extra_deductions",
+        "input": {
+          "countryCode": "PA",
+          "payCycle": "quincenal",
+          "annualPaymentsCount": 13,
+          "grossMonthly": "1000.00",
+          "socialSecurityPct": 9.75,
+          "thirteenthSocialSecurityPct": 7.25,
+          "educationalInsurancePct": 1.25,
+          "useProgressivePanamaIsr": true,
+          "extraDeductions": [
+            {"id": "d1", "label": "Private insurance", "type": "fixed", "value": "65.00"},
+            {"id": "d2", "label": "Co-op savings", "type": "percent", "value": 5}
+          ]
+        },
+        "expected": {
+          "annualTaxableBase": "13000.00",
+          "taxBracket": "15%",
+          "annualIncomeTax": "300.00",
+          "socialSecurityMonthly": "97.50",
+          "educationalInsuranceMonthly": "12.50",
+          "incomeTaxMonthly": "23.08",
+          "extraFixedMonthly": "65.00",
+          "extraPercentMonthly": "50.00",
+          "extraDeductionsMonthly": "115.00",
+          "totalDeductionsMonthly": "248.08",
+          "netMonthly": "751.92",
+          "deductionsCapped": false
+        }
+      }
+    ],
+    "debtPayoff": [
+      {
+        "id": "avalanche_vs_snowball_comparison",
+        "input": {
+          "debts": [
+            {"id": "d1", "balance": "1000.00", "apr": 8, "minPayment": "40.00"},
+            {"id": "d2", "balance": "3000.00", "apr": 26, "minPayment": "90.00"}
+          ],
+          "extraMonthlyPayment": "120.00"
+        },
+        "expected": {
+          "avalanche": {
+            "monthsToPayoff": 19,
+            "totalInterestPaid": "715.20",
+            "totalPaid": "4715.20",
+            "baselineMonths": 48,
+            "baselineInterest": "2142.83",
+            "interestSaved": "1427.63",
+            "monthsSaved": 29,
+            "maxMonthsReached": false,
+            "unpaidBalanceAtCap": "0.00"
+          },
+          "snowball": {
+            "monthsToPayoff": 20,
+            "totalInterestPaid": "883.70",
+            "totalPaid": "4883.70",
+            "baselineMonths": 48,
+            "baselineInterest": "2142.83",
+            "interestSaved": "1259.13",
+            "monthsSaved": 28,
+            "maxMonthsReached": false,
+            "unpaidBalanceAtCap": "0.00"
+          }
+        }
+      },
+      {
+        "id": "interest_only_baseline_hits_360_month_cap",
+        "description": "Minimum payment equals monthly interest (10000 * 24% / 12 = 200), hitting 360-month cap on baseline with explicit unpaid balance while extra 100/mo pays off in 56 months",
+        "input": {
+          "debts": [
+            {"id": "d_cap", "balance": "10000.00", "apr": 24, "minPayment": "200.00"}
+          ],
+          "extraMonthlyPayment": "100.00"
+        },
+        "expected": {
+          "avalanche": {
+            "monthsToPayoff": 56,
+            "totalInterestPaid": "6644.21",
+            "totalPaid": "16644.21",
+            "maxMonthsReached": false,
+            "unpaidBalanceAtCap": "0.00",
+            "baselineMonths": 360,
+            "baselineInterest": "72000.00",
+            "baselineMaxMonthsReached": true,
+            "baselineUnpaidBalanceAtCap": "10000.00"
+          }
+        }
+      }
+    ]
+  }
+}

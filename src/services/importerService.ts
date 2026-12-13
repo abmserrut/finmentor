@@ -7,6 +7,13 @@ import type {
   TransactionCategory,
 } from '../types/finance';
 import {CATEGORY_LABELS, getTxDisplayDescription} from './i18nService';
+import {
+  buildTransactionFingerprint,
+  excelDateToIso,
+  normalizeDateInput,
+  toLocalIsoDate,
+  type DateOrderHint,
+} from './dateService';
 
 export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_IMPORT_ROWS = 5000;
@@ -41,6 +48,12 @@ export interface DuplicatePartitionResult {
 }
 
 export type SpreadsheetRawCell = string | number | boolean | Date | null | undefined;
+export type NumericAmountFormat = 'auto' | 'dot_decimal' | 'comma_decimal';
+
+export interface ImportParseOptions {
+  amountFormat?: NumericAmountFormat;
+  dateOrder?: DateOrderHint;
+}
 
 export type ExportXlsxCell =
   | {
@@ -163,46 +176,74 @@ function splitCsvLine(line: string, delimiter: string): string[] {
   return cells;
 }
 
-function parseNumericAmount(raw: string): number {
-  const cleaned = raw.replace(/[^\d.,\-()]/g, '').trim();
+export function parseNumericAmount(
+  raw: string,
+  mode: NumericAmountFormat = 'auto',
+): number {
+  const cleaned = String(raw ?? '').replace(/[^\d.,\-()]/g, '').trim();
   if (!cleaned) return NaN;
 
-  const isParensNeg = cleaned.startsWith('(') && cleaned.endsWith(')');
-  const stripped = cleaned.replace(/[()]/g, '');
+  const isParenthetical = cleaned.startsWith('(') && cleaned.endsWith(')');
+  if ((cleaned.includes('(') || cleaned.includes(')')) && !isParenthetical) return NaN;
+  const signedValue = isParenthetical ? cleaned.slice(1, -1) : cleaned;
+  if (signedValue.includes('-') && (isParenthetical || !signedValue.startsWith('-'))) return NaN;
+  const isNegative = isParenthetical || signedValue.startsWith('-');
+  const unsignedValue = signedValue.startsWith('-') ? signedValue.slice(1) : signedValue;
+  if (!unsignedValue || !/^[\d.,]+$/.test(unsignedValue)) return NaN;
 
-  // Handle European 1.234,56 vs US 1,234.56
-  const lastComma = stripped.lastIndexOf(',');
-  const lastDot = stripped.lastIndexOf('.');
-  let normalized = stripped;
+  const lastComma = unsignedValue.lastIndexOf(',');
+  const lastDot = unsignedValue.lastIndexOf('.');
+  let normalized: string;
 
-  if (lastComma > lastDot && stripped.length - lastComma <= 3) {
-    normalized = stripped.replace(/\./g, '').replace(',', '.');
+  if (mode === 'dot_decimal') {
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(unsignedValue)) return NaN;
+    normalized = unsignedValue.replace(/,/g, '');
+  } else if (mode === 'comma_decimal') {
+    if (!/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(unsignedValue)) return NaN;
+    normalized = unsignedValue.replace(/\./g, '').replace(',', '.');
+  } else if (lastComma >= 0 && lastDot >= 0) {
+    const decimalSeparator = lastComma > lastDot ? ',' : '.';
+    const groupingSeparator = decimalSeparator === ',' ? '.' : ',';
+    const decimalIndex = unsignedValue.lastIndexOf(decimalSeparator);
+    const integerPart = unsignedValue.slice(0, decimalIndex);
+    const fractionPart = unsignedValue.slice(decimalIndex + 1);
+    const groups = integerPart.split(groupingSeparator);
+    const validGrouping =
+      groups.length > 1 &&
+      /^\d{1,3}$/.test(groups[0]) &&
+      groups.slice(1).every((group) => /^\d{3}$/.test(group));
+    if (!fractionPart || !validGrouping) return NaN;
+    normalized = `${integerPart.replace(/[.,]/g, '')}.${fractionPart}`;
   } else {
-    normalized = stripped.replace(/,/g, '');
+    const separator = lastComma >= 0 ? ',' : lastDot >= 0 ? '.' : '';
+    const occurrences = separator
+      ? unsignedValue.split(separator).length - 1
+      : 0;
+    if (!separator) {
+      normalized = unsignedValue;
+    } else if (occurrences > 1) {
+      const grouped =
+        separator === ','
+          ? /^\d{1,3}(?:,\d{3})+$/.test(unsignedValue)
+          : /^\d{1,3}(?:\.\d{3})+$/.test(unsignedValue);
+      if (!grouped) return NaN;
+      normalized = unsignedValue.replace(/[.,]/g, '');
+    } else {
+      const [integerPart, fractionPart] = unsignedValue.split(separator);
+      if (!integerPart || !fractionPart) return NaN;
+      if (fractionPart.length === 3 && integerPart.length <= 3) {
+        normalized = `${integerPart}${fractionPart}`;
+      } else if (fractionPart.length <= 2) {
+        normalized = `${integerPart}.${fractionPart}`;
+      } else {
+        return NaN;
+      }
+    }
   }
 
-  const val = Number.parseFloat(normalized);
-  if (Number.isNaN(val)) return NaN;
-  return isParensNeg ? -Math.abs(val) : val;
-}
-
-function formatDateIso(date: Date): string {
-  if (Number.isNaN(date.getTime())) {
-    return new Date().toISOString().slice(0, 10);
-  }
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(date.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function normalizeDateString(raw: string): string {
-  const trimmed = raw.trim().replace(/^'/, '');
-  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(trimmed);
-  if (iso) {
-    return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
-  }
-  return trimmed;
+  const value = Number(normalized);
+  if (!Number.isFinite(value)) return NaN;
+  return isNegative ? -value : value;
 }
 
 export function categorizeMerchant(
@@ -297,7 +338,10 @@ export function categorizeMerchant(
   return {category: 'fun_fund', isRecurring: false};
 }
 
-function normalizeRawCell(cell: SpreadsheetRawCell): {
+function normalizeRawCell(
+  cell: SpreadsheetRawCell,
+  dateOrder: DateOrderHint,
+): {
   kind: 'empty' | 'date' | 'number' | 'text';
   text: string;
   num: number;
@@ -307,7 +351,7 @@ function normalizeRawCell(cell: SpreadsheetRawCell): {
     return {kind: 'empty', text: '', num: NaN, redacted: 0};
   }
   if (cell instanceof Date) {
-    return {kind: 'date', text: formatDateIso(cell), num: NaN, redacted: 0};
+    return {kind: 'date', text: excelDateToIso(cell), num: NaN, redacted: 0};
   }
   if (typeof cell === 'number') {
     if (!Number.isFinite(cell)) return {kind: 'empty', text: '', num: NaN, redacted: 0};
@@ -320,11 +364,9 @@ function normalizeRawCell(cell: SpreadsheetRawCell): {
   const rawStr = String(cell).trim();
   if (!rawStr) return {kind: 'empty', text: '', num: NaN, redacted: 0};
   const {cleaned, redacted} = stripPii(rawStr);
-  if (
-    /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(cleaned) ||
-    /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}$/.test(cleaned)
-  ) {
-    return {kind: 'date', text: normalizeDateString(cleaned), num: NaN, redacted};
+  const normalizedDate = normalizeDateInput(cleaned, dateOrder);
+  if (normalizedDate) {
+    return {kind: 'date', text: normalizedDate, num: NaN, redacted};
   }
   return {kind: 'text', text: cleaned, num: NaN, redacted};
 }
@@ -350,6 +392,7 @@ export function parseTabularRows(
   rows: SpreadsheetRawCell[][],
   currency: CurrencyCode,
   idPrefix: 'csv' | 'xlsx' = 'csv',
+  options: ImportParseOptions = {},
 ): CsvImportResult {
   const nonEmptyRows = rows.filter(
     (r) => Array.isArray(r) && r.some((cell) => cell !== null && cell !== undefined && String(cell).trim() !== ''),
@@ -387,11 +430,13 @@ export function parseTabularRows(
   let microLeakCount = 0;
   let microLeakTotal = 0;
   const stamp = Date.now();
-  const fallbackDate = new Date().toISOString().slice(0, 10);
+  const fallbackDate = toLocalIsoDate();
 
   for (let i = startIdx; i < nonEmptyRows.length; i += 1) {
     const rawRow = nonEmptyRows[i];
-    const normalized = rawRow.map((cell) => normalizeRawCell(cell));
+    const normalized = rawRow.map((cell) =>
+      normalizeRawCell(cell, options.dateOrder ?? 'dmy'),
+    );
     for (const n of normalized) {
       piiRedactedCount += n.redacted;
     }
@@ -402,14 +447,17 @@ export function parseTabularRows(
     let amount = NaN;
 
     if (dateCol >= 0 && normalized[dateCol] && normalized[dateCol].kind !== 'empty') {
-      date = normalizeDateString(normalized[dateCol].text);
+      date = normalizeDateInput(normalized[dateCol].text, options.dateOrder ?? 'dmy') ?? '';
     }
     if (descCol >= 0 && normalized[descCol] && normalized[descCol].kind === 'text') {
       description = normalized[descCol].text;
     }
     if (amountCol >= 0 && normalized[amountCol] && normalized[amountCol].kind !== 'empty') {
       const target = normalized[amountCol];
-      amount = target.kind === 'number' ? target.num : parseNumericAmount(target.text);
+      amount =
+        target.kind === 'number'
+          ? target.num
+          : parseNumericAmount(target.text, options.amountFormat ?? 'auto');
     }
 
     // Heuristic fallback for columns not explicitly mapped
@@ -424,7 +472,7 @@ export function parseTabularRows(
       } else if (item.kind === 'number' && Number.isNaN(amount)) {
         amount = item.num;
       } else if (item.kind === 'text') {
-        const parsedNum = parseNumericAmount(item.text);
+        const parsedNum = parseNumericAmount(item.text, options.amountFormat ?? 'auto');
         const looksLikeAmount =
           Number.isNaN(amount) &&
           !Number.isNaN(parsedNum) &&
@@ -440,7 +488,7 @@ export function parseTabularRows(
     }
 
     const cleanDesc = description.trim();
-    if (!cleanDesc || Number.isNaN(amount) || amount === 0) continue;
+    if (!date || !cleanDesc || Number.isNaN(amount) || amount === 0) continue;
 
     const explicitType = typeCol >= 0 ? normalized[typeCol]?.text.toLowerCase() ?? '' : '';
     const isIncome =
@@ -511,7 +559,11 @@ export function parseTabularRows(
   };
 }
 
-export function parseEphemeralCsv(rawCsv: string, currency: CurrencyCode): CsvImportResult {
+export function parseEphemeralCsv(
+  rawCsv: string,
+  currency: CurrencyCode,
+  options: ImportParseOptions = {},
+): CsvImportResult {
   const withoutBom = rawCsv.replace(/^\uFEFF/, '');
   const lines = withoutBom
     .split(/\r?\n/)
@@ -532,11 +584,7 @@ export function parseEphemeralCsv(rawCsv: string, currency: CurrencyCode): CsvIm
   const delimiter = tabCount > commaCount ? '\t' : semicolonCount > commaCount ? ';' : ',';
 
   const matrix = lines.map((line) => splitCsvLine(line, delimiter));
-  return parseTabularRows(matrix, currency, 'csv');
-}
-
-function normalizeDescriptionKey(text: string): string {
-  return text.trim().replace(/^'/, '').replace(/\s+/g, ' ').toLowerCase();
+  return parseTabularRows(matrix, currency, 'csv', options);
 }
 
 export function getTransactionFingerprint(
@@ -544,8 +592,9 @@ export function getTransactionFingerprint(
   type: Transaction['type'],
   amount: number,
   description: string,
+  dateOrder: DateOrderHint = 'dmy',
 ): string {
-  return `${normalizeDateString(date)}|${type}|${Math.abs(amount).toFixed(2)}|${normalizeDescriptionKey(description)}`;
+  return buildTransactionFingerprint(date, type, amount, description, dateOrder);
 }
 
 /**
@@ -557,16 +606,17 @@ export function getTransactionFingerprint(
 export function partitionImportDuplicates(
   incoming: Transaction[],
   existing: Transaction[],
+  dateOrder: DateOrderHint = 'dmy',
 ): DuplicatePartitionResult {
   const availableExisting = existing.map((tx) => {
     const keys = new Set<string>([
-      getTransactionFingerprint(tx.date, tx.type, tx.amount, tx.description),
+      getTransactionFingerprint(tx.date, tx.type, tx.amount, tx.description, dateOrder),
     ]);
     if (tx.localizedDescription?.es) {
-      keys.add(getTransactionFingerprint(tx.date, tx.type, tx.amount, tx.localizedDescription.es));
+      keys.add(getTransactionFingerprint(tx.date, tx.type, tx.amount, tx.localizedDescription.es, dateOrder));
     }
     if (tx.localizedDescription?.en) {
-      keys.add(getTransactionFingerprint(tx.date, tx.type, tx.amount, tx.localizedDescription.en));
+      keys.add(getTransactionFingerprint(tx.date, tx.type, tx.amount, tx.localizedDescription.en, dateOrder));
     }
     return {tx, keys, consumed: false};
   });
@@ -575,7 +625,7 @@ export function partitionImportDuplicates(
   const duplicates: DuplicateMatch[] = [];
 
   for (const inc of incoming) {
-    const incKey = getTransactionFingerprint(inc.date, inc.type, inc.amount, inc.description);
+    const incKey = getTransactionFingerprint(inc.date, inc.type, inc.amount, inc.description, dateOrder);
     const match = availableExisting.find((slot) => !slot.consumed && slot.keys.has(incKey));
     if (match) {
       match.consumed = true;

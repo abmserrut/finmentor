@@ -9,6 +9,7 @@ import type {
   WalletType,
 } from '../types/finance';
 import {CATEGORY_LABELS} from '../services/i18nService';
+import {toLocalIsoDate} from '../services/dateService';
 
 interface QuickLogSheetProps {
   isOpen: boolean;
@@ -72,7 +73,7 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
 
     onSave({
       id: `tx_${Date.now()}`,
-      date: new Date().toISOString().slice(0, 10),
+      date: toLocalIsoDate(),
       description: description.trim(),
       amount: Math.round(numeric * 100) / 100,
       type: txType,
