@@ -1,0 +1,682 @@
+import type {
+  AnnualPaymentsCount,
+  CountryPresetCode,
+  LanguageCode,
+  MentorMode,
+  MentorRequest,
+  MentorResponse,
+  WorkspaceTab,
+} from '../types/finance';
+import {OFFLINE_GLOSSARY, formatCurrency, getLanguage} from './i18nService';
+import {getCountryPayrollPreset} from './payrollService';
+
+export interface TutorModeTabOption {
+  id: MentorMode;
+  es: string;
+  en: string;
+}
+
+export const TUTOR_MODE_TABS: TutorModeTabOption[] = [
+  {id: 'concept_teacher', es: 'Explicar concepto', en: 'Explain concept'},
+  {id: 'bank_offer', es: 'Revisar oferta bancaria', en: 'Check bank offer'},
+  {id: 'habit_coach', es: 'Siguiente paso', en: 'Next step'},
+];
+
+export interface ContextualTutorPrompt {
+  id: string;
+  mode: MentorMode;
+  es: string;
+  en: string;
+}
+
+export const WORKSPACE_TAB_CONTEXT_LABELS: Record<WorkspaceTab, Record<LanguageCode, string>> = {
+  overview: {es: 'Inicio', en: 'Overview'},
+  ledger: {es: 'Movimientos y archivo', en: 'Activity & import'},
+  simulator: {es: 'Simulador y deudas', en: 'Simulator & debt'},
+  teacher: {es: 'Glosario y biblioteca', en: 'Glossary & library'},
+  hub: {es: 'Retos y recursos', en: 'Challenges & guides'},
+  about: {es: 'Misión y privacidad', en: 'Mission & privacy'},
+  privacy: {es: 'Privacidad y datos', en: 'Privacy & data'},
+};
+
+/**
+ * Returns 3 short, context-aware starter prompts adapted to the active workspace screen
+ * and selected country preset. Never emits Panama-specific payroll terms outside `PA`.
+ */
+export function getContextualTutorPrompts(
+  tab: WorkspaceTab,
+  countryCode: CountryPresetCode,
+  annualPayments?: AnnualPaymentsCount,
+): ContextualTutorPrompt[] {
+  if (tab === 'overview') {
+    const preset = getCountryPayrollPreset(countryCode);
+    const effectivePayments = annualPayments ?? preset.defaultAnnualPayments;
+
+    if (countryCode === 'PA') {
+      return [
+        {
+          id: 'ov_pa_payroll',
+          mode: 'concept_teacher',
+          es: '¿Cómo se estiman el CSS, Seguro Educativo e ISR en mi salario?',
+          en: 'How are CSS, Educational Insurance, and ISR estimated on my pay?',
+        },
+        {
+          id: 'ov_pa_extra',
+          mode: 'concept_teacher',
+          es:
+            effectivePayments === 13
+              ? '¿Cómo funciona el décimo tercer mes y qué descuentos lleva?'
+              : '¿Cuál es la diferencia entre cobrar bruto y neto cada pago?',
+          en:
+            effectivePayments === 13
+              ? 'How does the 13th-month bonus work and what is deducted?'
+              : 'What is the difference between gross and take-home pay?',
+        },
+        {
+          id: 'ov_next_step',
+          mode: 'habit_coach',
+          es: 'Con mi salario neto actual, ¿cuál es mi mejor primer paso?',
+          en: 'With my current take-home pay, what is my best first step?',
+        },
+      ];
+    }
+
+    const primaryEs = preset.labels.primaryDeduction.es;
+    const primaryEn = preset.labels.primaryDeduction.en;
+    const taxEs = preset.labels.incomeTax.es.replace(/\s*\(retención estimada\)/i, '');
+    const taxEn = preset.labels.incomeTax.en.replace(/\s*\(est\.\)/i, '');
+    const extraCleanEs = preset.labels.extraPayName.es
+      .replace(/\s*\([^)]*pagas[^)]*\)/i, '')
+      .trim()
+      .toLowerCase();
+    const extraCleanEn = preset.labels.extraPayName.en
+      .replace(/\s*\([^)]*payments[^)]*\)/i, '')
+      .trim()
+      .toLowerCase();
+
+    const esConj = /^(?:i|í|hi(?![aeiouáéíóú]))/i.test(taxEs.trim()) ? 'e' : 'y';
+
+    const payrollPrompt: ContextualTutorPrompt =
+      countryCode === 'CUSTOM'
+        ? {
+            id: 'ov_custom_payroll',
+            mode: 'concept_teacher',
+            es: '¿Cuál es la diferencia entre salario bruto y neto después de deducciones?',
+            en: 'What is the difference between gross pay and take-home pay after deductions?',
+          }
+        : {
+            id: `ov_${countryCode.toLowerCase()}_payroll`,
+            mode: 'concept_teacher',
+            es: `¿Cómo afectan ${primaryEs} ${esConj} ${taxEs} a mi salario neto?`,
+            en: `How do ${primaryEn} and ${taxEn} affect my take-home pay?`,
+          };
+
+    const extraPayPrompt: ContextualTutorPrompt =
+      countryCode === 'ES'
+        ? {
+            id: 'ov_es_extra',
+            mode: 'concept_teacher',
+            es: '¿Qué cambia entre cobrar en 14 pagas extras o en 12 prorrateadas?',
+            en: 'What changes between 14 payments with extra payouts and 12 prorated ones?',
+          }
+        : effectivePayments > 12
+          ? {
+              id: `ov_${countryCode.toLowerCase()}_extra`,
+              mode: 'concept_teacher',
+              es: `¿Cómo puedo organizar mi ${extraCleanEs} (${effectivePayments} pagas al año)?`,
+              en: `How can I plan my ${extraCleanEn} (${effectivePayments} payments/yr)?`,
+            }
+          : {
+              id: `ov_${countryCode.toLowerCase()}_budget`,
+              mode: 'concept_teacher',
+              es: `¿Cómo reparto mi salario neto en ${preset.countryLabel.es} entre gastos fijos y ocio?`,
+              en: `How should I balance essentials and fun fund on my take-home pay in ${preset.countryLabel.en}?`,
+            };
+
+    return [
+      payrollPrompt,
+      extraPayPrompt,
+      {
+        id: 'ov_next_step',
+        mode: 'habit_coach',
+        es: 'Con mi salario neto actual, ¿cuál es mi mejor primer paso?',
+        en: 'With my current take-home pay, what is my best first step?',
+      },
+    ];
+  }
+
+  if (tab === 'ledger') {
+    return [
+      {
+        id: 'led_excel_dupes',
+        mode: 'concept_teacher',
+        es: '¿Cómo evitar duplicados al subir un archivo de Excel o CSV?',
+        en: 'How do I avoid duplicates when uploading an Excel or CSV file?',
+      },
+      {
+        id: 'led_micro_leaks',
+        mode: 'habit_coach',
+        es: '¿Cómo reducir gastos hormiga sin dejar de disfrutar?',
+        en: 'How can I trim small daily leaks without feeling deprived?',
+      },
+      {
+        id: 'led_subs',
+        mode: 'concept_teacher',
+        es: '¿Cómo funciona rotar suscripciones para ahorrar cada mes?',
+        en: 'How does rotating subscriptions save money each month?',
+      },
+    ];
+  }
+
+  if (tab === 'simulator') {
+    return [
+      {
+        id: 'sim_snowball',
+        mode: 'concept_teacher',
+        es: '¿Qué conviene más: método bola de nieve o avalancha?',
+        en: 'Which works better: debt snowball or avalanche?',
+      },
+      {
+        id: 'sim_card_vs_invest',
+        mode: 'bank_offer',
+        es: '¿Me conviene invertir o pagar primero mi tarjeta al 24%?',
+        en: 'Should I invest or pay off my 24% credit card first?',
+      },
+      {
+        id: 'sim_car_loan',
+        mode: 'bank_offer',
+        es: 'Evalúa un préstamo de auto a 72 meses antes de firmarlo',
+        en: 'Review a 72-month car loan offer before signing',
+      },
+    ];
+  }
+
+  if (tab === 'privacy') {
+    return [
+      {
+        id: 'priv_scams',
+        mode: 'concept_teacher',
+        es: '¿Cómo reconocer una estafa o un préstamo informal abusivo?',
+        en: 'How can I spot a loan scam or predatory informal lender?',
+      },
+      {
+        id: 'priv_local_data',
+        mode: 'concept_teacher',
+        es: '¿Qué se guarda solo en mi equipo y qué se envía al tutor en línea?',
+        en: 'What stays on my device versus what is shared with the online tutor?',
+      },
+      {
+        id: 'priv_fine_print',
+        mode: 'bank_offer',
+        es: '¿Qué revisar en la letra pequeña antes de aceptar una oferta bancaria?',
+        en: 'What fine print should I check before accepting a bank offer?',
+      },
+    ];
+  }
+
+  if (tab === 'hub') {
+    return [
+      {
+        id: 'hub_emergency',
+        mode: 'habit_coach',
+        es: '¿Cómo empiezo un fondo de emergencia si llego justo a fin de mes?',
+        en: 'How do I start an emergency fund when money feels tight?',
+      },
+      {
+        id: 'hub_tandas',
+        mode: 'concept_teacher',
+        es: '¿Cómo funcionan las tandas y qué riesgo tienen?',
+        en: 'How do rotating savings circles (tandas) work and what are the risks?',
+      },
+      {
+        id: 'hub_index',
+        mode: 'concept_teacher',
+        es: 'Explícame un fondo del S&P 500 frente a uno del banco',
+        en: 'Explain an S&P 500 index fund vs. a retail bank fund',
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'gen_tandas',
+      mode: 'concept_teacher',
+      es: '¿Cómo funcionan las tandas y qué riesgo tienen?',
+      en: 'How do rotating savings circles (tandas) work and what are the risks?',
+    },
+    {
+      id: 'gen_card',
+      mode: 'bank_offer',
+      es: '¿Me conviene invertir o pagar primero mi tarjeta al 24%?',
+      en: 'Should I invest or pay off my 24% credit card first?',
+    },
+    {
+      id: 'gen_index',
+      mode: 'concept_teacher',
+      es: 'Explícame qué es un fondo del S&P 500 frente a uno del banco',
+      en: 'Explain an S&P 500 index fund vs. a retail bank fund',
+    },
+  ];
+}
+
+export function generateOfflineMentorResponse(
+  req: MentorRequest,
+  languageOverride?: LanguageCode,
+): MentorResponse {
+  const lang = languageOverride ?? getLanguage(req.region);
+  const q = req.question.toLowerCase();
+  const s = req.anonymizedSummary;
+  const curr = s.currency;
+
+  // 1. Contextual deterministic guides for core everyday questions
+  if (/(bola de nieve|snowball|avalancha|avalanche)/.test(q)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? `Deuda total registrada: ${formatCurrency(s.totalDebt, curr, true)} · Tasa más alta: ${s.highestApr}% anual.`
+          : `Total debt tracked: ${formatCurrency(s.totalDebt, curr, true)} · Highest rate: ${s.highestApr}% yearly.`,
+      answer:
+        lang === 'es'
+          ? 'Los dos métodos pagan el mínimo de todas tus deudas y concentran cualquier dinero extra en una sola. Con avalancha atacas primero la tasa de interés más alta (ahorras más dinero total); con bola de nieve liquidas primero el saldo más pequeño (ves victorias rápidas para mantener la motivación).'
+          : 'Both strategies pay the minimum on every balance and put every extra unit toward one target. Avalanche pays the highest interest rate first (saves the most money overall); snowball clears the smallest balance first (gives quick wins to stay motivated).',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Si tus tasas tienen mucha diferencia (ej. 24% vs. 9%), avalancha ahorra más intereses.',
+              'Si te sientes abrumado por varias cuotas pequeñas, bola de nieve da alivio mental más pronto.',
+              'Al terminar una deuda, suma esa cuota completa a la siguiente.',
+            ]
+          : [
+              'When interest rates vary widely (e.g., 24% vs. 9%), avalanche saves more in total interest.',
+              'When several small bills feel overwhelming, snowball builds early momentum.',
+              'Once one debt hits zero, roll its full monthly payment into the next one.',
+            ],
+    };
+  }
+
+  if (/(duplicad|duplicate|excel|xlsx|csv|subir un archivo|uploading an excel)/.test(q)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? 'Lectura privada temporal · Compatible con .xlsx y .csv · Comparación por cantidad de compras iguales.'
+          : 'Temporary private reading · Supports .xlsx and .csv · Matches duplicate rows by count.',
+      answer:
+        lang === 'es'
+          ? 'Cuando subes un extracto en Excel (.xlsx) o CSV, FinMentor lo lee solo en tu navegador, oculta números de cuenta y descarta el archivo original al instante. Si compraste dos cafés iguales el mismo día dentro del mismo archivo, ambos se conservan; solo te avisamos de las filas que ya existían antes para que decidas si omitirlas.'
+          : 'When you upload an Excel (.xlsx) or CSV statement, FinMentor reads it strictly inside your browser, hides account numbers, and discards the original file right away. Two real identical purchases on the same day in the same file are kept; only rows already saved earlier are flagged for you to review.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Descarga tu extracto del mes siguiente sin miedo a superponer un par de días.',
+              'Revisa la vista previa antes de confirmar para incluir o quitar cualquier coincidencia.',
+              'Al exportar tus registros a Excel o CSV, tus textos se limpian para abrirlos de forma segura.',
+            ]
+          : [
+              'Upload overlapping date ranges without duplicating rows already saved.',
+              'Check the preview before importing so you decide what stays.',
+              'Exported Excel and CSV spreadsheets escape formula characters safely without altering negative amounts.',
+            ],
+    };
+  }
+
+  if (/(estafa|scam|abusiv|predatory|informal|gota a gota)/.test(q)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? 'Alerta rápida: un 10% o 20% mensual equivale a pagar entre 120% y 240% o más en un año.'
+          : 'Quick warning: 10% to 20% per month adds up to 120%–240%+ over a single year.',
+      answer:
+        lang === 'es'
+          ? 'Desconfía de cualquier persona o aplicación que te pida dinero por adelantado para liberar un préstamo, exija acceso a tus contactos o fotos, prometa dinero inmediato sin explicar el costo total o te presione para firmar hoy mismo.'
+          : 'Be cautious of any lender or app asking for an upfront fee to release a loan, demanding access to your phone contacts or photos, hiding the total repayment cost, or pressuring you to sign immediately.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Nunca compartas claves bancarias, códigos SMS ni fotos de tu documento por chats no verificados.',
+              'Exige siempre tres cifras claras por escrito: monto recibido, cuota y total final a pagar.',
+              'Verifica en el regulador oficial de tu país antes de entregar dinero o datos personales.',
+            ]
+          : [
+              'Never share bank passwords, SMS codes, or ID photos in unverified chats.',
+              'Ask for three clear numbers in writing: amount received, payment size, and total repaid.',
+              'Check your country’s official financial regulator before sending money or personal details.',
+            ],
+      warningFlag:
+        lang === 'es'
+          ? 'Ninguna entidad seria te cobra una comisión previa por transferencia para depositar un préstamo.'
+          : 'No legitimate lender requires an upfront transfer to unlock a loan payout.',
+    };
+  }
+
+  if (/(guarda solo en mi equipo|stays on my device|se envía al tutor|shared with the online tutor)/.test(q)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? '0 contraseñas bancarias · 0 nombres o cuentas enviados · Modo local disponible siempre.'
+          : '0 bank passwords · 0 names or account numbers sent · Local-only mode always available.',
+      answer:
+        lang === 'es'
+          ? 'Tu perfil, salario, movimientos, deudas y ahorros se guardan únicamente en este dispositivo. Si dejas el tutor en línea apagado, nada sale de tu equipo. Si decides encenderlo, solo se envía tu pregunta y un resumen numérico redondeado (sin tu nombre, sin comercios y sin números de cuenta).'
+          : 'Your profile, salary, transactions, debts, and savings stay strictly on this device. With the online tutor off, nothing leaves your browser. If you turn it on, only your question and a rounded numeric summary are sent—never your name, merchants, or account numbers.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Puedes apagar o encender la ayuda en línea cuando quieras desde Privacidad y datos.',
+              'Puedes descargar un respaldo en cualquier momento o borrar toda tu información con un botón.',
+              'El glosario y las guías principales siguen funcionando aunque no tengas internet.',
+            ]
+          : [
+              'Turn the online tutor on or off anytime inside Privacy & data.',
+              'Export a backup copy whenever you want or erase all saved data in one step.',
+              'The glossary and built-in guidance keep working even completely offline.',
+            ],
+    };
+  }
+
+  if (/(rotar suscripciones|rotating subscriptions|suscripciones para ahorrar)/.test(q)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? `Pequeñas fugas y suscripciones hoy: ${formatCurrency(s.monthlyLeaksAndSubs, curr, true)}/mes (${formatCurrency(s.monthlyLeaksAndSubs * 12, curr, true)}/año).`
+          : `Micro-leaks & active subscriptions today: ${formatCurrency(s.monthlyLeaksAndSubs, curr, true)}/mo (${formatCurrency(s.monthlyLeaksAndSubs * 12, curr, true)}/yr).`,
+      answer:
+        lang === 'es'
+          ? 'En lugar de pagar 3 o 4 plataformas de entretenimiento al mismo tiempo, deja activa solo 1 o 2 este mes y pausa las demás. El mes siguiente las alternas: sigues viendo todo lo que te gusta, pero reduces tu gasto mensual a menos de la mitad.'
+          : 'Instead of paying for 3 or 4 streaming services at once, keep just 1 or 2 active this month and pause the rest. Swap them next month—you still enjoy what you love while cutting recurring bills by more than half.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Pausar no es renunciar: tu historial y listas normalmente se guardan meses.',
+              'Dirige el dinero liberado directo a tu fondo de emergencia o a tu deuda más cara.',
+            ]
+          : [
+              'Pausing is not giving up—your profiles and watchlists usually stay saved.',
+              'Send the freed amount straight to your safety cushion or highest-interest debt.',
+            ],
+    };
+  }
+
+  if (/(d[eé]cimo tercer|13th-month|seguro educativo|\bcss\b)/.test(q)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? 'Referencia asalariada en Panamá: CSS 9.75% · Seguro Educativo 1.25% · Décimo: CSS 7.25% y Seguro Educativo exento (0%).'
+          : 'Panama salaried reference: CSS 9.75% · Educational Insurance 1.25% · 13th month: 7.25% CSS and Educational Insurance exempt (0%).',
+      answer:
+        lang === 'es'
+          ? 'Estas tasas son editables y orientativas para trabajadores asalariados en Panamá (no aplican a independientes ni a la cuota patronal). El impuesto sobre la renta se estima de forma anualizada sobre 13 partidas y puedes ajustar cada porcentaje desde Editar salario para que coincida con tu talonario.'
+          : 'These editable reference rates apply to salaried employees in Panama (excluding self-employed and employer contributions). Income tax is estimated annually over 13 payments, and you can adjust every rate under Edit salary to match your payslip.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Tu presupuesto diario siempre se apoya en el dinero neto que realmente cae en tu cuenta.',
+              'El décimo tercer mes se divide en 3 partidas (abril, agosto y diciembre); separar una parte para deudas o emergencias rinde mucho más.',
+            ]
+          : [
+              'Your day-to-day budget always works from the take-home pay that actually hits your account.',
+              'Splitting part of each 13th-month installment (April, August, December) toward debt or savings builds calm quickly.',
+            ],
+    };
+  }
+
+  if (
+    /(bruto|neto|gross|take-home|deducciones|deductions|imss|inss|irpf|irrf|bps|fonasa|fica|retefuente|retenci[oó]n|aguinaldo|prima|13\.º salario|14 pagas|paga extra|extra payouts|annual bonus|jubilaci[oó]n|obra social)/.test(
+      q,
+    )
+  ) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? `Ingreso neto mensual estimado en tu presupuesto: ${formatCurrency(s.monthlyIncome, curr, true)}.`
+          : `Estimated monthly take-home pay in your budget: ${formatCurrency(s.monthlyIncome, curr, true)}.`,
+      answer:
+        lang === 'es'
+          ? 'El salario bruto es el monto acordado antes de aportes de seguridad social, impuestos y descuentos personales. El salario neto es lo que realmente recibes para vivir. FinMentor siempre organiza tus gastos sobre tu neto y usa tasas referenciales editables para que puedas copiar los porcentajes exactos de tu propio recibo.'
+          : 'Gross pay is your salary before social security, income tax withholdings, and personal deductions. Take-home (net) pay is what actually reaches your account. FinMentor always builds your budget on net pay using editable reference rates you can match directly to your payslip.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Si recibes paga extra anual (13 o 14 pagas), úsala como impulso para deudas, emergencias o metas en lugar de cubrir gastos fijos diarios.',
+              'Si prefieres no estimar porcentajes, elige "Sé lo que recibo neto" al editar tu salario.',
+              'Agrega descuentos personales fijos o en porcentaje (seguro privado, ahorro o préstamos por nómina) para ver tu margen real.',
+            ]
+          : [
+              'If you receive extra annual payouts (13 or 14 payments/yr), treat them as boosters for savings or debt instead of covering fixed monthly bills.',
+              'If you prefer skipping tax percentages, pick "I know my take-home" when editing your salary.',
+              'Add fixed or percentage personal deductions (private health plan, retirement, or payroll loans) to see your true breathing room.',
+            ],
+    };
+  }
+
+  // 2. Bank offer / Devil's Advocate scenarios
+  if (
+    req.mode === 'bank_offer' ||
+    /(loan|prestamo|préstamo|car|auto|72|bnpl|cuota|credit card|tarjeta|24%)/.test(q)
+  ) {
+    const hasHighDebt = s.highestApr >= 15 && s.totalDebt > 0;
+    if (/(72|car|auto|coche|vehiculo|vehículo)/.test(q)) {
+      const examplePrincipal = s.currency === 'MXN' ? 280000 : 18000;
+      const sixYrRate = 0.11;
+      const monthlyRate = sixYrRate / 12;
+      const payment72 = (examplePrincipal * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -72));
+      const totalPaid72 = payment72 * 72;
+      const interest72 = totalPaid72 - examplePrincipal;
+
+      return {
+        source: 'offline_deterministic',
+        mathHighlight:
+          lang === 'es'
+            ? `Ejemplo a 72 meses (11% de interés anual) sobre ${formatCurrency(examplePrincipal, curr, true)}: pagas ${formatCurrency(interest72, curr, true)} extra solo en intereses.`
+            : `72-month example (11% annual interest) on ${formatCurrency(examplePrincipal, curr, true)}: you pay ${formatCurrency(interest72, curr, true)} extra in interest alone.`,
+        answer:
+          lang === 'es'
+            ? 'Revisión crítica de oferta: un préstamo de auto a 72 meses baja la cuota para que parezca cómoda en tu pago, pero te compromete 6 años pagando intereses mientras el vehículo pierde valor. Pregunta siempre el costo total a pagar y si cobran penalidad por abonar antes.'
+            : 'Honest second opinion: a 72-month auto loan shrinks the monthly payment so it feels painless on payday, but locks you into 6 years of interest while the car loses value. Always ask for the total amount repaid and whether early payments carry a fee.',
+        keyTakeaways:
+          lang === 'es'
+            ? [
+                'Pide la tabla completa de pagos antes de firmar.',
+                'Compara cuota, seguro y mantenimiento contra tu dinero libre (' +
+                  formatCurrency(Math.max(0, s.monthlyIncome - s.monthlyEssentials), curr, true) +
+                  ' al mes).',
+                'Acortar el plazo a 36 o 48 meses ahorra miles en intereses.',
+              ]
+            : [
+                'Ask for the full payment schedule before signing.',
+                'Compare payment, full insurance, and fuel against your free cashflow.',
+                'Shortening to 36–48 months or choosing a reliable used car saves thousands.',
+              ],
+        warningFlag:
+          lang === 'es'
+            ? 'Atención a cuotas llamativas que esconden seguros obligatorios o cargos de apertura.'
+            : 'Watch out for low teaser monthly quotes that leave out required insurance or closing fees.',
+      };
+    }
+
+    if (/(24%|invest|invertir|tarjeta|credit card)/.test(q) || hasHighDebt) {
+      const rateLabel = Math.max(24, s.highestApr);
+      return {
+        source: 'offline_deterministic',
+        mathHighlight:
+          lang === 'es'
+            ? `Pagar una deuda al ${rateLabel}% anual equivale a ganar ${rateLabel}% seguro al año sin riesgo.`
+            : `Paying off ${rateLabel}% yearly debt equals a guaranteed ${rateLabel}% risk-free return.`,
+        answer:
+          lang === 'es'
+            ? 'Ninguna inversión segura rinde 24% al año sin riesgo, pero cada pago extra a una tarjeta cara te ahorra exactamente ese interés en contra. Primero junta 1 mes de gastos básicos y luego ataca la deuda con interés más alto.'
+            : 'No safe investment reliably beats 24% yearly interest. First build a 1-month basic cushion so surprises do not go back on the card, then focus extra payments on the highest-interest debt.',
+        keyTakeaways:
+          lang === 'es'
+            ? [
+                `Tu deuda actual es ${formatCurrency(s.totalDebt, curr, true)} (tasa más alta: ${s.highestApr}% anual).`,
+                `Respaldo actual: ${s.emergencyMonths} meses de gastos básicos.`,
+                'Quitar deudas caras va antes que invertir en bolsa o cripto.',
+              ]
+            : [
+                `Current debt: ${formatCurrency(s.totalDebt, curr, true)} (highest rate: ${s.highestApr}% yearly).`,
+                `Current cushion: ${s.emergencyMonths} months of essentials.`,
+                'Clearing expensive debt comes before stock funds or crypto.',
+              ],
+      };
+    }
+
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? 'Regla práctica: Costo total = (Cuota × Meses) + Cargos iniciales.'
+          : 'Rule of thumb: Total cost = (Payment × Months) + Upfront fees.',
+      answer:
+        lang === 'es'
+          ? 'Antes de aceptar un préstamo bancario o compra en cuotas, suma cuánto habrás pagado al final del plazo y revisa si tu vivienda y comida siguen cubiertas si tus ingresos bajan.'
+          : 'Before accepting any bank loan or installment plan, add up the total amount repaid at the end and make sure rent and groceries stay safe if your income dips.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Pregunta si existe penalidad por pagar antes de tiempo.',
+              'Compara siempre el interés anual total, no solo el porcentaje mensual.',
+              'Nunca comprometas dinero de alquiler o comida en cuotas nuevas.',
+            ]
+          : [
+              'Ask whether paying off early carries any penalty.',
+              'Compare the total yearly interest rate, not just a monthly teaser figure.',
+              'Never pledge rent or grocery money toward optional financing.',
+            ],
+    };
+  }
+
+  // 3. Concept Teacher (Glossary match)
+  const matchedGlossary = OFFLINE_GLOSSARY.find((entry) => {
+    const hay = `${entry.term.es} ${entry.term.en} ${entry.plainExplanation.es} ${entry.plainExplanation.en}`.toLowerCase();
+    return q
+      .split(/\s+/)
+      .filter((w) => w.length >= 4)
+      .some((word) => hay.includes(word));
+  });
+
+  if (matchedGlossary) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight: matchedGlossary.realExample[lang],
+      answer: matchedGlossary.plainExplanation[lang],
+      keyTakeaways: [
+        lang === 'es'
+          ? `Tema: ${matchedGlossary.term.es}`
+          : `Topic: ${matchedGlossary.term.en}`,
+        matchedGlossary.realExample[lang],
+      ],
+      warningFlag: matchedGlossary.redFlag ? matchedGlossary.redFlag[lang] : undefined,
+    };
+  }
+
+  // 4. Default habit coach / next step
+  if (req.profileMode === 'launchpad') {
+    const weeks = s.monthlyEssentials > 0 ? Math.round(s.emergencyMonths * 4.33 * 10) / 10 : 0;
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? `Respaldo estimado hoy: unas ${weeks} semanas de gastos básicos.`
+          : `Estimated buffer today: about ${weeks} weeks of basic bills.`,
+      answer:
+        lang === 'es'
+          ? 'Cuando estás sin ingresos, tu única prioridad es alargar tus semanas de tranquilidad sin caer en préstamos informales caros. Protege vivienda, comida y transporte para entrevistas; pausa suscripciones y avanza con una acción de $0.'
+          : 'While between jobs, your main priority is extending your weeks of breathing room without turning to costly cash advances. Protect housing, groceries, and interview transit while taking simple $0 starter steps.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Revisa los 4 pasos desde $0 en tu pantalla de Inicio.',
+              'Explora los cursos públicos gratuitos en Retos y recursos.',
+              'Evita préstamos rápidos de 10% a 20% mensual.',
+            ]
+          : [
+              'Follow the 4 zero-cost starter steps on your Overview screen.',
+              'Explore free public and nonprofit courses under Challenges & guides.',
+              'Stay away from triple-digit cash advances or online gifting circles.',
+            ],
+    };
+  }
+
+  return {
+    source: 'offline_deterministic',
+    mathHighlight:
+      lang === 'es'
+        ? `Pequeñas fugas y suscripciones activas: ${formatCurrency(s.monthlyLeaksAndSubs, curr, true)} al mes (${formatCurrency(s.monthlyLeaksAndSubs * 12, curr, true)} al año).`
+        : `Micro-leaks & active subscriptions: ${formatCurrency(s.monthlyLeaksAndSubs, curr, true)}/mo (${formatCurrency(s.monthlyLeaksAndSubs * 12, curr, true)}/yr).`,
+    answer:
+      lang === 'es'
+        ? 'Tu siguiente paso más inteligente no es dejar de disfrutar ni recortar salud: pausa las suscripciones que no usas este mes y separa una cantidad fija en cada cobro para tu colchón o tu deuda más cara.'
+        : 'Your smartest next move does not require extreme cutbacks: pause subscriptions you are not watching this month and set aside a steady slice of each paycheck for your safety cushion or most expensive debt.',
+    keyTakeaways:
+      lang === 'es'
+        ? [
+            `Respaldo actual: ${s.emergencyMonths} meses de gastos básicos.`,
+            'Mantén protegidos tu salud y tu fondo de ocio sin culpa.',
+            'Abre el Simulador para ver cuántos meses ahorras redirigiendo pequeñas fugas.',
+          ]
+        : [
+            `Current cushion: ${s.emergencyMonths} months of basic expenses.`,
+            'Keep health & wellness and your guilt-free fun fund protected.',
+            'Open the Simulator to see how redirecting micro-leaks speeds up debt payoff.',
+          ],
+  };
+}
+
+/**
+ * Calls POST /api/mentor preserving the strict standardized MentorRequest contract
+ * (`{ mode, region, profileMode, question, anonymizedSummary }`).
+ */
+export async function askFinMentor(
+  request: MentorRequest,
+  aiEnabled: boolean,
+  language?: LanguageCode,
+): Promise<MentorResponse> {
+  const activeLang = language ?? getLanguage(request.region);
+  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  if (!aiEnabled || !isOnline) {
+    return generateOfflineMentorResponse(request, activeLang);
+  }
+
+  try {
+    const res = await fetch('/api/mentor', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(request),
+    });
+
+    if (!res.ok) {
+      const errData = (await res.json().catch(() => ({}))) as {error?: string};
+      const fallback = generateOfflineMentorResponse(request, activeLang);
+      return {
+        ...fallback,
+        warningFlag:
+          errData.error ??
+          (activeLang === 'es'
+            ? 'El tutor en línea no está disponible ahora; te mostramos la guía exacta sin conexión.'
+            : 'The online tutor is unavailable right now; showing exact offline guidance instead.'),
+      };
+    }
+
+    const data = (await res.json()) as MentorResponse;
+    return {
+      ...data,
+      source: data.source ?? 'gemini_api',
+    };
+  } catch {
+    const fallback = generateOfflineMentorResponse(request, activeLang);
+    return {
+      ...fallback,
+      warningFlag:
+        activeLang === 'es'
+          ? 'Sin conexión en este momento; respondiendo con la guía guardada en tu equipo.'
+          : 'No connection right now; answering with the built-in offline guide.',
+    };
+  }
+}

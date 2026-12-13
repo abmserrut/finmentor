@@ -1,0 +1,234 @@
+export type LanguageCode = 'es' | 'en';
+
+export type LocalizedText = Record<LanguageCode, string>;
+
+export type RegionCode = 'es-PA' | 'es-419' | 'en-US' | 'es-ES' | 'en-EU';
+
+export type CountryPresetCode =
+  | 'PA'
+  | 'MX'
+  | 'CO'
+  | 'BR'
+  | 'AR'
+  | 'UY'
+  | 'ES'
+  | 'US'
+  | 'EU'
+  | 'CUSTOM';
+
+export type CurrencyCode =
+  | 'USD'
+  | 'EUR'
+  | 'MXN'
+  | 'COP'
+  | 'BRL'
+  | 'ARS'
+  | 'UYU'
+  | 'CLP'
+  | 'PEN'
+  | 'GBP';
+
+export type AnnualPaymentsCount = 12 | 13 | 14;
+
+export type WorkspaceTab =
+  | 'overview'
+  | 'ledger'
+  | 'simulator'
+  | 'teacher'
+  | 'hub'
+  | 'about'
+  | 'privacy';
+
+export type ProfileMode =
+  | 'salaried'
+  | 'household'
+  | 'student'
+  | 'senior'
+  | 'freelancer'
+  | 'launchpad';
+
+export type PayCycle = 'quincenal' | 'biweekly' | 'monthly_12' | 'monthly_14';
+
+export type TransactionCategory =
+  | 'housing_utilities'
+  | 'essentials_grocery'
+  | 'commute_essential'
+  | 'commute_ondemand'
+  | 'health_wellness'
+  | 'fun_fund'
+  | 'subscriptions'
+  | 'micro_leak'
+  | 'debt_payment'
+  | 'business_expense'
+  | 'savings';
+
+export type WalletType = 'personal' | 'business';
+
+export interface GigInputs {
+  grossMonthly: number;
+  fuelMonthly: number;
+  maintenanceMonthly: number;
+  platformFeePct: number;
+}
+
+export interface PrivacySettings {
+  localOnly: boolean;
+  aiEnabled: boolean;
+}
+
+export type PayrollInputMode = 'gross' | 'net';
+
+export interface PayrollExtraDeduction {
+  id: string;
+  label: string;
+  type: 'fixed' | 'percent';
+  /** Fixed amount per month in active currency, or percentage of gross monthly salary (0-100). */
+  value: number;
+}
+
+export interface PayrollSettings {
+  countryCode?: CountryPresetCode;
+  annualPaymentsCount?: AnnualPaymentsCount;
+  inputMode: PayrollInputMode;
+  grossPerCycle: number;
+  netPerCycle: number;
+  includeThirteenthMonth: boolean;
+  socialSecurityPct: number;
+  thirteenthSocialSecurityPct: number;
+  educationalInsurancePct: number;
+  useProgressivePanamaIsr: boolean;
+  flatIncomeTaxPct: number;
+  extraDeductions: PayrollExtraDeduction[];
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  localizedName?: LocalizedText;
+  roleLabel: string;
+  localizedRole?: LocalizedText;
+  language: LanguageCode;
+  mode: ProfileMode;
+  region: RegionCode;
+  countryCode?: CountryPresetCode;
+  currency: CurrencyCode;
+  payCycle: PayCycle;
+  householdSize: number;
+  age: number;
+  incomePerCycle: number;
+  payroll?: PayrollSettings;
+  liquidSavings: number;
+  businessTaxReserveRate: number;
+  gigInputs: GigInputs;
+  privacySettings: PrivacySettings;
+  tourCompleted: boolean;
+}
+
+export interface Transaction {
+  id: string;
+  date: string;
+  description: string;
+  localizedDescription?: LocalizedText;
+  amount: number;
+  type: 'income' | 'expense';
+  category: TransactionCategory;
+  wallet: WalletType;
+  isRecurring?: boolean;
+  syncPending?: boolean;
+}
+
+export interface DebtAccount {
+  id: string;
+  label: string;
+  localizedLabel?: LocalizedText;
+  category: 'credit_card' | 'auto_loan' | 'mortgage' | 'personal_loan';
+  balance: number;
+  apr: number;
+  minPayment: number;
+}
+
+export interface SubscriptionItem {
+  id: string;
+  name: string;
+  localizedName?: LocalizedText;
+  monthlyCost: number;
+  category: 'streaming' | 'music' | 'gaming' | 'ai_app';
+  activeInRotation: boolean;
+}
+
+export interface ChallengeItem {
+  id: string;
+  title: LocalizedText;
+  description: LocalizedText;
+  durationDays: number;
+  estimatedImpactMonthly: number;
+  launchpadOnly?: boolean;
+  stepsTotal: number;
+  stepsDone: number;
+}
+
+export interface ConnectorItem {
+  id: string;
+  name: LocalizedText;
+  providerType: 'regulator' | 'ngo_literacy' | 'micro_course' | 'launchpad_jobs' | 'supporter';
+  regions: RegionCode[];
+  title: LocalizedText;
+  summary: LocalizedText;
+  durationLabel: LocalizedText;
+  freeForever: boolean;
+  url: string;
+  verifiedNote: LocalizedText;
+}
+
+export interface GlossaryEntry {
+  id: string;
+  term: LocalizedText;
+  category: 'formal' | 'informal' | 'debt' | 'investing';
+  plainExplanation: LocalizedText;
+  realExample: LocalizedText;
+  redFlag?: LocalizedText;
+}
+
+export type MentorMode = 'concept_teacher' | 'bank_offer' | 'habit_coach';
+
+export interface AnonymizedSummary {
+  monthlyIncome: number;
+  monthlyEssentials: number;
+  monthlyLeaksAndSubs: number;
+  totalDebt: number;
+  highestApr: number;
+  emergencyMonths: number;
+  currency: CurrencyCode;
+}
+
+/**
+ * Standardized /api/mentor contract — kept strictly unchanged for Phase 2 swap.
+ */
+export interface MentorRequest {
+  mode: MentorMode;
+  region: RegionCode;
+  profileMode: ProfileMode;
+  question: string;
+  anonymizedSummary: AnonymizedSummary;
+}
+
+export interface MentorResponse {
+  answer: string;
+  keyTakeaways: string[];
+  mathHighlight: string;
+  warningFlag?: string;
+  source: 'gemini_api' | 'offline_deterministic';
+}
+
+export interface AppState {
+  schemaVersion?: number;
+  hasEnteredWorkspace: boolean;
+  activePersonaId: string;
+  profile: UserProfile;
+  transactions: Transaction[];
+  debts: DebtAccount[];
+  subscriptions: SubscriptionItem[];
+  challengeProgress: Record<string, number>;
+  completedMicroMissions: string[];
+  lastUpdatedIso: string;
+}

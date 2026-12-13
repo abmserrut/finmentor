@@ -1,0 +1,386 @@
+import React, {useEffect, useRef, useState} from 'react';
+import {AlertTriangle, ArrowUpRight, BookOpen, Send, X} from 'lucide-react';
+import type {AppState, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
+import {buildAnonymizedSummary} from '../services/financeService';
+import {
+  TUTOR_MODE_TABS,
+  WORKSPACE_TAB_CONTEXT_LABELS,
+  askFinMentor,
+  getContextualTutorPrompts,
+} from '../services/mentorService';
+import {
+  getCountryPayrollPreset,
+  getEffectiveAnnualPayments,
+  getProfileCountryCode,
+} from '../services/payrollService';
+import {TutorCompassIcon} from './BrandLogo';
+
+interface TutorDrawerProps {
+  state: AppState;
+  activeTab: WorkspaceTab;
+  isOpen: boolean;
+  hideTrigger?: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onOpenGlossary: () => void;
+  onOpenPrivacy: () => void;
+}
+
+export const TutorDrawer: React.FC<TutorDrawerProps> = ({
+  state,
+  activeTab,
+  isOpen,
+  hideTrigger = false,
+  onOpen,
+  onClose,
+  onOpenGlossary,
+  onOpenPrivacy,
+}) => {
+  const {profile, transactions, debts, subscriptions} = state;
+  const lang = profile.language;
+  const activeCountry = getProfileCountryCode(profile);
+  const countryPreset = getCountryPayrollPreset(activeCountry);
+  const annualPayments = profile.payroll
+    ? getEffectiveAnnualPayments(profile.payroll)
+    : countryPreset.defaultAnnualPayments;
+
+  const [mode, setMode] = useState<MentorMode>('concept_teacher');
+  const [question, setQuestion] = useState('');
+  const [lastAsked, setLastAsked] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [response, setResponse] = useState<MentorResponse | null>(null);
+
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments);
+  const contextLabel = WORKSPACE_TAB_CONTEXT_LABELS[activeTab][lang];
+
+  useEffect(() => {
+    if (isOpen) {
+      wasOpenRef.current = true;
+      const timer = window.setTimeout(() => {
+        inputRef.current?.focus();
+      }, 60);
+      return () => window.clearTimeout(timer);
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
+    return undefined;
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const runPrompt = async (promptText: string, chosenMode: MentorMode) => {
+    const trimmed = promptText.trim();
+    if (!trimmed) return;
+    setLoading(true);
+    setMode(chosenMode);
+    setQuestion(trimmed);
+    setLastAsked(trimmed);
+    const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions);
+    const result = await askFinMentor(
+      {
+        mode: chosenMode,
+        region: profile.region,
+        profileMode: profile.mode,
+        question: trimmed,
+        anonymizedSummary,
+      },
+      profile.privacySettings.aiEnabled,
+      lang,
+    );
+    setResponse(result);
+    setLoading(false);
+  };
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    void runPrompt(question, mode);
+  };
+
+  return (
+    <>
+      {/* Calm, margin-note floating trigger — zero bounce or pulsing effects */}
+      {!isOpen && !hideTrigger && (
+        <button
+          ref={triggerRef}
+          type="button"
+          id="tutor-floating-trigger"
+          onClick={onOpen}
+          aria-label={lang === 'es' ? 'Abrir tutor FinMentor' : 'Open FinMentor tutor'}
+          aria-expanded={isOpen}
+          aria-controls="tutor-floating-drawer"
+          className={`fm-btn-secondary fixed bottom-[70px] right-3.5 z-30 h-12 w-12 items-center justify-center gap-2 rounded-2xl shadow-md transition-all duration-150 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] md:bottom-5 md:right-5 md:inline-flex md:h-11 md:w-auto md:px-4 ${
+            activeTab === 'teacher' ? 'hidden' : 'inline-flex'
+          }`}
+        >
+          <TutorCompassIcon size={21} />
+          <span className="hidden text-xs font-semibold tracking-tight whitespace-nowrap md:inline">
+            {lang === 'es' ? 'Tutor' : 'Tutor'}
+          </span>
+        </button>
+      )}
+
+      {/* Accessible overlay scrim (click outside closes cleanly on mobile & desktop) */}
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          onClick={onClose}
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] transition-opacity duration-200 md:bg-black/10 md:backdrop-blur-none"
+        />
+      )}
+
+      {/* Slide-over drawer (bottom sheet on mobile, right margin note panel on desktop) */}
+      <aside
+        id="tutor-floating-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tutor-drawer-title"
+        aria-hidden={!isOpen}
+        inert={!isOpen || undefined}
+        className={`fixed z-50 flex flex-col border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl transition-all duration-200 ease-out inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl pb-safe md:inset-x-auto md:inset-y-3 md:right-3 md:max-h-none md:w-[416px] md:rounded-3xl md:pb-0 ${
+          isOpen
+            ? 'translate-y-0 opacity-100 md:translate-x-0 md:translate-y-0'
+            : 'pointer-events-none translate-y-full opacity-0 md:translate-x-8 md:translate-y-0'
+        }`}
+      >
+        {/* Subtle handle bar on mobile */}
+        <div className="flex justify-center pt-2.5 md:hidden" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-[var(--border-hairline)]" />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 pb-3.5 pt-3 md:rounded-t-3xl md:pt-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <TutorCompassIcon size={24} />
+            <div className="min-w-0">
+              <h2
+                id="tutor-drawer-title"
+                className="truncate font-display text-base font-bold tracking-tight"
+              >
+                {lang === 'es' ? 'Tutor FinMentor' : 'FinMentor Tutor'}
+              </h2>
+              <p className="truncate text-xs text-[var(--text-muted)]">
+                {contextLabel}
+                {activeTab === 'overview' ? ` · ${countryPreset.shortLabel[lang]}` : ''}
+                {' · '}
+                {profile.privacySettings.aiEnabled
+                  ? lang === 'es'
+                    ? 'En línea y anónimo'
+                    : 'Online & anonymous'
+                  : lang === 'es'
+                    ? 'Sin conexión'
+                    : 'Offline guide'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={lang === 'es' ? 'Cerrar panel del tutor' : 'Close tutor panel'}
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {/* Short mode tabs */}
+          <div
+            role="tablist"
+            aria-label={lang === 'es' ? 'Tipo de ayuda del tutor' : 'Tutor help mode'}
+            className="grid grid-cols-3 gap-1 rounded-2xl bg-[var(--bg-subtle)] p-1"
+          >
+            {TUTOR_MODE_TABS.map((tab) => {
+              const selected = mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setMode(tab.id)}
+                  className={`min-h-[40px] rounded-xl px-2 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)] ${
+                    selected
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {tab[lang]}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Contextual starter prompts */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
+              {lang === 'es'
+                ? 'Sugerencias para esta pantalla'
+                : 'Suggested for this screen'}
+            </p>
+            <div className="flex flex-col gap-2">
+              {suggestions.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => void runPrompt(item[lang], item.mode)}
+                  className="min-h-[44px] w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left text-xs font-medium leading-snug text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)]/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)]"
+                >
+                  {item[lang]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quiet loading line (no bouncing dots) */}
+          {loading && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-xs text-[var(--text-secondary)]"
+            >
+              {lang === 'es' ? 'Preparando una explicación clara...' : 'Preparing a clear answer...'}
+            </div>
+          )}
+
+          {/* Response area */}
+          {!loading && response && (
+            <div
+              aria-live="polite"
+              className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-semibold text-[var(--accent-emerald)]">
+                  {response.source === 'gemini_api'
+                    ? lang === 'es'
+                      ? 'Tutor en línea · 100% anónimo'
+                      : 'Online tutor · 100% anonymous'
+                    : lang === 'es'
+                      ? 'Guía guardada en tu equipo'
+                      : 'Built-in offline guide'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResponse(null);
+                    setLastAsked('');
+                  }}
+                  className="text-xs font-medium text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+                >
+                  {lang === 'es' ? 'Limpiar' : 'Clear'}
+                </button>
+              </div>
+
+              {lastAsked && (
+                <p className="text-xs font-medium text-[var(--text-muted)]">“{lastAsked}”</p>
+              )}
+
+              <p className="text-sm leading-relaxed text-[var(--text-primary)]">
+                {response.answer}
+              </p>
+
+              <div className="rounded-xl bg-[var(--accent-emerald-soft)] px-3.5 py-2.5 font-mono text-xs font-semibold leading-relaxed tabular-nums text-[var(--accent-emerald)]">
+                {response.mathHighlight}
+              </div>
+
+              {response.keyTakeaways.length > 0 && (
+                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {response.keyTakeaways.map((point, index) => (
+                    <li key={index} className="tabular-nums">
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {response.warningFlag && (
+                <div className="flex items-start gap-2 rounded-xl bg-[var(--accent-terracotta-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--accent-terracotta)]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{response.warningFlag}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!loading && !response && (
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              {lang === 'es'
+                ? 'Toca una sugerencia o escribe tu duda en palabras simples. Tus datos de la pantalla de fondo no se pierden.'
+                : 'Tap a suggestion or ask in plain words. Your work on the screen behind stays untouched.'}
+            </p>
+          )}
+        </div>
+
+        {/* Composer + footer link to full Glossary & Library */}
+        <div className="space-y-3 border-t border-[var(--border-hairline)] px-5 py-3.5">
+          <form onSubmit={handleSubmit} className="flex items-center gap-2">
+            <label htmlFor="tutor-drawer-input" className="sr-only">
+              {lang === 'es' ? 'Escribe tu pregunta para el tutor' : 'Write your question for the tutor'}
+            </label>
+            <input
+              ref={inputRef}
+              id="tutor-drawer-input"
+              type="text"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder={
+                lang === 'es'
+                  ? 'Escribe tu duda en lenguaje simple...'
+                  : 'Ask anything in plain language...'
+              }
+              className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+            />
+            <button
+              type="submit"
+              disabled={loading || !question.trim()}
+              aria-label={lang === 'es' ? 'Enviar pregunta' : 'Send question'}
+              className="fm-btn-gradient inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-2xl px-3.5 text-xs font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </form>
+
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <button
+              type="button"
+              onClick={onOpenGlossary}
+              className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-[var(--accent-emerald)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">
+                {lang === 'es'
+                  ? 'Abrir glosario y biblioteca'
+                  : 'Open full glossary & library'}
+              </span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="min-h-[36px] shrink-0 font-medium text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+            >
+              {lang === 'es' ? 'Privacidad' : 'Privacy'}
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};

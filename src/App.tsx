@@ -1,0 +1,1092 @@
+import React, {useEffect, useState} from 'react';
+import {
+  BookOpenCheck,
+  HelpCircle,
+  Info,
+  LayoutDashboard,
+  LineChart,
+  Menu,
+  Moon,
+  ReceiptText,
+  Shield,
+  Sun,
+  Target,
+  Users,
+  X,
+} from 'lucide-react';
+import type {
+  AnnualPaymentsCount,
+  AppState,
+  CountryPresetCode,
+  CurrencyCode,
+  DebtAccount,
+  GigInputs,
+  LanguageCode,
+  SubscriptionItem,
+  Transaction,
+  WorkspaceTab,
+} from './types/finance';
+import {UI_COPY} from './services/i18nService';
+import {PERSONA_PRESETS, type PersonaPreset} from './services/personasData';
+import {
+  COUNTRY_PAYROLL_PRESETS,
+  COUNTRY_PRESET_ORDER,
+  SUPPORTED_CURRENCIES,
+  applyCountrySelectionToProfile,
+  buildPayrollSettings,
+  getCountryPayrollPreset,
+  getEffectiveAnnualPayments,
+  getProfileCountryCode,
+} from './services/payrollService';
+import {storageRepository} from './services/storageService';
+import {
+  FinMentorLockup,
+  OfflineIndicator,
+  PWAInstallButton,
+} from './components/BrandLogo';
+import {PersonaLauncher} from './components/PersonaLauncher';
+import {ProfileWizardModal} from './components/ProfileWizardModal';
+import {PayrollModal, type PayrollModalSavePayload} from './components/PayrollModal';
+import {AppTourModal} from './components/AppTourModal';
+import {QuickLogSheet} from './components/QuickLogSheet';
+import {OverviewView} from './components/OverviewView';
+import {LedgerCsvView} from './components/LedgerCsvView';
+import {SimulatorEmpowermentView} from './components/SimulatorEmpowermentView';
+import {TeacherView} from './components/TeacherView';
+import {TutorDrawer} from './components/TutorDrawer';
+import {
+  AboutMissionView,
+  ChallengesHubView,
+  PrivacyVaultView,
+} from './components/HubAboutPrivacyViews';
+
+const LANGUAGE_STORAGE_KEY = 'finmentor_language';
+
+function readInitialLanguage(): LanguageCode {
+  if (typeof window === 'undefined') return 'es';
+  try {
+    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (stored === 'es' || stored === 'en') return stored;
+  } catch {
+    // ignore storage restriction
+  }
+  return 'es';
+}
+
+function saveLanguagePreference(lang: LanguageCode): void {
+  try {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+export default function App() {
+  const [appState, setAppState] = useState<AppState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [launcherCountry, setLauncherCountry] = useState<CountryPresetCode>('PA');
+  const [launcherLanguage, setLauncherLanguage] = useState<LanguageCode>(readInitialLanguage);
+  const [showTour, setShowTour] = useState(false);
+  const [showQuickLog, setShowQuickLog] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+  const [showPayrollModal, setShowPayrollModal] = useState(false);
+  const [showTutorDrawer, setShowTutorDrawer] = useState(false);
+  const [countryBanner, setCountryBanner] = useState<{
+    countryCode: CountryPresetCode;
+    offerPayrollPreset: boolean;
+  } | null>(null);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.localStorage.getItem('finmentor_theme') === 'dark';
+  });
+
+  const activeLang: LanguageCode =
+    appState && appState.hasEnteredWorkspace ? appState.profile.language : launcherLanguage;
+
+  useEffect(() => {
+    document.documentElement.lang = activeLang;
+  }, [activeLang]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.setAttribute('data-tema', isDark ? 'oscuro' : 'claro');
+    try {
+      window.localStorage.setItem('finmentor_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore
+    }
+  }, [isDark]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function init() {
+      const saved = await storageRepository.loadState();
+      if (!mounted) return;
+      if (saved) {
+        setAppState(saved);
+        setLauncherCountry(getProfileCountryCode(saved.profile));
+        setLauncherLanguage(saved.profile.language);
+      } else if (
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('autostart') === '1'
+      ) {
+        const cloned = JSON.parse(JSON.stringify(PERSONA_PRESETS[0].state)) as AppState;
+        cloned.profile.language = readInitialLanguage();
+        setAppState(cloned);
+        await storageRepository.saveState(cloned);
+      }
+      setLoading(false);
+    }
+    void init();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const persistState = (next: AppState) => {
+    setAppState(next);
+    void storageRepository.saveState(next);
+  };
+
+  const handleChangeLauncherLanguage = (nextLang: LanguageCode) => {
+    setLauncherLanguage(nextLang);
+    saveLanguagePreference(nextLang);
+  };
+
+  const handleSelectPersona = (preset: PersonaPreset) => {
+    const cloned: AppState = JSON.parse(JSON.stringify(preset.state)) as AppState;
+    // Keep the user's explicit language choice independent of the demo's country/currency
+    cloned.profile.language = launcherLanguage;
+    const resolved = getProfileCountryCode(cloned.profile);
+    cloned.profile.countryCode = resolved;
+    setLauncherCountry(resolved);
+    setCountryBanner(null);
+    persistState(cloned);
+    setActiveTab('overview');
+  };
+
+  const handleStartBlank = () => {
+    setShowWizard(true);
+  };
+
+  const handleCompleteWizard = (nextState: AppState) => {
+    setLauncherCountry(getProfileCountryCode(nextState.profile));
+    setLauncherLanguage(nextState.profile.language);
+    saveLanguagePreference(nextState.profile.language);
+    setCountryBanner(null);
+    persistState(nextState);
+    setShowWizard(false);
+    setActiveTab('overview');
+  };
+
+  const handleReturnToLauncher = () => {
+    setCountryBanner(null);
+    setShowTutorDrawer(false);
+    setAppState((prev) => {
+      if (!prev) return null;
+      setLauncherLanguage(prev.profile.language);
+      setLauncherCountry(getProfileCountryCode(prev.profile));
+      const next = {...prev, hasEnteredWorkspace: false};
+      void storageRepository.saveState(next);
+      return next;
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-secondary)]">
+        FinMentor...
+      </div>
+    );
+  }
+
+  // Entry Launcher (unless user entered workspace or passed ?autostart=1)
+  if (!appState || !appState.hasEnteredWorkspace) {
+    return (
+      <>
+        <PersonaLauncher
+          selectedLanguage={launcherLanguage}
+          selectedCountry={launcherCountry}
+          isDark={isDark}
+          onChangeLanguage={handleChangeLauncherLanguage}
+          onChangeCountry={setLauncherCountry}
+          onToggleTheme={() => setIsDark((d) => !d)}
+          onSelectPersona={handleSelectPersona}
+          onStartBlank={handleStartBlank}
+          onOpenAbout={() => {
+            const base = appState ?? (JSON.parse(JSON.stringify(PERSONA_PRESETS[0].state)) as AppState);
+            persistState({
+              ...base,
+              hasEnteredWorkspace: true,
+              profile: {...base.profile, language: launcherLanguage},
+            });
+            setActiveTab('about');
+          }}
+        />
+        <ProfileWizardModal
+          isOpen={showWizard}
+          initialLanguage={launcherLanguage}
+          initialCountry={launcherCountry}
+          onClose={() => setShowWizard(false)}
+          onComplete={handleCompleteWizard}
+        />
+        <OfflineIndicator label={UI_COPY[launcherLanguage].actions.offlineMode} />
+      </>
+    );
+  }
+
+  const {profile} = appState;
+  const lang = profile.language;
+  const copy = UI_COPY[lang];
+  const activeCountry = getProfileCountryCode(profile);
+
+  const handleChangeWorkspaceLanguage = (nextLang: LanguageCode) => {
+    setLauncherLanguage(nextLang);
+    saveLanguagePreference(nextLang);
+    persistState({
+      ...appState,
+      profile: {
+        ...profile,
+        language: nextLang,
+      },
+    });
+  };
+
+  const handleChangeCountry = (nextCountry: CountryPresetCode) => {
+    setLauncherCountry(nextCountry);
+    const {profile: nextProfile, shouldPromptPayrollPreset} = applyCountrySelectionToProfile(
+      profile,
+      nextCountry,
+      {applyPayrollPreset: false},
+    );
+    persistState({
+      ...appState,
+      profile: nextProfile,
+    });
+    if (shouldPromptPayrollPreset || nextCountry === 'CUSTOM') {
+      setCountryBanner({countryCode: nextCountry, offerPayrollPreset: shouldPromptPayrollPreset});
+    } else {
+      setCountryBanner(null);
+    }
+  };
+
+  const handleApplyCountryPayrollPreset = () => {
+    if (!countryBanner) return;
+    const {profile: nextProfile} = applyCountrySelectionToProfile(
+      profile,
+      countryBanner.countryCode,
+      {applyPayrollPreset: true, customCurrency: profile.currency},
+    );
+    persistState({
+      ...appState,
+      profile: nextProfile,
+    });
+    setCountryBanner(null);
+  };
+
+  const handleCustomCurrencyChange = (nextCurrency: CurrencyCode) => {
+    persistState({
+      ...appState,
+      profile: {
+        ...profile,
+        currency: nextCurrency,
+      },
+    });
+  };
+
+  const handleCustomAnnualChange = (nextCount: AnnualPaymentsCount) => {
+    const nextPayroll = profile.payroll
+      ? buildPayrollSettings(
+          profile.payroll.inputMode === 'gross'
+            ? profile.payroll.grossPerCycle
+            : profile.payroll.netPerCycle,
+          profile.payroll.inputMode,
+          profile.payCycle,
+          {
+            ...profile.payroll,
+            annualPaymentsCount: nextCount,
+            includeThirteenthMonth: nextCount === 13,
+          },
+        ).settings
+      : undefined;
+    persistState({
+      ...appState,
+      profile: {
+        ...profile,
+        ...(nextPayroll ? {payroll: nextPayroll, incomePerCycle: nextPayroll.netPerCycle} : {}),
+      },
+    });
+  };
+
+  const handleUpdateProfile = (patch: Partial<AppState['profile']>) => {
+    let nextPayroll = patch.payroll !== undefined ? patch.payroll : profile.payroll;
+    const nextPayCycle = patch.payCycle ?? profile.payCycle;
+    const nextIncome = patch.incomePerCycle ?? profile.incomePerCycle;
+    if (
+      patch.payroll === undefined &&
+      profile.payroll &&
+      (patch.incomePerCycle !== undefined || patch.payCycle !== undefined)
+    ) {
+      nextPayroll = buildPayrollSettings(nextIncome, 'net', nextPayCycle, profile.payroll).settings;
+    }
+    persistState({
+      ...appState,
+      profile: {
+        ...profile,
+        ...patch,
+        ...(nextPayroll ? {payroll: nextPayroll} : {}),
+      },
+    });
+  };
+
+  const handleSavePayroll = (update: PayrollModalSavePayload) => {
+    const nextPreset = getCountryPayrollPreset(update.countryCode);
+    setLauncherCountry(update.countryCode);
+    setCountryBanner(null);
+    persistState({
+      ...appState,
+      profile: {
+        ...profile,
+        countryCode: update.countryCode,
+        region: nextPreset.region,
+        currency: update.currency,
+        payCycle: update.payCycle,
+        incomePerCycle: update.payroll.netPerCycle,
+        payroll: update.payroll,
+      },
+    });
+  };
+
+  const handleUpdateGigInputs = (patch: Partial<GigInputs>) => {
+    persistState({
+      ...appState,
+      profile: {
+        ...profile,
+        gigInputs: {...profile.gigInputs, ...patch},
+      },
+    });
+  };
+
+  const handleToggleLaunchpadMission = (missionId: string) => {
+    const exists = appState.completedMicroMissions.includes(missionId);
+    const nextMissions = exists
+      ? appState.completedMicroMissions.filter((id) => id !== missionId)
+      : [...appState.completedMicroMissions, missionId];
+    persistState({...appState, completedMicroMissions: nextMissions});
+  };
+
+  const handleSaveQuickLog = (tx: Transaction) => {
+    void storageRepository.queueOfflineTransaction(appState, tx).then((updated) => {
+      setAppState(updated);
+    });
+  };
+
+  const handleImportCsv = (txs: Transaction[], detectedSubs: SubscriptionItem[]) => {
+    const mergedSubs = [...appState.subscriptions];
+    for (const ds of detectedSubs) {
+      if (!mergedSubs.some((s) => s.name.toLowerCase() === ds.name.toLowerCase())) {
+        mergedSubs.push(ds);
+      }
+    }
+    persistState({
+      ...appState,
+      transactions: [...txs, ...appState.transactions],
+      subscriptions: mergedSubs,
+    });
+  };
+
+  const handleDeleteTx = (id: string) => {
+    persistState({
+      ...appState,
+      transactions: appState.transactions.filter((t) => t.id !== id),
+    });
+  };
+
+  const handleToggleSubRotation = (id: string) => {
+    persistState({
+      ...appState,
+      subscriptions: appState.subscriptions.map((s) =>
+        s.id === id ? {...s, activeInRotation: !s.activeInRotation} : s,
+      ),
+    });
+  };
+
+  const handleAddDebt = (debt: DebtAccount) => {
+    persistState({...appState, debts: [...appState.debts, debt]});
+  };
+
+  const handleDeleteDebt = (id: string) => {
+    persistState({
+      ...appState,
+      debts: appState.debts.filter((d) => d.id !== id),
+    });
+  };
+
+  const handleAdvanceChallenge = (id: string, maxSteps: number) => {
+    const cur = appState.challengeProgress[id] ?? 0;
+    persistState({
+      ...appState,
+      challengeProgress: {
+        ...appState.challengeProgress,
+        [id]: Math.min(maxSteps, cur + 1),
+      },
+    });
+  };
+
+  const handleExportJson = () => {
+    const json = storageRepository.exportJson(appState);
+    const blob = new Blob([json], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `finmentor-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleWipeAllData = () => {
+    void storageRepository.wipeAll().then(() => {
+      setShowTutorDrawer(false);
+      setAppState(null);
+      setActiveTab('overview');
+    });
+  };
+
+  const handleOpenGlossaryFromDrawer = () => {
+    setActiveTab('teacher');
+    if (typeof window !== 'undefined') {
+      if (window.innerWidth < 768) {
+        setShowTutorDrawer(false);
+      }
+      window.setTimeout(() => {
+        const el = document.getElementById('glossary-section');
+        if (el) {
+          el.scrollIntoView({behavior: 'smooth', block: 'start'});
+        } else {
+          window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+      }, 60);
+    }
+  };
+
+  const handleOpenPrivacyFromDrawer = () => {
+    setActiveTab('privacy');
+    if (typeof window !== 'undefined') {
+      if (window.innerWidth < 768) {
+        setShowTutorDrawer(false);
+      }
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+  };
+
+  const desktopNavItems: {id: WorkspaceTab; label: string; icon: React.ReactNode}[] = [
+    {id: 'overview', label: copy.nav.overview, icon: <LayoutDashboard className="h-4 w-4" />},
+    {id: 'ledger', label: copy.nav.ledger, icon: <ReceiptText className="h-4 w-4" />},
+    {id: 'simulator', label: copy.nav.simulator, icon: <LineChart className="h-4 w-4" />},
+    {id: 'teacher', label: copy.nav.teacher, icon: <BookOpenCheck className="h-4 w-4" />},
+    {id: 'hub', label: copy.nav.hub, icon: <Target className="h-4 w-4" />},
+    {id: 'about', label: copy.nav.about, icon: <Info className="h-4 w-4" />},
+    {id: 'privacy', label: copy.nav.privacy, icon: <Shield className="h-4 w-4" />},
+  ];
+
+  const hasBlockingModal =
+    showTour || showQuickLog || showWizard || showPayrollModal || showMobileMenu;
+
+  return (
+    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-32 md:pb-16">
+      <div
+        aria-hidden="true"
+        className="fm-canvas-atmosphere pointer-events-none fixed inset-0 z-0"
+      />
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1440px]">
+        {/* Desktop Left Rail */}
+        <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 md:flex">
+          <div>
+            <button
+              type="button"
+              onClick={handleReturnToLauncher}
+              className="inline-flex w-full items-center rounded-xl py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+            >
+              <FinMentorLockup
+                variant="badge"
+                iconSize={42}
+                wordmarkClassName="text-[20px] leading-none"
+              />
+            </button>
+
+            <nav
+              aria-label={lang === 'es' ? 'Navegación principal' : 'Main navigation'}
+              className="mt-6 space-y-1"
+            >
+              {desktopNavItems.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                        : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span aria-hidden="true">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
+            <button
+              type="button"
+              onClick={handleReturnToLauncher}
+              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium hover:border-[var(--accent-emerald)]"
+            >
+              <Users className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <span className="truncate">{copy.actions.switchPersona}</span>
+            </button>
+            <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">{copy.disclaimer}</p>
+          </div>
+        </aside>
+
+        {/* Main Viewport */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Compact Sticky Rounded Brand Bar: mobile = Brand + ES|EN + Menu; desktop = tab + full controls */}
+          <div className="sticky top-0 z-30 bg-[var(--bg-canvas)]/90 px-3 pt-2.5 pb-1 backdrop-blur-md sm:px-6 sm:pt-3">
+            <header className="flex h-14 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 shadow-sm sm:gap-3 sm:px-4">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleReturnToLauncher}
+                  className="inline-flex min-w-0 items-center rounded-xl py-1 text-left md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+                >
+                  <FinMentorLockup
+                    variant="badge"
+                    iconSize={38}
+                    wordmarkClassName="text-[19px] leading-none"
+                  />
+                </button>
+                <span className="hidden truncate font-display text-base font-bold tracking-tight md:inline">
+                  {desktopNavItems.find((n) => n.id === activeTab)?.label}
+                </span>
+              </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div
+                role="group"
+                aria-label={copy.actions.languageGroupLabel}
+                className="inline-flex min-h-[36px] items-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] p-0.5"
+              >
+                {(['es', 'en'] as const).map((code) => {
+                  const active = lang === code;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => handleChangeWorkspaceLanguage(code)}
+                      aria-pressed={active}
+                      className={`min-h-[28px] rounded-md px-2 text-[11px] font-semibold uppercase transition-colors sm:px-2.5 sm:text-xs ${
+                        active
+                          ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
+                          : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {code.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Mobile-only compact Menu button (reduces mobile top bar to Brand + ES|EN + Menu) */}
+              <button
+                type="button"
+                onClick={() => setShowMobileMenu(true)}
+                aria-label={lang === 'es' ? 'Abrir menú de opciones' : 'Open options menu'}
+                aria-expanded={showMobileMenu}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-emerald)] md:hidden"
+              >
+                <Menu className="h-4 w-4" aria-hidden="true" />
+                <span>{lang === 'es' ? 'Menú' : 'Menu'}</span>
+              </button>
+
+              {/* Desktop-only region, tour, theme, install */}
+              <label htmlFor="ws-region" className="sr-only">
+                {copy.actions.countryLabel}
+              </label>
+              <select
+                id="ws-region"
+                value={activeCountry}
+                onChange={(e) => handleChangeCountry(e.target.value as CountryPresetCode)}
+                className="hidden min-h-[36px] max-w-[176px] truncate rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium md:inline-flex"
+              >
+                {COUNTRY_PRESET_ORDER.map((code) => {
+                  const item = COUNTRY_PAYROLL_PRESETS[code];
+                  return (
+                    <option key={code} value={code}>
+                      {item.allowCustomCurrency
+                        ? `${item.shortLabel[lang]} · ${profile.currency}`
+                        : `${item.shortLabel[lang]} · ${item.defaultCurrency}`}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setShowTour(true)}
+                aria-label={copy.actions.tour}
+                className="hidden min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium hover:border-[var(--accent-emerald)] whitespace-nowrap md:inline-flex"
+              >
+                <HelpCircle className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
+                <span>{copy.actions.tour}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsDark((d) => !d)}
+                aria-label={isDark ? copy.actions.lightThemeLabel : copy.actions.darkThemeLabel}
+                className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] hover:border-[var(--accent-emerald)] md:inline-flex"
+              >
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+
+              <div className="hidden md:block">
+                <PWAInstallButton label={copy.actions.installApp} lang={lang} />
+              </div>
+            </div>
+          </header>
+          </div>
+
+          {/* Mobile Menu Drawer */}
+          {showMobileMenu && (
+            <div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 md:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label={lang === 'es' ? 'Menú de FinMentor' : 'FinMentor menu'}
+            >
+              <div className="w-full rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-2xl pb-safe">
+                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                  <FinMentorLockup
+                    variant="badge"
+                    iconSize={38}
+                    interactive={false}
+                    pulseDot={false}
+                    wordmarkClassName="text-[20px] leading-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowMobileMenu(false)}
+                    aria-label={lang === 'es' ? 'Cerrar menú' : 'Close menu'}
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-4">
+                  <div>
+                    <label
+                      htmlFor="mobile-ws-region"
+                      className="block text-xs font-medium text-[var(--text-secondary)]"
+                    >
+                      {copy.actions.countryLabel}
+                    </label>
+                    <select
+                      id="mobile-ws-region"
+                      value={activeCountry}
+                      onChange={(e) => handleChangeCountry(e.target.value as CountryPresetCode)}
+                      className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-sm font-medium"
+                    >
+                      {COUNTRY_PRESET_ORDER.map((code) => {
+                        const item = COUNTRY_PAYROLL_PRESETS[code];
+                        return (
+                          <option key={code} value={code}>
+                            {item.allowCustomCurrency
+                              ? `${item.shortLabel[lang]} · ${profile.currency}`
+                              : `${item.shortLabel[lang]} · ${item.defaultCurrency}`}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDark((d) => !d);
+                      }}
+                      className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold"
+                    >
+                      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                      <span>
+                        {isDark
+                          ? lang === 'es'
+                            ? 'Modo claro'
+                            : 'Light mode'
+                          : lang === 'es'
+                            ? 'Modo oscuro'
+                            : 'Dark mode'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMobileMenu(false);
+                        setShowTour(true);
+                      }}
+                      className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold"
+                    >
+                      <HelpCircle className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                      <span>{copy.actions.tour}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        {id: 'hub', label: lang === 'es' ? 'Retos' : 'Guides'},
+                        {id: 'about', label: lang === 'es' ? 'Misión' : 'Mission'},
+                        {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
+                      ] as const
+                    ).map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(sub.id);
+                          setShowMobileMenu(false);
+                        }}
+                        className={`min-h-[40px] rounded-xl px-2 text-xs font-semibold ${
+                          activeTab === sub.id
+                            ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
+                            : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                        }`}
+                      >
+                        {sub.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMobileMenu(false);
+                        handleReturnToLauncher();
+                      }}
+                      className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold"
+                    >
+                      <Users className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                      <span>{copy.actions.switchPersona}</span>
+                    </button>
+                    <PWAInstallButton label={copy.actions.installApp} lang={lang} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Mobile secondary switcher when inside Hub/About/Privacy */}
+          {(activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy') && (
+            <div className="flex items-center gap-1 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
+              {(
+                [
+                  {id: 'hub', label: lang === 'es' ? 'Retos' : 'Guides'},
+                  {id: 'about', label: lang === 'es' ? 'Misión' : 'Mission'},
+                  {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
+                ] as const
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setActiveTab(sub.id)}
+                  className={`min-h-[34px] flex-1 rounded-lg text-xs font-semibold ${
+                    activeTab === sub.id
+                      ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
+                      : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleReturnToLauncher}
+                className="min-h-[34px] rounded-lg border border-[var(--border-control)] px-2.5 text-xs font-medium"
+              >
+                {lang === 'es' ? 'Perfiles' : 'Profiles'}
+              </button>
+            </div>
+          )}
+
+          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+            {countryBanner && (
+              <div
+                role="status"
+                className="mb-4 flex flex-col gap-3 rounded-2xl border border-[var(--accent-emerald)]/35 bg-[var(--accent-emerald-soft)]/50 p-4 text-xs sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <p className="font-semibold text-[var(--text-primary)]">
+                    {countryBanner.countryCode === 'CUSTOM'
+                      ? lang === 'es'
+                        ? 'País personalizado activo'
+                        : 'Custom country template active'
+                      : lang === 'es'
+                        ? `Cambiaste a ${getCountryPayrollPreset(countryBanner.countryCode).countryLabel.es} (${profile.currency})`
+                        : `Switched to ${getCountryPayrollPreset(countryBanner.countryCode).countryLabel.en} (${profile.currency})`}
+                  </p>
+                  <p className="text-[var(--text-secondary)]">
+                    {countryBanner.offerPayrollPreset
+                      ? lang === 'es'
+                        ? 'Tu idioma y tus deducciones personalizadas siguen intactos. ¿Quieres aplicar las tasas referenciales de este país (conservando tus descuentos personales)?'
+                        : 'Your language and custom deductions stayed intact. Would you like to apply this country’s starter reference rates (keeping your personal extra deductions)?'
+                      : lang === 'es'
+                        ? 'Elige tu moneda local y, si lo deseas, ajusta tus pagas al año y deducciones.'
+                        : 'Choose your local currency and adjust your annual payments or deductions whenever you like.'}
+                  </p>
+                  {countryBanner.countryCode === 'CUSTOM' && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <label htmlFor="banner-currency" className="sr-only">
+                        {lang === 'es' ? 'Moneda' : 'Currency'}
+                      </label>
+                      <select
+                        id="banner-currency"
+                        value={profile.currency}
+                        onChange={(e) => handleCustomCurrencyChange(e.target.value as CurrencyCode)}
+                        className="min-h-[34px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs font-medium"
+                      >
+                        {SUPPORTED_CURRENCIES.map((opt) => (
+                          <option key={opt.code} value={opt.code}>
+                            {opt.label[lang]}
+                          </option>
+                        ))}
+                      </select>
+                      {profile.payroll && (
+                        <select
+                          aria-label={lang === 'es' ? 'Pagas al año' : 'Annual payments'}
+                          value={getEffectiveAnnualPayments(profile.payroll)}
+                          onChange={(e) =>
+                            handleCustomAnnualChange(Number(e.target.value) as AnnualPaymentsCount)
+                          }
+                          className="min-h-[34px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs font-medium"
+                        >
+                          <option value={12}>{lang === 'es' ? '12 pagas/año' : '12 pays/yr'}</option>
+                          <option value={13}>{lang === 'es' ? '13 pagas/año' : '13 pays/yr'}</option>
+                          <option value={14}>{lang === 'es' ? '14 pagas/año' : '14 pays/yr'}</option>
+                        </select>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {countryBanner.offerPayrollPreset ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleApplyCountryPayrollPreset}
+                        className="min-h-[36px] rounded-lg bg-[var(--btn-primary-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)]"
+                      >
+                        {lang === 'es'
+                          ? `Aplicar plantilla de ${getCountryPayrollPreset(countryBanner.countryCode).shortLabel.es}`
+                          : `Apply ${getCountryPayrollPreset(countryBanner.countryCode).shortLabel.en} preset`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCountryBanner(null)}
+                        className="fm-btn-secondary min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium"
+                      >
+                        {lang === 'es' ? 'Mantener mis deducciones' : 'Keep my deductions'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCountryBanner(null);
+                          setShowPayrollModal(true);
+                        }}
+                        className="min-h-[36px] rounded-lg bg-[var(--btn-primary-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)]"
+                      >
+                        {lang === 'es' ? 'Configurar salario' : 'Set up salary'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCountryBanner(null)}
+                        className="min-h-[36px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      >
+                        {lang === 'es' ? 'Cerrar' : 'Dismiss'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+            {activeTab === 'overview' && (
+              <OverviewView
+                state={appState}
+                onUpdateProfile={handleUpdateProfile}
+                onUpdateGigInputs={handleUpdateGigInputs}
+                onToggleLaunchpadMission={handleToggleLaunchpadMission}
+                onOpenQuickLog={() => setShowQuickLog(true)}
+                onOpenPayroll={() => setShowPayrollModal(true)}
+                onOpenTutor={() => setShowTutorDrawer(true)}
+                onOpenTour={() => setShowTour(true)}
+                onNavigate={setActiveTab}
+              />
+            )}
+
+            {activeTab === 'ledger' && (
+              <LedgerCsvView
+                state={appState}
+                onImportTransactions={handleImportCsv}
+                onDeleteTransaction={handleDeleteTx}
+                onToggleSubscriptionRotation={handleToggleSubRotation}
+                onOpenQuickLog={() => setShowQuickLog(true)}
+              />
+            )}
+
+            {activeTab === 'simulator' && (
+              <SimulatorEmpowermentView
+                state={appState}
+                onAddDebt={handleAddDebt}
+                onDeleteDebt={handleDeleteDebt}
+              />
+            )}
+
+            {activeTab === 'teacher' && (
+              <TeacherView
+                state={appState}
+                onNavigatePrivacy={() => setActiveTab('privacy')}
+              />
+            )}
+
+            {activeTab === 'hub' && (
+              <ChallengesHubView
+                state={appState}
+                onAdvanceChallenge={handleAdvanceChallenge}
+              />
+            )}
+
+            {activeTab === 'about' && (
+              <AboutMissionView
+                lang={lang}
+                onRestartTour={() => setShowTour(true)}
+              />
+            )}
+
+            {activeTab === 'privacy' && (
+              <PrivacyVaultView
+                state={appState}
+                onToggleLocalOnly={() =>
+                  handleUpdateProfile({
+                    privacySettings: {
+                      ...profile.privacySettings,
+                      localOnly: !profile.privacySettings.localOnly,
+                    },
+                  })
+                }
+                onToggleAiEnabled={() =>
+                  handleUpdateProfile({
+                    privacySettings: {
+                      ...profile.privacySettings,
+                      aiEnabled: !profile.privacySettings.aiEnabled,
+                    },
+                  })
+                }
+                onExportJson={handleExportJson}
+                onWipeAllData={handleWipeAllData}
+              />
+            )}
+
+            <footer className="mt-8 border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-muted)] md:hidden">
+              {copy.disclaimer}
+            </footer>
+          </main>
+        </div>
+      </div>
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav
+        aria-label={lang === 'es' ? 'Navegación móvil' : 'Mobile navigation'}
+        className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-safe md:hidden"
+      >
+        {[
+          {id: 'overview' as const, label: lang === 'es' ? 'Inicio' : 'Home', icon: <LayoutDashboard className="h-4 w-4" />},
+          {id: 'ledger' as const, label: lang === 'es' ? 'Gastos' : 'Activity', icon: <ReceiptText className="h-4 w-4" />},
+          {id: 'simulator' as const, label: lang === 'es' ? 'Simular' : 'Sim', icon: <LineChart className="h-4 w-4" />},
+          {id: 'teacher' as const, label: lang === 'es' ? 'Tutor' : 'Tutor', icon: <BookOpenCheck className="h-4 w-4" />},
+          {id: 'hub' as const, label: lang === 'es' ? 'Más' : 'More', icon: <Target className="h-4 w-4" />},
+        ].map((tab) => {
+          const isMoreGroup =
+            tab.id === 'hub' &&
+            (activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy');
+          const active = activeTab === tab.id || isMoreGroup;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
+                active ? 'text-[var(--accent-emerald)]' : 'text-[var(--text-secondary)]'
+              }`}
+            >
+              <span aria-hidden="true">{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <AppTourModal
+        isOpen={showTour}
+        lang={lang}
+        onClose={() => {
+          setShowTour(false);
+          if (!profile.tourCompleted) {
+            handleUpdateProfile({tourCompleted: true});
+          }
+        }}
+      />
+
+      <QuickLogSheet
+        isOpen={showQuickLog}
+        lang={lang}
+        currency={profile.currency}
+        profileMode={profile.mode}
+        onClose={() => setShowQuickLog(false)}
+        onSave={handleSaveQuickLog}
+      />
+
+      <PayrollModal
+        isOpen={showPayrollModal}
+        profile={profile}
+        onClose={() => setShowPayrollModal(false)}
+        onSave={handleSavePayroll}
+      />
+
+      <TutorDrawer
+        state={appState}
+        activeTab={activeTab}
+        isOpen={showTutorDrawer && !hasBlockingModal}
+        hideTrigger={hasBlockingModal}
+        onOpen={() => setShowTutorDrawer(true)}
+        onClose={() => setShowTutorDrawer(false)}
+        onOpenGlossary={handleOpenGlossaryFromDrawer}
+        onOpenPrivacy={handleOpenPrivacyFromDrawer}
+      />
+
+      <OfflineIndicator label={copy.actions.offlineMode} />
+    </div>
+  );
+}

@@ -1,0 +1,168 @@
+import {describe, it} from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  TUTOR_MODE_TABS,
+  generateOfflineMentorResponse,
+  getContextualTutorPrompts,
+} from './mentorService';
+import {COUNTRY_PRESET_ORDER} from './payrollService';
+import type {
+  AnnualPaymentsCount,
+  LanguageCode,
+  MentorRequest,
+  WorkspaceTab,
+} from '../types/finance';
+
+const PANAMA_LEAK_PATTERN =
+  /\bcss\b|seguro educativo|educational insurance|13 partidas|d[eé]cimo tercer|13th-month|panam[aá]/i;
+
+const ALL_TABS: WorkspaceTab[] = [
+  'overview',
+  'ledger',
+  'simulator',
+  'teacher',
+  'hub',
+  'about',
+  'privacy',
+];
+
+function makeRequest(
+  question: string,
+  overrides: Partial<MentorRequest> = {},
+): MentorRequest {
+  return {
+    mode: 'concept_teacher',
+    region: 'es-419',
+    profileMode: 'salaried',
+    question,
+    anonymizedSummary: {
+      monthlyIncome: 18000,
+      monthlyEssentials: 10500,
+      monthlyLeaksAndSubs: 1600,
+      totalDebt: 24000,
+      highestApr: 28,
+      emergencyMonths: 1.5,
+      currency: 'MXN',
+    },
+    ...overrides,
+  };
+}
+
+describe('mentorService — contextual prompts & offline guides (Phase 3)', () => {
+  it('exposes the 3 concise bilingual Tutor mode tabs', () => {
+    assert.deepEqual(
+      TUTOR_MODE_TABS.map((t) => t.id),
+      ['concept_teacher', 'bank_offer', 'habit_coach'],
+    );
+    assert.equal(TUTOR_MODE_TABS[0].es, 'Explicar concepto');
+    assert.equal(TUTOR_MODE_TABS[1].es, 'Revisar oferta bancaria');
+    assert.equal(TUTOR_MODE_TABS[2].es, 'Siguiente paso');
+  });
+
+  it('never leaks Panama payroll terminology in contextual prompts outside PA', () => {
+    const nonPanama = COUNTRY_PRESET_ORDER.filter((c) => c !== 'PA');
+    const counts: AnnualPaymentsCount[] = [12, 13, 14];
+
+    for (const tab of ALL_TABS) {
+      for (const country of nonPanama) {
+        for (const count of counts) {
+          const prompts = getContextualTutorPrompts(tab, country, count);
+          assert.ok(prompts.length >= 3, `Expected at least 3 prompts for ${tab}/${country}`);
+          const combined = prompts.map((p) => `${p.es} | ${p.en}`).join(' || ');
+          assert.doesNotMatch(
+            combined,
+            PANAMA_LEAK_PATTERN,
+            `Panama leakage in contextual prompt for ${tab}/${country}/${count}: ${combined}`,
+          );
+        }
+      }
+    }
+  });
+
+  it('adapts overview prompts to the active country and annual pay schedule', () => {
+    const paEs = getContextualTutorPrompts('overview', 'PA', 13).map((p) => p.es).join(' ');
+    assert.match(paEs, /CSS/i);
+    assert.match(paEs, /décimo tercer mes/i);
+
+    const mxEs = getContextualTutorPrompts('overview', 'MX', 13).map((p) => p.es).join(' ');
+    assert.match(mxEs, /IMSS.*e ISR/i);
+    assert.match(mxEs, /aguinaldo/i);
+
+    const coEs = getContextualTutorPrompts('overview', 'CO', 13).map((p) => p.es).join(' ');
+    assert.match(coEs, /salud.*y Retenci[oó]n/i);
+    assert.match(coEs, /prima/i);
+
+    const brEs = getContextualTutorPrompts('overview', 'BR', 13).map((p) => p.es).join(' ');
+    assert.match(brEs, /INSS.*e IRRF/i);
+    assert.match(brEs, /13\.º salario/i);
+
+    const esEs = getContextualTutorPrompts('overview', 'ES', 14).map((p) => p.es).join(' ');
+    assert.match(esEs, /Seguridad Social e IRPF/i);
+    assert.match(esEs, /14 pagas/i);
+
+    const usEn = getContextualTutorPrompts('overview', 'US', 12).map((p) => p.en).join(' ');
+    assert.match(usEn, /FICA/i);
+  });
+
+  it('tailors prompts by screen for ledger, simulator, and privacy', () => {
+    const ledger = getContextualTutorPrompts('ledger', 'ES', 14).map((p) => p.es).join(' ');
+    assert.match(ledger, /duplicados/i);
+    assert.match(ledger, /Excel/i);
+
+    const simulator = getContextualTutorPrompts('simulator', 'ES', 14).map((p) => p.es).join(' ');
+    assert.match(simulator, /bola de nieve|avalancha/i);
+
+    const privacy = getContextualTutorPrompts('privacy', 'ES', 14).map((p) => p.es).join(' ');
+    assert.match(privacy, /estafa/i);
+    assert.match(privacy, /equipo/i);
+  });
+
+  it('returns specific bilingual offline responses for contextual topics without Panama leakage', () => {
+    const langs: LanguageCode[] = ['es', 'en'];
+    for (const lang of langs) {
+      const debtRes = generateOfflineMentorResponse(
+        makeRequest(lang === 'es' ? '¿Bola de nieve o avalancha?' : 'Snowball or avalanche?'),
+        lang,
+      );
+      assert.match(debtRes.answer, lang === 'es' ? /avalancha/i : /avalanche/i);
+      assert.doesNotMatch(debtRes.answer, PANAMA_LEAK_PATTERN);
+
+      const excelRes = generateOfflineMentorResponse(
+        makeRequest(
+          lang === 'es'
+            ? '¿Cómo evitar duplicados en Excel o CSV?'
+            : 'How do I avoid duplicates in Excel or CSV?',
+        ),
+        lang,
+      );
+      assert.match(excelRes.answer, /\.xlsx/i);
+
+      const scamRes = generateOfflineMentorResponse(
+        makeRequest(lang === 'es' ? '¿Cómo detectar una estafa?' : 'How to spot a loan scam?'),
+        lang,
+      );
+      assert.ok(scamRes.warningFlag && scamRes.warningFlag.length > 10);
+
+      const privacyRes = generateOfflineMentorResponse(
+        makeRequest(
+          lang === 'es'
+            ? '¿Qué se guarda solo en mi equipo?'
+            : 'What stays on my device?',
+        ),
+        lang,
+      );
+      assert.match(privacyRes.mathHighlight, /0/);
+
+      const mxPayrollRes = generateOfflineMentorResponse(
+        makeRequest(
+          lang === 'es'
+            ? '¿Cómo afectan IMSS y mi aguinaldo a mi salario neto?'
+            : 'How do IMSS and aguinaldo affect my take-home pay?',
+        ),
+        lang,
+      );
+      const joined = `${mxPayrollRes.answer} ${mxPayrollRes.mathHighlight} ${mxPayrollRes.keyTakeaways.join(' ')}`;
+      assert.doesNotMatch(joined, PANAMA_LEAK_PATTERN);
+    }
+  });
+});

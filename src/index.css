@@ -1,0 +1,349 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+[data-tema="claro"] {
+  /* Official Direction E — Claro palette */
+  --fm-canvas: #F2F6F3;
+  --fm-superficie: #FFFFFF;
+  --fm-borde: #728078;
+  --fm-texto: #1B2B24;
+  --fm-secundario: #51615A;
+  --fm-accion: #146E56;
+  --fm-mint: #45D1A4;
+  --fm-coral: #F29C87;
+  --fm-cautela: #765100;
+  --fm-deuda: #A74332;
+  --fm-positivo: #17694B;
+  --fm-tinta-accion: #FFFFFF;
+
+  /* Compass SVG 3-stop calibrated tokens (AA >= 4.5:1 on #F2F6F3 / #FFFFFF & inside tile) */
+  --fm-svg-arc-1: #146E56;
+  --fm-svg-arc-2: #19896B;
+  --fm-svg-arc-3: #A74332;
+  --fm-tile-1: #0F5A46;
+  --fm-tile-2: #146E56;
+  --fm-tile-3: #1E8C6E;
+  --fm-tile-ink-1: #FFFFFF;
+  --fm-tile-ink-2: #E4FAF2;
+  --fm-tile-ink-3: #FFE0D6;
+  --fm-dot-hi: #FFC4B5;
+  --fm-dot-lo: #F29C87;
+  --fm-dot-bare: #A74332;
+  --fm-dot-wave: #FFC4B5;
+  --fm-dot-wave-bare: #C8503D;
+
+  --bg-canvas: var(--fm-canvas);
+  --bg-surface: var(--fm-superficie);
+  --bg-subtle: #E6ECE8;
+  --border-hairline: color-mix(in srgb, var(--fm-borde) 26%, transparent);
+  --border-control: color-mix(in srgb, var(--fm-borde) 50%, transparent);
+  --text-primary: var(--fm-texto);
+  --text-secondary: var(--fm-secundario);
+  --text-muted: var(--fm-secundario);
+  --accent-emerald: var(--fm-accion);
+  --accent-emerald-hover: #0F5844;
+  --accent-emerald-soft: #E3F1EC;
+  --accent-positive: var(--fm-positivo);
+  --accent-terracotta: var(--fm-deuda);
+  --accent-terracotta-soft: #F9EAE7;
+  --accent-ochre: var(--fm-cautela);
+  --accent-ochre-soft: #FBF3DF;
+  --btn-primary-bg: var(--fm-accion);
+  --btn-primary-hover: #0F5844;
+  --btn-primary-text: var(--fm-tinta-accion);
+
+  /* Primary CTA subtle Direction E gradient (AA >= 4.5:1 across entire surface) */
+  --fm-grad-btn:
+    linear-gradient(132deg, #11624C 0%, #146E56 64%, #1B8468 100%);
+  --fm-grad-btn-hover:
+    linear-gradient(132deg, #0D5340 0%, #11614C 64%, #17755C 100%);
+  --fm-grad-btn-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 8px -2px rgba(20, 110, 86, 0.28);
+
+  /* Single subtle corner reflection for Lead Hero Card */
+  --fm-grad-hero-corner:
+    radial-gradient(64% 92% at 100% 0%, rgba(69, 209, 164, 0.11) 0%, rgba(242, 156, 135, 0.06) 44%, rgba(255, 255, 255, 0) 76%);
+
+  /* Background canvas atmospheric corners (8%-12% on #F2F6F3) */
+  --fm-atmo-tl: radial-gradient(48% 44% at 0% 0%, rgba(20, 110, 86, 0.10) 0%, rgba(20, 110, 86, 0) 72%);
+  --fm-atmo-tr: radial-gradient(46% 42% at 100% 0%, rgba(69, 209, 164, 0.12) 0%, rgba(69, 209, 164, 0) 74%);
+  --fm-atmo-br: radial-gradient(44% 42% at 100% 100%, rgba(242, 156, 135, 0.11) 0%, rgba(242, 156, 135, 0) 72%);
+  --fm-atmo-bl: radial-gradient(42% 40% at 0% 100%, rgba(20, 110, 86, 0.08) 0%, rgba(20, 110, 86, 0) 72%);
+
+  --fm-logo-glow: 0 6px 18px -4px rgba(20, 110, 86, 0.24);
+  --fm-logo-glow-hover: 0 10px 24px -4px rgba(20, 110, 86, 0.36);
+}
+
+.dark,
+[data-tema="oscuro"] {
+  /* Official Direction E — Oscuro palette */
+  --fm-canvas: #131C18;
+  --fm-superficie: #1D2722;
+  --fm-borde: #64766D;
+  --fm-texto: #F1F4EF;
+  --fm-secundario: #B9C5BD;
+  --fm-accion: #45D1A4;
+  --fm-mint: #45D1A4;
+  --fm-coral: #F29C87;
+  --fm-cautela: #F4C66B;
+  --fm-deuda: #F29C87;
+  --fm-positivo: #82D8AE;
+  --fm-tinta-accion: #12201A;
+
+  /* Compass SVG 3-stop calibrated tokens (AA >= 4.5:1 on #131C18 / #1D2722 & inside tile) */
+  --fm-svg-arc-1: #2BB68B;
+  --fm-svg-arc-2: #45D1A4;
+  --fm-svg-arc-3: #F29C87;
+  --fm-tile-1: #34BD91;
+  --fm-tile-2: #45D1A4;
+  --fm-tile-3: #70E2BE;
+  --fm-tile-ink-1: #0D1813;
+  --fm-tile-ink-2: #12201A;
+  --fm-tile-ink-3: #283C33;
+  --fm-dot-hi: #FF8E77;
+  --fm-dot-lo: #CF4636;
+  --fm-dot-bare: #F29C87;
+  --fm-dot-wave: #D94836;
+  --fm-dot-wave-bare: #F29C87;
+
+  --bg-canvas: var(--fm-canvas);
+  --bg-surface: var(--fm-superficie);
+  --bg-subtle: #26332D;
+  --border-hairline: color-mix(in srgb, var(--fm-borde) 30%, transparent);
+  --border-control: color-mix(in srgb, var(--fm-borde) 58%, transparent);
+  --text-primary: var(--fm-texto);
+  --text-secondary: var(--fm-secundario);
+  --text-muted: var(--fm-secundario);
+  --accent-emerald: var(--fm-accion);
+  --accent-emerald-hover: #5BE0B5;
+  --accent-emerald-soft: #18342A;
+  --accent-positive: var(--fm-positivo);
+  --accent-terracotta: var(--fm-deuda);
+  --accent-terracotta-soft: #33201C;
+  --accent-ochre: var(--fm-cautela);
+  --accent-ochre-soft: #302815;
+  --btn-primary-bg: var(--fm-accion);
+  --btn-primary-hover: #5BE0B5;
+  --btn-primary-text: var(--fm-tinta-accion);
+
+  /* Primary CTA subtle Direction E gradient (AA >= 4.5:1 for #12201A ink) */
+  --fm-grad-btn:
+    linear-gradient(132deg, #39C89A 0%, #45D1A4 62%, #63E0B8 100%);
+  --fm-grad-btn-hover:
+    linear-gradient(132deg, #43D4A5 0%, #55DFB4 62%, #74E8C4 100%);
+  --fm-grad-btn-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 10px -2px rgba(69, 209, 164, 0.22);
+
+  /* Single subtle corner reflection for Lead Hero Card */
+  --fm-grad-hero-corner:
+    radial-gradient(64% 92% at 100% 0%, rgba(69, 209, 164, 0.13) 0%, rgba(242, 156, 135, 0.08) 44%, rgba(29, 39, 34, 0) 76%);
+
+  /* Background canvas atmospheric corners (12%-18% on #131C18) */
+  --fm-atmo-tl: radial-gradient(48% 44% at 0% 0%, rgba(20, 110, 86, 0.18) 0%, rgba(20, 110, 86, 0) 72%);
+  --fm-atmo-tr: radial-gradient(46% 42% at 100% 0%, rgba(69, 209, 164, 0.14) 0%, rgba(69, 209, 164, 0) 74%);
+  --fm-atmo-br: radial-gradient(44% 42% at 100% 100%, rgba(242, 156, 135, 0.13) 0%, rgba(242, 156, 135, 0) 72%);
+  --fm-atmo-bl: radial-gradient(42% 40% at 0% 100%, rgba(20, 110, 86, 0.14) 0%, rgba(20, 110, 86, 0) 72%);
+
+  --fm-logo-glow: 0 6px 20px -4px rgba(69, 209, 164, 0.20);
+  --fm-logo-glow-hover: 0 10px 26px -4px rgba(69, 209, 164, 0.34);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: "Manrope", "Inter", sans-serif;
+    font-weight: 700;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    font-weight: 500;
+  }
+}
+
+/* Atmospheric corner background layers behind content */
+.fm-canvas-atmosphere {
+  background-image:
+    var(--fm-atmo-tl),
+    var(--fm-atmo-tr),
+    var(--fm-atmo-br),
+    var(--fm-atmo-bl);
+}
+
+/* Primary CTA subtle gradient button (reserved for primary CTA per view) */
+.fm-btn-gradient {
+  background-color: var(--btn-primary-bg);
+  background-image: var(--fm-grad-btn);
+  background-clip: padding-box;
+  border: 1px solid transparent;
+  color: var(--btn-primary-text);
+  box-shadow: var(--fm-grad-btn-shadow);
+  overflow: hidden;
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease,
+    filter 160ms ease;
+}
+
+.fm-btn-gradient:hover:not(:disabled) {
+  background-image: var(--fm-grad-btn-hover);
+}
+
+.fm-btn-gradient:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* Clean secondary 1px bordered button */
+.fm-btn-secondary {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.fm-btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent-emerald);
+  background-color: var(--bg-subtle);
+}
+
+/* Lead Net Pay card with a single subtle corner reflection */
+.fm-card-hero {
+  background-color: var(--bg-surface);
+  background-image: var(--fm-grad-hero-corner);
+  background-clip: padding-box;
+  overflow: hidden;
+}
+
+/* Serene brand logo micro-interactions */
+.fm-logo-tile {
+  box-shadow: var(--fm-logo-glow);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .fm-logo-tile,
+.group:focus-visible .fm-logo-tile {
+  transform: scale(1.05);
+  box-shadow: var(--fm-logo-glow-hover);
+}
+
+.fm-compass-needle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .fm-compass-needle,
+.group:focus-visible .fm-compass-needle {
+  transform: rotate(4deg);
+}
+
+@keyframes fmCoralRingWave {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.88;
+  }
+  65% {
+    transform: scale(2.35);
+    opacity: 0.16;
+  }
+  100% {
+    transform: scale(2.65);
+    opacity: 0;
+  }
+}
+
+@keyframes fmCoralHaloGlow {
+  0% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  70%,
+  100% {
+    transform: scale(2.05);
+    opacity: 0;
+  }
+}
+
+@keyframes fmCoralCorePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  28% {
+    transform: scale(1.1);
+  }
+  58% {
+    transform: scale(1);
+  }
+}
+
+.fm-compass-dot-wave {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmCoralRingWave 2.4s cubic-bezier(0.18, 0.78, 0.25, 1) infinite;
+}
+
+.fm-compass-dot-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmCoralHaloGlow 2.4s cubic-bezier(0.18, 0.78, 0.25, 1) infinite;
+}
+
+.fm-compass-dot-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fmCoralCorePulse 2.4s ease-in-out infinite;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-compass-dot-wave,
+  .fm-compass-dot-halo {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .fm-compass-dot-core {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

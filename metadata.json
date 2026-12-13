@@ -1,0 +1,6 @@
+{
+  "name": "FinMentor",
+  "description": "Empowering, privacy-first personal and micro-business finance, debt X-ray, and financial literacy PWA across Panama, LATAM, US, and Europe.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
