@@ -909,7 +909,11 @@ function usesProgressivePanama(config: PayrollConfig): boolean {
   return true;
 }
 
-function computeMonthlyComponentsExact(grossMonthly: number, config: PayrollConfig) {
+function computeMonthlyComponentsExact(
+  grossMonthly: number,
+  payCycle: PayCycle,
+  config: PayrollConfig,
+) {
   const gross = clampNonNegative(grossMonthly);
   const annualPaymentsCount = getEffectiveAnnualPayments(config);
   const socialSecurityRate = clampPct(config.socialSecurityPct, 100) / 100;
@@ -919,7 +923,12 @@ function computeMonthlyComponentsExact(grossMonthly: number, config: PayrollConf
   const socialSecurity = gross * socialSecurityRate;
   const educationalInsurance = gross * educationalRate;
 
-  const annualTaxableBase = gross * annualPaymentsCount;
+  const singleMonthGross =
+    payCycle === 'monthly_14'
+      ? roundCents(gross / getPayCyclesPerMonth(payCycle))
+      : gross;
+  const annualTaxableBase = singleMonthGross * annualPaymentsCount;
+  const monthlyPaymentAdjustment = payCycle === 'monthly_14' ? 14 / 12 : 1;
   let annualIncomeTax = 0;
   let incomeTax = 0;
   let taxBracket: '0%' | '15%' | '25%' | 'flat' = 'flat';
@@ -927,11 +936,11 @@ function computeMonthlyComponentsExact(grossMonthly: number, config: PayrollConf
   if (usesProgressivePanama(config)) {
     const isr = computePanamaAnnualIsr(annualTaxableBase);
     annualIncomeTax = isr.annualTax;
-    incomeTax = annualIncomeTax / annualPaymentsCount;
+    incomeTax = (annualIncomeTax / annualPaymentsCount) * monthlyPaymentAdjustment;
     taxBracket = isr.bracket;
   } else {
-    incomeTax = gross * flatTaxRate;
-    annualIncomeTax = incomeTax * annualPaymentsCount;
+    annualIncomeTax = annualTaxableBase * flatTaxRate;
+    incomeTax = (annualIncomeTax / annualPaymentsCount) * monthlyPaymentAdjustment;
     taxBracket = 'flat';
   }
 
@@ -1053,7 +1062,7 @@ export function computePayrollFromGrossMonthly(
   config: PayrollConfig,
   isReachable = true,
 ): PayrollBreakdown {
-  const exact = computeMonthlyComponentsExact(grossMonthly, config);
+  const exact = computeMonthlyComponentsExact(grossMonthly, payCycle, config);
   const cyclesPerMonth = getPayCyclesPerMonth(payCycle);
 
   const grossM = roundCents(exact.gross);
@@ -1079,10 +1088,7 @@ export function computePayrollFromGrossMonthly(
     grossMonthly: grossM,
     netMonthly,
     annualPaymentsCount: exact.annualPaymentsCount,
-    annualTaxableBase:
-      payCycle === 'monthly_14'
-        ? roundCents(grossM * 12)
-        : roundCents(exact.annualTaxableBase),
+    annualTaxableBase: roundCents(exact.annualTaxableBase),
     annualIncomeTax: roundCents(exact.annualIncomeTax),
     socialSecurityMonthly: ssM,
     educationalInsuranceMonthly: seM,
@@ -1145,19 +1151,19 @@ export function solveGrossMonthlyFromNetMonthly(
   let expansions = 0;
   const maxGrossBound = 1e9;
 
-  while (computeMonthlyComponentsExact(high, config).net < target && high < maxGrossBound) {
+  while (computeMonthlyComponentsExact(high, payCycle, config).net < target && high < maxGrossBound) {
     high *= 2;
     expansions += 1;
     if (expansions > 40) break;
   }
 
-  if (computeMonthlyComponentsExact(high, config).net < target && topTotalPct >= 100) {
+  if (computeMonthlyComponentsExact(high, payCycle, config).net < target && topTotalPct >= 100) {
     return computePayrollFromGrossMonthly(0, payCycle, config, false);
   }
 
   for (let i = 0; i < 80; i += 1) {
     const mid = (low + high) / 2;
-    const netMid = computeMonthlyComponentsExact(mid, config).net;
+    const netMid = computeMonthlyComponentsExact(mid, payCycle, config).net;
     if (netMid < target) {
       low = mid;
     } else {
@@ -1177,7 +1183,7 @@ export function solveGrossMonthlyFromNetMonthly(
   let bestGross = baseCandidate;
   let bestError = Number.POSITIVE_INFINITY;
   for (const candidate of candidates) {
-    const exactNet = computeMonthlyComponentsExact(candidate, config).net;
+    const exactNet = computeMonthlyComponentsExact(candidate, payCycle, config).net;
     const err = Math.abs(exactNet - target);
     if (err < bestError) {
       bestError = err;

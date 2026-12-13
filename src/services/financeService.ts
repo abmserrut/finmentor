@@ -9,6 +9,7 @@ import type {
   UserProfile,
 } from '../types/finance';
 import {getCountryPayrollPreset, getProfileCountryCode} from './payrollService';
+import {getCurrentLocalPeriod} from './dateService';
 
 export function normalizeToMonthly(amount: number, payCycle: PayCycle): number {
   const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0;
@@ -49,22 +50,41 @@ export interface BudgetSummary {
   survivalRunwayWeeks: number;
 }
 
+export function getDefaultBudgetPeriod(
+  transactions: Transaction[],
+  currentPeriod = getCurrentLocalPeriod(),
+): string {
+  if (transactions.some((transaction) => transaction.date.startsWith(currentPeriod))) {
+    return currentPeriod;
+  }
+  return transactions
+    .map((transaction) => transaction.date.slice(0, 7))
+    .filter((period) => /^\d{4}-\d{2}$/.test(period))
+    .sort()
+    .at(-1) ?? currentPeriod;
+}
+
 export function computeBudgetSummary(
   profile: UserProfile,
   transactions: Transaction[],
   subscriptions: SubscriptionItem[],
+  period: string = getCurrentLocalPeriod(),
 ): BudgetSummary {
+  const periodTransactions =
+    period === 'all'
+      ? transactions
+      : transactions.filter((transaction) => transaction.date.startsWith(period));
   const baseSalaryMonthly =
     profile.mode === 'launchpad' ? 0 : normalizeToMonthly(profile.incomePerCycle, profile.payCycle);
 
-  const txIncome = transactions
+  const txIncome = periodTransactions
     .filter((t) => t.type === 'income')
     .reduce((sum, t) => sum + t.amount, 0);
 
   const monthlyIncome = baseSalaryMonthly > 0 ? Math.max(baseSalaryMonthly, txIncome) : txIncome;
 
   const byCat = (cat: Transaction['category']) =>
-    transactions
+    periodTransactions
       .filter((t) => t.type === 'expense' && t.category === cat)
       .reduce((sum, t) => sum + t.amount, 0);
 
@@ -176,6 +196,10 @@ export interface DebtSimulationResult {
   totalPaid: number;
   baselineMonths: number;
   baselineInterest: number;
+  maxMonthsReached: boolean;
+  unpaidBalanceAtCap: number;
+  baselineMaxMonthsReached: boolean;
+  baselineUnpaidBalanceAtCap: number;
   interestSaved: number;
   monthsSaved: number;
   timeline: DebtSimulationPoint[];
@@ -185,9 +209,23 @@ function runAmortization(
   debts: DebtAccount[],
   extraMonthly: number,
   strategy: 'avalanche' | 'snowball',
-): {months: number; totalInterest: number; totalPaid: number; balancesByMonth: number[]} {
+): {
+  months: number;
+  totalInterest: number;
+  totalPaid: number;
+  maxMonthsReached: boolean;
+  unpaidBalanceAtCap: number;
+  balancesByMonth: number[];
+} {
   if (debts.length === 0) {
-    return {months: 0, totalInterest: 0, totalPaid: 0, balancesByMonth: [0]};
+    return {
+      months: 0,
+      totalInterest: 0,
+      totalPaid: 0,
+      maxMonthsReached: false,
+      unpaidBalanceAtCap: 0,
+      balancesByMonth: [0],
+    };
   }
 
   const working = debts.map((d) => ({
@@ -210,9 +248,10 @@ function runAmortization(
     // 1. Accrue monthly interest
     for (const d of working) {
       if (d.balance <= 0.01) continue;
-      const monthlyInterest = (d.balance * (d.apr / 100)) / 12;
-      d.balance += monthlyInterest;
-      totalInterest += monthlyInterest;
+      const monthlyInterest =
+        Math.round((d.balance * (d.apr / 100 / 12) + Number.EPSILON) * 100) / 100;
+      d.balance = Math.round((d.balance + monthlyInterest + Number.EPSILON) * 100) / 100;
+      totalInterest = Math.round((totalInterest + monthlyInterest + Number.EPSILON) * 100) / 100;
     }
 
     // 2. Pay minimums first, accumulate freed minimums from paid-off debts + extraMonthly
@@ -223,8 +262,8 @@ function runAmortization(
         continue;
       }
       const pay = Math.min(d.balance, d.minPayment);
-      d.balance -= pay;
-      totalPaid += pay;
+      d.balance = Math.round((d.balance - pay + Number.EPSILON) * 100) / 100;
+      totalPaid = Math.round((totalPaid + pay + Number.EPSILON) * 100) / 100;
       if (d.balance < d.minPayment && pay < d.minPayment) {
         pool += d.minPayment - pay;
       }
@@ -234,25 +273,33 @@ function runAmortization(
     const active = working
       .filter((d) => d.balance > 0.01)
       .sort((a, b) =>
-        strategy === 'avalanche' ? b.apr - a.apr : a.balance - b.balance,
+        strategy === 'avalanche'
+          ? b.apr - a.apr || a.balance - b.balance
+          : a.balance - b.balance || b.apr - a.apr,
       );
 
     for (const d of active) {
       if (pool <= 0.01) break;
       const extraPay = Math.min(d.balance, pool);
-      d.balance -= extraPay;
-      totalPaid += extraPay;
-      pool -= extraPay;
+      d.balance = Math.round((d.balance - extraPay + Number.EPSILON) * 100) / 100;
+      totalPaid = Math.round((totalPaid + extraPay + Number.EPSILON) * 100) / 100;
+      pool = Math.round((pool - extraPay + Number.EPSILON) * 100) / 100;
     }
 
     const totalRem = working.reduce((sum, item) => sum + Math.max(0, item.balance), 0);
     balancesByMonth.push(Math.round(totalRem * 100) / 100);
   }
 
+  const unpaidBalanceAtCap = Math.round(
+    working.reduce((sum, debt) => sum + Math.max(0, debt.balance), 0) * 100,
+  ) / 100;
+  const maxMonthsReached = working.some((debt) => debt.balance > 0.01);
   return {
     months: month,
-    totalInterest: Math.round(totalInterest * 100) / 100,
-    totalPaid: Math.round(totalPaid * 100) / 100,
+    totalInterest,
+    totalPaid,
+    maxMonthsReached,
+    unpaidBalanceAtCap: maxMonthsReached ? unpaidBalanceAtCap : 0,
     balancesByMonth,
   };
 }
@@ -282,6 +329,10 @@ export function simulateDebtPayoff(
     totalPaid: accelerated.totalPaid,
     baselineMonths: baseline.months,
     baselineInterest: baseline.totalInterest,
+    maxMonthsReached: accelerated.maxMonthsReached,
+    unpaidBalanceAtCap: accelerated.unpaidBalanceAtCap,
+    baselineMaxMonthsReached: baseline.maxMonthsReached,
+    baselineUnpaidBalanceAtCap: baseline.unpaidBalanceAtCap,
     interestSaved: Math.max(0, Math.round((baseline.totalInterest - accelerated.totalInterest) * 100) / 100),
     monthsSaved: Math.max(0, baseline.months - accelerated.months),
     timeline,

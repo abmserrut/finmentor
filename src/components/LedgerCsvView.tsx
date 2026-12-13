@@ -26,11 +26,13 @@ import {
 import {
   type CsvImportResult,
   type DuplicateMatch,
+  type NumericAmountFormat,
   getImportErrorMessage,
   getSampleCsvForRegion,
   parseEphemeralCsv,
   partitionImportDuplicates,
 } from '../services/importerService';
+import type {DateOrderHint} from '../services/dateService';
 import {
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
@@ -68,6 +70,10 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [catFilter, setCatFilter] = useState<string>('all');
   const [walletFilter, setWalletFilter] = useState<'all' | 'personal' | 'business'>('all');
+  const [amountFormat, setAmountFormat] = useState<NumericAmountFormat>('auto');
+  const [dateOrder, setDateOrder] = useState<DateOrderHint>(
+    profile.region === 'en-US' ? 'mdy' : 'dmy',
+  );
   const [importNotice, setImportNotice] = useState<{tone: 'ok' | 'error'; text: string} | null>(
     null,
   );
@@ -135,6 +141,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     const {uniqueToImport, duplicates} = partitionImportDuplicates(
       parsed.transactions,
       transactions,
+      dateOrder,
     );
 
     if (duplicates.length === 0) {
@@ -159,7 +166,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     if (!file) return;
     setIsReading(true);
     try {
-      const parsed = await parseUploadedSpreadsheetFile(file, curr);
+      const parsed = await parseUploadedSpreadsheetFile(file, curr, {amountFormat, dateOrder});
       processParsedResult(parsed);
     } finally {
       setIsReading(false);
@@ -167,7 +174,10 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   };
 
   const handleLoadSample = () => {
-    const parsed = parseEphemeralCsv(getSampleCsvForRegion(profile.region, lang), curr);
+    const parsed = parseEphemeralCsv(getSampleCsvForRegion(profile.region, lang), curr, {
+      amountFormat,
+      dateOrder,
+    });
     processParsedResult(parsed);
   };
 
@@ -258,41 +268,84 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.csv"
-              onChange={(e) => void handleFileChange(e)}
-              className="sr-only"
-              id="csv-file-upload"
-            />
-            <button
-              type="button"
-              disabled={isReading}
-              onClick={() => fileInputRef.current?.click()}
-              className="fm-btn-gradient inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <label
+              htmlFor="ledger-amount-format"
+              className="block text-xs font-medium text-[var(--text-secondary)]"
             >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {isReading
-                  ? lang === 'es'
-                    ? 'Leyendo archivo...'
-                    : 'Reading file...'
-                  : lang === 'es'
-                    ? 'Subir Excel o CSV'
-                    : 'Upload Excel or CSV'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              className="fm-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap"
+              {lang === 'es' ? 'Formato de números' : 'Number format'}
+            </label>
+            <select
+              id="ledger-amount-format"
+              value={amountFormat}
+              onChange={(event) => setAmountFormat(event.target.value as NumericAmountFormat)}
+              className="mt-1 min-h-[42px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{lang === 'es' ? 'Probar ejemplo' : 'Load sample'}</span>
-            </button>
+              <option value="auto">{lang === 'es' ? 'Automático' : 'Automatic'}</option>
+              <option value="dot_decimal">
+                {lang === 'es' ? 'Punto decimal · 1,234.56' : 'Dot decimal · 1,234.56'}
+              </option>
+              <option value="comma_decimal">
+                {lang === 'es' ? 'Coma decimal · 1.234,56' : 'Comma decimal · 1.234,56'}
+              </option>
+            </select>
           </div>
+          <div className="min-w-0">
+            <label
+              htmlFor="ledger-date-order"
+              className="block text-xs font-medium text-[var(--text-secondary)]"
+            >
+              {lang === 'es' ? 'Orden de fecha' : 'Date order'}
+            </label>
+            <select
+              id="ledger-date-order"
+              value={dateOrder}
+              onChange={(event) => setDateOrder(event.target.value as DateOrderHint)}
+              className="mt-1 min-h-[42px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <option value="dmy">DD/MM/YYYY</option>
+              <option value="mdy">MM/DD/YYYY</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-start gap-2 sm:justify-end">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.csv"
+            onChange={(e) => void handleFileChange(e)}
+            className="sr-only"
+            id="csv-file-upload"
+          />
+          <button
+            type="button"
+            disabled={isReading}
+            onClick={() => fileInputRef.current?.click()}
+            className="fm-btn-gradient inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {isReading
+                ? lang === 'es'
+                  ? 'Leyendo archivo...'
+                  : 'Reading file...'
+                : lang === 'es'
+                  ? 'Subir Excel o CSV'
+                  : 'Upload Excel or CSV'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLoadSample}
+            className="fm-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{lang === 'es' ? 'Probar ejemplo' : 'Load sample'}</span>
+          </button>
         </div>
 
         {/* Duplicate Preview Panel (only when matching already-saved entries) */}

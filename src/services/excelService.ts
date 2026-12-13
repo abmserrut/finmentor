@@ -3,6 +3,7 @@ import writeXlsxFile from 'write-excel-file/browser';
 import type {CurrencyCode, LanguageCode, Transaction} from '../types/finance';
 import {
   type CsvImportResult,
+  type ImportParseOptions,
   type SpreadsheetRawCell,
   buildTransactionsXlsxRows,
   exportTransactionsToCsv,
@@ -10,6 +11,7 @@ import {
   parseTabularRows,
   validateSpreadsheetFile,
 } from './importerService';
+import {toLocalIsoDate} from './dateService';
 
 /**
  * Reads an uploaded .xlsx or .csv file strictly inside the browser (never uploaded to any server),
@@ -18,6 +20,7 @@ import {
 export async function parseUploadedSpreadsheetFile(
   file: File,
   currency: CurrencyCode,
+  options: ImportParseOptions = {},
 ): Promise<CsvImportResult> {
   const check = validateSpreadsheetFile(file.name, file.size);
   if (!check.ok) {
@@ -35,12 +38,12 @@ export async function parseUploadedSpreadsheetFile(
   try {
     if (check.format === 'csv') {
       const text = await file.text();
-      return parseEphemeralCsv(text, currency);
+      return parseEphemeralCsv(text, currency, options);
     }
 
     // .xlsx parsed via read-excel-file/browser (first worksheet)
     const sheetRows = await readSheet(file);
-    return parseTabularRows(sheetRows as SpreadsheetRawCell[][], currency, 'xlsx');
+    return parseTabularRows(sheetRows as SpreadsheetRawCell[][], currency, 'xlsx', options);
   } catch {
     return {
       transactions: [],
@@ -59,7 +62,7 @@ export async function downloadTransactionsXlsx(
   lang: LanguageCode,
 ): Promise<void> {
   const rows = buildTransactionsXlsxRows(transactions, lang);
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = toLocalIsoDate();
   const fileName =
     lang === 'es' ? `finmentor-movimientos-${dateStamp}.xlsx` : `finmentor-activity-${dateStamp}.xlsx`;
   const sheetName = lang === 'es' ? 'Movimientos' : 'Activity';
@@ -81,7 +84,7 @@ export function downloadTransactionsCsv(transactions: Transaction[], lang: Langu
   const csvContent = exportTransactionsToCsv(transactions, lang);
   const blob = new Blob([csvContent], {type: 'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
-  const dateStamp = new Date().toISOString().slice(0, 10);
+  const dateStamp = toLocalIsoDate();
   const link = document.createElement('a');
   link.href = url;
   link.download =

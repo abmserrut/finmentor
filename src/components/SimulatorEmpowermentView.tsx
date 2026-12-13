@@ -5,6 +5,7 @@ import {
   computeBudgetSummary,
   computeInvestmentLadder,
   computeWhatIfProjection,
+  getDefaultBudgetPeriod,
   simulateDebtPayoff,
 } from '../services/financeService';
 import {
@@ -29,7 +30,12 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
   const curr = profile.currency;
   const regionCfg = REGION_CONFIGS[profile.region];
 
-  const summary = computeBudgetSummary(profile, transactions, subscriptions);
+  const summary = computeBudgetSummary(
+    profile,
+    transactions,
+    subscriptions,
+    getDefaultBudgetPeriod(transactions),
+  );
   const ladder = computeInvestmentLadder(profile, debts, summary.essentialsTotal, 200);
 
   // What-If Simulator Controls
@@ -370,6 +376,33 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
           </div>
         </div>
 
+        {(activeDebtRes.maxMonthsReached || activeDebtRes.baselineMaxMonthsReached) && (
+          <div
+            role="alert"
+            className="mt-4 rounded-xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60 p-3 text-xs text-[var(--text-primary)]"
+          >
+            <p className="font-semibold">
+              {lang === 'es'
+                ? 'La simulación alcanzó el límite de 360 meses.'
+                : 'The simulation reached the 360-month limit.'}
+            </p>
+            <p className="mt-1 text-[var(--text-secondary)]">
+              {[
+                activeDebtRes.maxMonthsReached &&
+                  (lang === 'es'
+                    ? `Con abono extra queda ${formatCurrency(activeDebtRes.unpaidBalanceAtCap, curr)} pendiente.`
+                    : `${formatCurrency(activeDebtRes.unpaidBalanceAtCap, curr)} remains with extra payments.`),
+                activeDebtRes.baselineMaxMonthsReached &&
+                  (lang === 'es'
+                    ? `Pagando solo mínimos queda ${formatCurrency(activeDebtRes.baselineUnpaidBalanceAtCap, curr)} pendiente.`
+                    : `${formatCurrency(activeDebtRes.baselineUnpaidBalanceAtCap, curr)} remains on minimum payments.`),
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </p>
+          </div>
+        )}
+
         {/* Debt Payoff Curve SVG */}
         {debts.length > 0 && debtTimeline.length > 1 && (
           <div className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
@@ -378,9 +411,13 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                 {lang === 'es' ? 'Bajada de tu deuda (saldo por mes)' : 'Debt payoff curve (balance by month)'}
               </span>
               <span className="font-mono text-[11px] tabular-nums text-[var(--accent-emerald)]">
-                {lang === 'es'
-                  ? `Libre de deuda en ${activeDebtRes.monthsToPayoff} meses`
-                  : `Debt-free in ${activeDebtRes.monthsToPayoff} months`}
+                {activeDebtRes.maxMonthsReached
+                  ? lang === 'es'
+                    ? `Límite: ${activeDebtRes.monthsToPayoff} meses`
+                    : `Limit: ${activeDebtRes.monthsToPayoff} months`
+                  : lang === 'es'
+                    ? `Libre de deuda en ${activeDebtRes.monthsToPayoff} meses`
+                    : `Debt-free in ${activeDebtRes.monthsToPayoff} months`}
               </span>
             </div>
             <svg

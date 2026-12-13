@@ -21,6 +21,7 @@ import {
   sanitizePayrollConfig,
 } from './payrollService';
 import {PERSONA_PRESETS} from './personasData';
+import {normalizeDateInput, toLocalIsoDate} from './dateService';
 
 const DB_NAME = 'finmentor_offline_db';
 const DB_VERSION = 1;
@@ -93,7 +94,10 @@ function sanitizeTx(raw: unknown): Transaction | null {
   return {
     ...o,
     id: o.id,
-    date: typeof o.date === 'string' && o.date ? o.date : new Date().toISOString().slice(0, 10),
+    date:
+      typeof o.date === 'string'
+        ? normalizeDateInput(o.date) ?? toLocalIsoDate()
+        : toLocalIsoDate(),
     description: o.description,
     amount: o.amount,
     type: o.type === 'income' ? 'income' : 'expense',

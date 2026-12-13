@@ -11,6 +11,7 @@ import {
   exportTransactionsToCsv,
   getSampleCsvForRegion,
   parseEphemeralCsv,
+  parseNumericAmount,
   parseTabularRows,
   partitionImportDuplicates,
   sanitizeSpreadsheetText,
@@ -48,6 +49,24 @@ test('parseEphemeralCsv parses comma US CSV with European/US numbers', () => {
   assert.ok(result.transactions.some((t) => t.category === 'essentials_grocery'));
   assert.ok(result.transactions.some((t) => t.category === 'commute_essential'));
   assert.ok(result.transactions.some((t) => t.category === 'commute_ondemand'));
+});
+
+test('parseEphemeralCsv applies selected regional amount and date formats before saving rows', () => {
+  const result = parseEphemeralCsv(
+    'Date;Description;Amount\n13/12/2026;Riba Smith;-1.234,56',
+    'USD',
+    {amountFormat: 'comma_decimal', dateOrder: 'dmy'},
+  );
+  assert.equal(result.transactions.length, 1);
+  assert.equal(result.transactions[0].date, '2026-12-13');
+  assert.equal(result.transactions[0].amount, 1234.56);
+});
+
+test('parseNumericAmount rejects malformed or conflicting signs', () => {
+  assert.ok(Number.isNaN(parseNumericAmount('')));
+  assert.ok(Number.isNaN(parseNumericAmount('--45.50')));
+  assert.ok(Number.isNaN(parseNumericAmount('(-45.50)')));
+  assert.ok(Number.isNaN(parseNumericAmount('1.234,56', 'dot_decimal')));
 });
 
 test('validateSpreadsheetFile accepts .xlsx/.csv and rejects .xls, unknown extensions, empty, and oversized files', () => {

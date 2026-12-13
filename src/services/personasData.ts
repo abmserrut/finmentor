@@ -6,6 +6,7 @@ import type {
   RegionCode,
 } from '../types/finance';
 import {getCountryPayrollPreset, resolveCountryFromRegion} from './payrollService';
+import {currentMonthDate} from './dateService';
 
 export interface PersonaPreset {
   id: string;
@@ -54,7 +55,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
       transactions: [
         {
           id: 'tx_a1',
-          date: '2026-11-30',
+          date: currentMonthDate(30),
           description: 'Alquiler, luz e internet',
           localizedDescription: {es: 'Alquiler, luz e internet', en: 'Apartment rent, power & internet'},
           amount: 470,
@@ -65,7 +66,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a2',
-          date: '2026-11-29',
+          date: currentMonthDate(29),
           description: 'Supermercado (canasta básica)',
           localizedDescription: {es: 'Supermercado (canasta básica)', en: 'Supermarket groceries'},
           amount: 175,
@@ -75,7 +76,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a3',
-          date: '2026-11-28',
+          date: currentMonthDate(28),
           description: 'Metro de Panamá y bus (lunes a viernes)',
           localizedDescription: {
             es: 'Metro de Panamá y bus (lunes a viernes)',
@@ -88,7 +89,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a4',
-          date: '2026-11-27',
+          date: currentMonthDate(27),
           description: 'Gasolina (auto quincena y fin de semana)',
           localizedDescription: {
             es: 'Gasolina (auto quincena y fin de semana)',
@@ -101,7 +102,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a5',
-          date: '2026-11-26',
+          date: currentMonthDate(26),
           description: 'Viajes en auto por app y entregas de comida',
           localizedDescription: {
             es: 'Viajes en auto por app y entregas de comida',
@@ -114,7 +115,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a6',
-          date: '2026-11-25',
+          date: currentMonthDate(25),
           description: 'Gimnasio y bienestar',
           localizedDescription: {es: 'Gimnasio y bienestar', en: 'Gym & nutrition'},
           amount: 48,
@@ -125,7 +126,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a7',
-          date: '2026-11-24',
+          date: currentMonthDate(24),
           description: 'Cine y salida del sábado (ocio sin culpa)',
           localizedDescription: {
             es: 'Cine y salida del sábado (ocio sin culpa)',
@@ -138,7 +139,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a8',
-          date: '2026-11-23',
+          date: currentMonthDate(23),
           description: 'Cafés y meriendas hormiga',
           localizedDescription: {es: 'Cafés y meriendas hormiga', en: 'Daily coffees & impulse snacks'},
           amount: 58,
@@ -148,7 +149,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_a9',
-          date: '2026-11-20',
+          date: currentMonthDate(20),
           description: 'Pago tarjeta Visa',
           localizedDescription: {es: 'Pago tarjeta Visa', en: 'Visa card payment'},
           amount: 95,
@@ -238,7 +239,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
       transactions: [
         {
           id: 'tx_c1',
-          date: '2026-11-28',
+          date: currentMonthDate(28),
           description: 'Renta, luz e internet',
           localizedDescription: {es: 'Renta, luz e internet', en: 'Apartment rent, power & internet'},
           amount: 7600,
@@ -249,7 +250,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_c2',
-          date: '2026-11-27',
+          date: currentMonthDate(27),
           description: 'Despensa semanal',
           localizedDescription: {es: 'Despensa semanal', en: 'Weekly groceries'},
           amount: 2950,
@@ -259,7 +260,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_c3',
-          date: '2026-11-26',
+          date: currentMonthDate(26),
           description: 'Gasolina y cambio de aceite (vehículo de trabajo)',
           localizedDescription: {
             es: 'Gasolina y cambio de aceite (vehículo de trabajo)',
@@ -272,7 +273,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_c4',
-          date: '2026-11-25',
+          date: currentMonthDate(25),
           description: 'Gimnasio y chequeo médico',
           localizedDescription: {es: 'Gimnasio y chequeo médico', en: 'Gym & medical checkup'},
           amount: 850,
@@ -282,7 +283,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_c5',
-          date: '2026-11-22',
+          date: currentMonthDate(22),
           description: 'Salidas y videojuegos (ocio sin culpa)',
           localizedDescription: {
             es: 'Salidas y videojuegos (ocio sin culpa)',
@@ -353,7 +354,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
       transactions: [
         {
           id: 'tx_f1',
-          date: '2026-11-30',
+          date: currentMonthDate(30),
           description: 'Hipoteca, agua, luz e internet',
           localizedDescription: {es: 'Hipoteca, agua, luz e internet', en: 'Mortgage, water, power & internet'},
           amount: 880,
@@ -364,7 +365,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_f2',
-          date: '2026-11-29',
+          date: currentMonthDate(29),
           description: 'Canasta básica familiar (4 personas)',
           localizedDescription: {
             es: 'Canasta básica familiar (4 personas)',
@@ -377,7 +378,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_f3',
-          date: '2026-11-28',
+          date: currentMonthDate(28),
           description: 'Bus escolar, Metro y gasolina semanal',
           localizedDescription: {
             es: 'Bus escolar, Metro y gasolina semanal',
@@ -390,7 +391,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_f4',
-          date: '2026-11-27',
+          date: currentMonthDate(27),
           description: 'Deportes escolares y farmacia',
           localizedDescription: {
             es: 'Deportes escolares y farmacia',
@@ -403,7 +404,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_f5',
-          date: '2026-11-25',
+          date: currentMonthDate(25),
           description: 'Paseo familiar del domingo',
           localizedDescription: {
             es: 'Paseo familiar del domingo',
@@ -490,7 +491,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
       transactions: [
         {
           id: 'tx_s1',
-          date: '2026-11-28',
+          date: currentMonthDate(28),
           description: 'Habitación compartida e internet',
           localizedDescription: {es: 'Habitación compartida e internet', en: 'Shared room rent & Wi-Fi'},
           amount: 540,
@@ -501,7 +502,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_s2',
-          date: '2026-11-27',
+          date: currentMonthDate(27),
           description: 'Compras de supermercado',
           localizedDescription: {es: 'Compras de supermercado', en: 'Trader Joe’s groceries'},
           amount: 210,
@@ -511,7 +512,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_s3',
-          date: '2026-11-26',
+          date: currentMonthDate(26),
           description: 'Pase estudiantil de metro y bus',
           localizedDescription: {
             es: 'Pase estudiantil de metro y bus',
@@ -524,7 +525,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_s4',
-          date: '2026-11-24',
+          date: currentMonthDate(24),
           description: 'Comida a domicilio y viajes nocturnos',
           localizedDescription: {
             es: 'Comida a domicilio y viajes nocturnos',
@@ -537,7 +538,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_s5',
-          date: '2026-11-22',
+          date: currentMonthDate(22),
           description: 'Gimnasio universitario y salud',
           localizedDescription: {es: 'Gimnasio universitario y salud', en: 'Campus gym & health'},
           amount: 30,
@@ -547,7 +548,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_s6',
-          date: '2026-11-21',
+          date: currentMonthDate(21),
           description: 'Conciertos y juegos (ocio sin culpa)',
           localizedDescription: {es: 'Conciertos y juegos (ocio sin culpa)', en: 'Concerts & games (fun fund)'},
           amount: 65,
@@ -621,7 +622,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
       transactions: [
         {
           id: 'tx_r1',
-          date: '2026-11-28',
+          date: currentMonthDate(28),
           description: 'Gastos de comunidad, luz y agua',
           localizedDescription: {es: 'Gastos de comunidad, luz y agua', en: 'Building fee, power & water'},
           amount: 290,
@@ -632,7 +633,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_r2',
-          date: '2026-11-27',
+          date: currentMonthDate(27),
           description: 'Supermercado y mercado local',
           localizedDescription: {es: 'Supermercado y mercado local', en: 'Supermarket & local market'},
           amount: 380,
@@ -642,7 +643,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_r3',
-          date: '2026-11-26',
+          date: currentMonthDate(26),
           description: 'Abono de transporte para mayores',
           localizedDescription: {es: 'Abono de transporte para mayores', en: 'Senior transit pass'},
           amount: 20,
@@ -652,7 +653,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_r4',
-          date: '2026-11-24',
+          date: currentMonthDate(24),
           description: 'Natación, fisioterapia y farmacia',
           localizedDescription: {es: 'Natación, fisioterapia y farmacia', en: 'Swimming, physio & pharmacy'},
           amount: 145,
@@ -662,7 +663,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_r5',
-          date: '2026-11-22',
+          date: currentMonthDate(22),
           description: 'Teatro y café con nietos',
           localizedDescription: {es: 'Teatro y café con nietos', en: 'Theater & coffee with grandkids'},
           amount: 120,
@@ -724,7 +725,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
       transactions: [
         {
           id: 'tx_m1',
-          date: '2026-11-29',
+          date: currentMonthDate(29),
           description: 'Cuarto compartido y servicios básicos',
           localizedDescription: {
             es: 'Cuarto compartido y servicios básicos',
@@ -738,7 +739,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_m2',
-          date: '2026-11-27',
+          date: currentMonthDate(27),
           description: 'Compra básica (arroz, granos y huevos)',
           localizedDescription: {
             es: 'Compra básica (arroz, granos y huevos)',
@@ -751,7 +752,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         },
         {
           id: 'tx_m3',
-          date: '2026-11-25',
+          date: currentMonthDate(25),
           description: 'Bus para entrevistas y trámites',
           localizedDescription: {
             es: 'Bus para entrevistas y trámites',

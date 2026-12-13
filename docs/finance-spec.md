@@ -45,14 +45,14 @@
   where `normalized_description` trims whitespace, strips leading spreadsheet formula escape `'`, collapses internal whitespace to single spaces, and lowercases. Importing `"13/12/2026"` against an existing `"2026-12-13"` entry with identical type, amount, and description MUST match as a duplicate using occurrence-count (multiset) matching.
 
 ### 2.3 Period Filtering (`YYYY-MM`) in `computeBudgetSummary`
-- **Explicit Period Contract:** `computeBudgetSummary(state, period)` MUST require a canonical `period` (`YYYY-MM`, e.g., `"2026-11"`).
-- **Strict Window Filtering:** Only transactions where `tx.date.startsWith(period)` (exact `YYYY-MM` prefix match) are included in monthly `txIncome` and monthly category totals (`housingUtilities`, `groceries`, `essentialCommute`, `onDemandMobility`, `healthWellness`, `funFund`, `microLeaks`, `debtPayments`, `businessExpenses`, `recordedSavings`, `txSubscriptions`).
+- **Period Contract:** `computeBudgetSummary(state, period?)` defaults to the current local `YYYY-MM` from `getCurrentLocalPeriod()`. A requested period MUST be canonical `YYYY-MM` (e.g., `"2026-11"`); the explicit value `'all'` opts into the complete transaction history.
+- **Strict Window Filtering:** For a `YYYY-MM` period, only transactions where `tx.date.startsWith(period)` (exact `YYYY-MM` prefix match) are included in monthly `txIncome` and monthly category totals (`housingUtilities`, `groceries`, `essentialCommute`, `onDemandMobility`, `healthWellness`, `funFund`, `microLeaks`, `debtPayments`, `businessExpenses`, `recordedSavings`, `txSubscriptions`). The explicit `'all'` option is for deliberate historical aggregation and MUST NOT be used for monthly dashboard KPIs or `buildAnonymizedSummary`.
 - **Income Reconciliation Rule:**
   - `baseSalaryMonthly = (profile.mode === 'launchpad') ? 0 : normalizeToMonthly(profile.incomePerCycle, profile.payCycle)`
   - `txIncome = sum(tx.amount for tx in periodTxs if tx.type === 'income')`
   - `monthlyIncome = baseSalaryMonthly > 0 ? max(baseSalaryMonthly, txIncome) : txIncome`
 - **Separation from All-Time Totals:** Historical multi-month totals MUST live in a separate function/output (`computeAllTimeSummary`) and MUST NEVER be labeled as monthly KPIs or sent as monthly aggregates in `buildAnonymizedSummary`.
-- **UI Default Period Selection:** Default to the current local `YYYY-MM`; if no transactions exist in the current month, select the most recent `YYYY-MM` present in `transactions`.
+- **UI Default Period Selection:** Default to the current local `YYYY-MM`; if no transactions exist in the current month, select the most recent `YYYY-MM` present in `transactions`. Demo transaction dates are relative to the current local month.
 
 ---
 

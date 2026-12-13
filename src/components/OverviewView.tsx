@@ -23,6 +23,7 @@ import {
   computeBudgetSummary,
   computeGigNetEarnings,
   computeInvestmentLadder,
+  getDefaultBudgetPeriod,
 } from '../services/financeService';
 import {
   PAY_CYCLE_LABELS,
@@ -68,7 +69,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const curr = profile.currency;
   const displayName = getProfileDisplayName(profile, lang);
   const displayRole = getRoleDisplayLabel(profile, lang);
-  const summary = computeBudgetSummary(profile, transactions, subscriptions);
+  const summary = computeBudgetSummary(
+    profile,
+    transactions,
+    subscriptions,
+    getDefaultBudgetPeriod(transactions),
+  );
   const gigNet = computeGigNetEarnings(profile.gigInputs);
   const ladder = computeInvestmentLadder(profile, debts, summary.essentialsTotal);
   const activeCountryPreset = getCountryPayrollPreset(
