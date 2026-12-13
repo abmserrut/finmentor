@@ -101,6 +101,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
       },
       profile.privacySettings.aiEnabled,
       lang,
+      profile.privacySettings.localOnly,
     );
     setResponse(result);
     setLoading(false);
@@ -177,10 +178,10 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                 {contextLabel}
                 {activeTab === 'overview' ? ` · ${countryPreset.shortLabel[lang]}` : ''}
                 {' · '}
-                {profile.privacySettings.aiEnabled
+                {!profile.privacySettings.localOnly && profile.privacySettings.aiEnabled
                   ? lang === 'es'
-                    ? 'En línea y anónimo'
-                    : 'Online & anonymous'
+                    ? 'En línea · resumen agregado'
+                    : 'Online · aggregated summary'
                   : lang === 'es'
                     ? 'Sin conexión'
                     : 'Offline guide'}
@@ -269,8 +270,8 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                 <p className="text-xs font-semibold text-[var(--accent-emerald)]">
                   {response.source === 'gemini_api'
                     ? lang === 'es'
-                      ? 'Tutor en línea · 100% anónimo'
-                      : 'Online tutor · 100% anonymous'
+                      ? 'Tutor en línea · datos privados redactados'
+                      : 'Online tutor · detected PII scrubbed'
                     : lang === 'es'
                       ? 'Guía guardada en tu equipo'
                       : 'Built-in offline guide'}

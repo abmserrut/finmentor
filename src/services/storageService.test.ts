@@ -1,0 +1,127 @@
+import {describe, it, afterEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  MAX_BACKUP_BYTES,
+  MAX_SNAPSHOTS,
+  StoragePersistenceError,
+  migrateAppState,
+  parseBackupJson,
+  requestPersistentStorage,
+  storageRepository,
+} from './storageService';
+import {PERSONA_PRESETS} from './personasData';
+import type {AppState} from '../types/finance';
+
+const baseState = (): AppState => structuredClone(PERSONA_PRESETS[0].state);
+const g = globalThis as Record<string, unknown>;
+const origNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+
+afterEach(() => {
+  delete g.window;
+  if (origNav) Object.defineProperty(globalThis, 'navigator', origNav);
+});
+
+function fakeWindow(opts: {failSet?: boolean; failRemove?: boolean; initial?: Record<string, string>} = {}) {
+  const store = new Map<string, string>(Object.entries(opts.initial ?? {}));
+  g.window = {
+    localStorage: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (opts.failSet) throw new Error('QuotaExceededError');
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        if (opts.failRemove) throw new Error('SecurityError');
+        store.delete(k);
+      },
+    },
+  };
+  return store;
+}
+
+describe('storageService: hardening, backup & snapshots', () => {
+  it('sanitizes invalid modes, cycles, and NaN/Infinity fields', () => {
+    const raw = baseState() as unknown as Record<string, unknown>;
+    const prof = raw.profile as Record<string, unknown>;
+    Object.assign(prof, {
+      mode: 'unknown',
+      payCycle: 'weekly',
+      incomePerCycle: Number.NaN,
+      gigInputs: {grossMonthly: -5, fuelMonthly: 20, maintenanceMonthly: Infinity, platformFeePct: 140},
+    });
+    const m = migrateAppState(raw)!;
+    assert.equal(m.profile.mode, 'salaried');
+    assert.equal(m.profile.incomePerCycle, 0);
+    assert.deepEqual(m.profile.gigInputs, {grossMonthly: 0, fuelMonthly: 20, maintenanceMonthly: 0, platformFeePct: 100});
+  });
+
+  it('filters corrupt array items, challenges, and missions', () => {
+    const raw = baseState() as unknown as Record<string, unknown>;
+    raw.transactions = [{id: 'bad', amount: -1, description: 'x'}, {id: 'ok', amount: 15, description: 'Bus', category: 'bad'}];
+    raw.challengeProgress = {a: 2, b: -1, c: Number.NaN};
+    raw.completedMicroMissions = ['m1', '', 42];
+    const m = migrateAppState(raw)!;
+    assert.deepEqual(m.transactions.map((t) => [t.id, t.category]), [['ok', 'micro_leak']]);
+    assert.deepEqual(m.challengeProgress, {a: 2});
+    assert.deepEqual(m.completedMicroMissions, ['m1']);
+  });
+
+  it('validates exported JSON backups and rejects corrupt or oversized inputs', () => {
+    const sample = baseState();
+    const okRes = parseBackupJson(storageRepository.exportJson(sample));
+    assert.equal(okRes.ok, true);
+    if (okRes.ok) assert.equal(okRes.state.profile.id, sample.profile.id);
+    assert.deepEqual(parseBackupJson('   '), {ok: false, errorCode: 'empty'});
+    assert.deepEqual(parseBackupJson('x'.repeat(MAX_BACKUP_BYTES + 1)), {ok: false, errorCode: 'too_large'});
+    assert.deepEqual(parseBackupJson('{bad'), {ok: false, errorCode: 'invalid_json'});
+    assert.deepEqual(parseBackupJson(JSON.stringify({schemaVersion: '9.0', data: sample})), {
+      ok: false, errorCode: 'unsupported_schema',
+    });
+    assert.deepEqual(parseBackupJson('{}'), {ok: false, errorCode: 'invalid_state'});
+  });
+
+  it('propagates corrupt_data, save_failed, and wipe_failed errors', async () => {
+    fakeWindow({initial: {finmentor_state_v1: '{corrupt'}});
+    assert.deepEqual(await storageRepository.loadStateWithStatus(), {state: null, errorCode: 'corrupt_data'});
+    fakeWindow({failSet: true});
+    await assert.rejects(
+      () => storageRepository.saveState(baseState()),
+      (e: unknown) => e instanceof StoragePersistenceError && e.code === 'save_failed',
+    );
+    fakeWindow({failRemove: true});
+    await assert.rejects(
+      () => storageRepository.wipeAll(),
+      (e: unknown) => e instanceof StoragePersistenceError && e.code === 'wipe_failed',
+    );
+  });
+
+  it('rotates snapshots up to MAX_SNAPSHOTS and restores cleanly', async () => {
+    fakeWindow();
+    let lastId = '';
+    for (let i = 0; i < MAX_SNAPSHOTS + 2; i += 1) {
+      const st = baseState();
+      st.profile.name = `U${i}`;
+      lastId = (await storageRepository.saveSnapshot(st, 'manual')).id;
+    }
+    const list = await storageRepository.listSnapshots();
+    assert.equal(list.length, MAX_SNAPSHOTS);
+    assert.equal(list[0].personaName, `U${MAX_SNAPSHOTS + 1}`);
+    assert.equal((await storageRepository.restoreSnapshot(lastId))?.profile.name, `U${MAX_SNAPSHOTS + 1}`);
+    assert.equal(await storageRepository.restoreSnapshot('none'), null);
+    await storageRepository.clearSnapshots();
+    assert.equal((await storageRepository.listSnapshots()).length, 0);
+  });
+
+  it('requests navigator.storage.persist safely', async () => {
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {storage: {persist: async () => true}},
+      configurable: true,
+    });
+    assert.equal(await requestPersistentStorage(), true);
+    Object.defineProperty(globalThis, 'navigator', {
+      value: {storage: {persist: async () => { throw new Error('blocked'); }}},
+      configurable: true,
+    });
+    assert.equal(await requestPersistentStorage(), false);
+  });
+});

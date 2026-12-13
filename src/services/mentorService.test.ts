@@ -1,8 +1,11 @@
+import {stripPii} from './importerService';
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TUTOR_MODE_TABS,
+  askFinMentor,
   generateOfflineMentorResponse,
+  redactPromptPii,
   getContextualTutorPrompts,
 } from './mentorService';
 import {COUNTRY_PRESET_ORDER} from './payrollService';
@@ -163,6 +166,45 @@ describe('mentorService — contextual prompts & offline guides (Phase 3)', () =
       );
       const joined = `${mxPayrollRes.answer} ${mxPayrollRes.mathHighlight} ${mxPayrollRes.keyTakeaways.join(' ')}`;
       assert.doesNotMatch(joined, PANAMA_LEAK_PATTERN);
+    }
+  });
+
+  it('enforces localOnly=true by blocking network fetch and redacts PII before sending online', async () => {
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    let sentBody = '';
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      calls += 1;
+      sentBody = String(init?.body ?? '');
+      return new Response(
+        JSON.stringify({
+          answer: 'Ok',
+          keyTakeaways: ['One'],
+          mathHighlight: '0',
+          source: 'gemini_api',
+        }),
+        {status: 200, headers: {'Content-Type': 'application/json'}},
+      );
+    }) as typeof fetch;
+
+    try {
+      const piiPrompt = 'Mi correo es ana@test.com, tel +507 6123-4567 y cuenta pa12abcd1234567890';
+      const localRes = await askFinMentor(makeRequest(piiPrompt), true, 'es', true);
+      assert.equal(calls, 0);
+      assert.equal(localRes.source, 'offline_deterministic');
+
+      const onlineRes = await askFinMentor(makeRequest(piiPrompt), true, 'es', false);
+      assert.equal(calls, 1);
+      assert.equal(onlineRes.source, 'gemini_api');
+      assert.doesNotMatch(sentBody, /ana@test\.com|6123-4567|pa12abcd1234567890/i);
+      assert.match(sentBody, /\[EMAIL\]/);
+      assert.match(sentBody, /\[CUENTA\]/);
+
+      const cleaned = redactPromptPii('Cuenta ES9121000418450200051332 y card 4111 2222 3333 4444');
+      assert.equal(cleaned.redactedCount, 2);
+      assert.equal(stripPii('iban pa12abcd1234567890').redacted, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
     }
   });
 });

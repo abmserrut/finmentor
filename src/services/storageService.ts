@@ -4,8 +4,13 @@ import type {
   CurrencyCode,
   LanguageCode,
   PayrollSettings,
+  DebtAccount,
+  PayCycle,
+  ProfileMode,
   RegionCode,
+  SubscriptionItem,
   Transaction,
+  TransactionCategory,
 } from '../types/finance';
 import {REGION_CONFIGS, getLanguage} from './i18nService';
 import {
@@ -22,6 +27,10 @@ const DB_VERSION = 1;
 const STORE_NAME = 'app_state_store';
 const STATE_KEY = 'primary_state';
 const FALLBACK_LS_KEY = 'finmentor_state_v1';
+const SNAPSHOT_KEY = 'snapshots_v1';
+const FALLBACK_SNAP_KEY = 'finmentor_snapshots_v1';
+export const MAX_SNAPSHOTS = 5;
+export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
 const VALID_REGIONS: RegionCode[] = ['es-PA', 'es-419', 'en-US', 'es-ES', 'en-EU'];
 
@@ -31,6 +40,80 @@ function isValidRegion(value: unknown): value is RegionCode {
 
 function isValidLanguage(value: unknown): value is LanguageCode {
   return value === 'es' || value === 'en';
+}
+
+export type SnapshotReason = 'persona_switch' | 'start_blank' | 'before_restore' | 'manual';
+export interface StateSnapshot {
+  id: string;
+  createdAtIso: string;
+  reason: SnapshotReason;
+  personaName: string;
+  currency: CurrencyCode;
+  transactionCount: number;
+  state: AppState;
+}
+export class StoragePersistenceError extends Error {
+  constructor(readonly code: 'save_failed' | 'wipe_failed' | 'snapshot_failed', msg: string) {
+    super(msg);
+    this.name = 'StoragePersistenceError';
+  }
+}
+
+export type BackupErrorCode =
+  | 'empty'
+  | 'too_large'
+  | 'invalid_json'
+  | 'unsupported_schema'
+  | 'invalid_state';
+
+export type BackupParseResult =
+  | {ok: true; state: AppState; exportedAt?: string}
+  | {ok: false; errorCode: BackupErrorCode};
+
+export interface StorageLoadResult {
+  state: AppState | null;
+  errorCode?: 'corrupt_data' | 'storage_unavailable';
+}
+
+const VALID_MODES: ProfileMode[] = ['salaried', 'household', 'student', 'senior', 'freelancer', 'launchpad'];
+const VALID_CYCLES: PayCycle[] = ['quincenal', 'biweekly', 'monthly_12', 'monthly_14'];
+const VALID_TX_CATS: TransactionCategory[] = [
+  'housing_utilities', 'essentials_grocery', 'commute_essential', 'commute_ondemand',
+  'health_wellness', 'fun_fund', 'subscriptions', 'micro_leak', 'debt_payment', 'business_expense', 'savings',
+];
+const VALID_DEBT_CATS = ['credit_card', 'auto_loan', 'mortgage', 'personal_loan'] as const;
+const VALID_SUB_CATS = ['streaming', 'music', 'gaming', 'ai_app'] as const;
+const nonNeg = (v: unknown, fb = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fb);
+function sanitizeTx(raw: unknown): Transaction | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<Transaction>;
+  if (typeof o.id !== 'string' || !o.id || typeof o.description !== 'string') return null;
+  if (typeof o.amount !== 'number' || !Number.isFinite(o.amount) || o.amount < 0) return null;
+  const cat = VALID_TX_CATS.find((c) => c === o.category) ?? 'micro_leak';
+  return {
+    ...o,
+    id: o.id,
+    date: typeof o.date === 'string' && o.date ? o.date : new Date().toISOString().slice(0, 10),
+    description: o.description,
+    amount: o.amount,
+    type: o.type === 'income' ? 'income' : 'expense',
+    category: cat,
+    wallet: o.wallet === 'business' ? 'business' : 'personal',
+  };
+}
+function sanitizeDebt(raw: unknown): DebtAccount | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<DebtAccount>;
+  if (typeof o.id !== 'string' || !o.id || typeof o.label !== 'string') return null;
+  const cat = VALID_DEBT_CATS.find((c) => c === o.category) ?? 'credit_card';
+  return {...o, id: o.id, label: o.label, category: cat, balance: nonNeg(o.balance), apr: nonNeg(o.apr), minPayment: nonNeg(o.minPayment)};
+}
+function sanitizeSub(raw: unknown): SubscriptionItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<SubscriptionItem>;
+  if (typeof o.id !== 'string' || !o.id || typeof o.name !== 'string') return null;
+  const cat = VALID_SUB_CATS.find((c) => c === o.category) ?? 'streaming';
+  return {...o, id: o.id, name: o.name, category: cat, monthlyCost: nonNeg(o.monthlyCost), activeInRotation: Boolean(o.activeInRotation)};
 }
 
 /**
@@ -50,32 +133,30 @@ export function migrateAppState(raw: unknown): AppState | null {
   const regionCfg = REGION_CONFIGS[region];
   const matchedPreset = PERSONA_PRESETS.find((p) => p.id === record.activePersonaId)?.state;
 
-  const rawTxs = Array.isArray(record.transactions) ? record.transactions : [];
-  const migratedTxs = rawTxs.map((tx) => {
-    const presetTx = matchedPreset?.transactions.find((pt) => pt.id === tx.id);
-    if (presetTx?.localizedDescription && !tx.localizedDescription) {
-      return {...tx, localizedDescription: presetTx.localizedDescription};
-    }
-    return tx;
-  });
+  const migratedTxs = (Array.isArray(record.transactions) ? record.transactions : [])
+    .map(sanitizeTx)
+    .filter((t): t is Transaction => t !== null)
+    .map((tx) => {
+      const pt = matchedPreset?.transactions.find((x) => x.id === tx.id);
+      return pt?.localizedDescription && !tx.localizedDescription
+        ? {...tx, localizedDescription: pt.localizedDescription}
+        : tx;
+    });
 
-  const rawDebts = Array.isArray(record.debts) ? record.debts : [];
-  const migratedDebts = rawDebts.map((debt) => {
-    const presetDebt = matchedPreset?.debts.find((pd) => pd.id === debt.id);
-    if (presetDebt?.localizedLabel && !debt.localizedLabel) {
-      return {...debt, localizedLabel: presetDebt.localizedLabel};
-    }
-    return debt;
-  });
-
-  const rawSubs = Array.isArray(record.subscriptions) ? record.subscriptions : [];
-  const migratedSubs = rawSubs.map((sub) => {
-    const presetSub = matchedPreset?.subscriptions.find((ps) => ps.id === sub.id);
-    if (presetSub?.localizedName && !sub.localizedName) {
-      return {...sub, localizedName: presetSub.localizedName};
-    }
-    return sub;
-  });
+  const migratedDebts = (Array.isArray(record.debts) ? record.debts : [])
+    .map(sanitizeDebt)
+    .filter((d): d is DebtAccount => d !== null)
+    .map((d) => {
+      const pd = matchedPreset?.debts.find((x) => x.id === d.id);
+      return pd?.localizedLabel && !d.localizedLabel ? {...d, localizedLabel: pd.localizedLabel} : d;
+    });
+  const migratedSubs = (Array.isArray(record.subscriptions) ? record.subscriptions : [])
+    .map(sanitizeSub)
+    .filter((x): x is SubscriptionItem => x !== null)
+    .map((sub) => {
+      const ps = matchedPreset?.subscriptions.find((x) => x.id === sub.id);
+      return ps?.localizedName && !sub.localizedName ? {...sub, localizedName: ps.localizedName} : sub;
+    });
 
   const currency: CurrencyCode = isValidCurrencyCode(record.profile.currency)
     ? record.profile.currency
@@ -126,35 +207,32 @@ export function migrateAppState(raw: unknown): AppState | null {
           ? matchedPreset?.profile.localizedRole
           : undefined),
       language,
-      mode: record.profile.mode ?? 'salaried',
+      mode: VALID_MODES.find((m) => m === record.profile?.mode) ?? 'salaried',
       region,
       countryCode,
       currency,
-      payCycle: record.profile.payCycle ?? regionCfg.defaultPayCycle,
+      payCycle: VALID_CYCLES.find((c) => c === record.profile?.payCycle) ?? regionCfg.defaultPayCycle,
       householdSize:
-        typeof record.profile.householdSize === 'number' && record.profile.householdSize >= 1
+        typeof record.profile.householdSize === 'number' &&
+        Number.isFinite(record.profile.householdSize) &&
+        record.profile.householdSize >= 1
           ? record.profile.householdSize
           : 1,
       age:
-        typeof record.profile.age === 'number' && record.profile.age > 0 ? record.profile.age : 30,
-      incomePerCycle:
-        typeof record.profile.incomePerCycle === 'number' && record.profile.incomePerCycle >= 0
-          ? record.profile.incomePerCycle
-          : 0,
+        typeof record.profile.age === 'number' &&
+        Number.isFinite(record.profile.age) &&
+        record.profile.age > 0
+          ? record.profile.age
+          : 30,
+      incomePerCycle: nonNeg(record.profile.incomePerCycle),
       ...(migratedPayroll ? {payroll: migratedPayroll} : {}),
-      liquidSavings:
-        typeof record.profile.liquidSavings === 'number' && record.profile.liquidSavings >= 0
-          ? record.profile.liquidSavings
-          : 0,
-      businessTaxReserveRate:
-        typeof record.profile.businessTaxReserveRate === 'number'
-          ? record.profile.businessTaxReserveRate
-          : 0,
+      liquidSavings: nonNeg(record.profile.liquidSavings),
+      businessTaxReserveRate: nonNeg(record.profile.businessTaxReserveRate),
       gigInputs: {
-        grossMonthly: record.profile.gigInputs?.grossMonthly ?? 0,
-        fuelMonthly: record.profile.gigInputs?.fuelMonthly ?? 0,
-        maintenanceMonthly: record.profile.gigInputs?.maintenanceMonthly ?? 0,
-        platformFeePct: record.profile.gigInputs?.platformFeePct ?? 0,
+        grossMonthly: nonNeg(record.profile.gigInputs?.grossMonthly),
+        fuelMonthly: nonNeg(record.profile.gigInputs?.fuelMonthly),
+        maintenanceMonthly: nonNeg(record.profile.gigInputs?.maintenanceMonthly),
+        platformFeePct: Math.min(100, nonNeg(record.profile.gigInputs?.platformFeePct)),
       },
       privacySettings: {
         localOnly: record.profile.privacySettings?.localOnly ?? true,
@@ -166,17 +244,57 @@ export function migrateAppState(raw: unknown): AppState | null {
     debts: migratedDebts,
     subscriptions: migratedSubs,
     challengeProgress:
-      record.challengeProgress && typeof record.challengeProgress === 'object'
-        ? record.challengeProgress
+      record.challengeProgress &&
+      typeof record.challengeProgress === 'object' &&
+      !Array.isArray(record.challengeProgress)
+        ? Object.fromEntries(
+            Object.entries(record.challengeProgress).filter(
+              ([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0,
+            ),
+          )
         : {},
     completedMicroMissions: Array.isArray(record.completedMicroMissions)
-      ? record.completedMicroMissions
+      ? record.completedMicroMissions.filter((x): x is string => typeof x === 'string' && x.length > 0)
       : [],
     lastUpdatedIso:
       typeof record.lastUpdatedIso === 'string'
         ? record.lastUpdatedIso
         : new Date().toISOString(),
   };
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      return await navigator.storage.persist();
+    }
+  } catch { /* unsupported */ }
+  return false;
+}
+
+const parseVer = (v: unknown) => (typeof v === 'number' ? v : Number.parseFloat(String(v)));
+const validVer = (v: unknown) => v === undefined || (Number.isFinite(parseVer(v)) && parseVer(v) >= 1 && parseVer(v) <= 3);
+
+function unwrapBackupJson(raw: string): {ok: true; rec: Record<string, unknown>} | {ok: false; errorCode: BackupErrorCode} {
+  if (!raw?.trim()) return {ok: false, errorCode: 'empty'};
+  if (new TextEncoder().encode(raw).length > MAX_BACKUP_BYTES) return {ok: false, errorCode: 'too_large'};
+  let p: unknown;
+  try { p = JSON.parse(raw); } catch { return {ok: false, errorCode: 'invalid_json'}; }
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return {ok: false, errorCode: 'invalid_state'};
+  return {ok: true, rec: p as Record<string, unknown>};
+}
+
+export function parseBackupJson(rawText: string): BackupParseResult {
+  const res = unwrapBackupJson(rawText);
+  if (!res.ok) return res;
+  const r = res.rec;
+  const c = 'data' in r ? r.data : r;
+  const iv = c && typeof c === 'object' ? (c as Record<string, unknown>).schemaVersion : undefined;
+  if (!validVer(r.schemaVersion) || !validVer(iv)) return {ok: false, errorCode: 'unsupported_schema'};
+  const state = migrateAppState(c);
+  return state
+    ? {ok: true, state, exportedAt: typeof r.exportedAt === 'string' ? r.exportedAt : undefined}
+    : {ok: false, errorCode: 'invalid_state'};
 }
 
 function hasIndexedDb(): boolean {
@@ -197,108 +315,191 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-function readLocalStorageFallback(): AppState | null {
+async function idbGet(key: string): Promise<unknown> {
+  const db = await openDatabase();
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
+    return await new Promise<unknown>((res, rej) => {
+      const r = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get(key);
+      r.onsuccess = () => res(r.result ?? null);
+      r.onerror = () => rej(r.error);
+    });
+  } finally { db.close(); }
+}
+
+async function idbPut(key: string, val: unknown): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((res, rej) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(val, key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+async function idbClear(): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((res, rej) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+function readLocalStorageStatus(): StorageLoadResult {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return {state: null};
     const raw = window.localStorage.getItem(FALLBACK_LS_KEY);
-    if (!raw) return null;
-    return migrateAppState(JSON.parse(raw));
-  } catch {
-    return null;
+    if (!raw) return {state: null};
+    try {
+      const m = migrateAppState(JSON.parse(raw));
+      return m ? {state: m} : {state: null, errorCode: 'corrupt_data'};
+    } catch { return {state: null, errorCode: 'corrupt_data'}; }
+  } catch { return {state: null, errorCode: 'storage_unavailable'}; }
+}
+
+function writeLocalStorageStrict(key: string, val: unknown): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    window.localStorage.setItem(key, JSON.stringify(val));
+    return true;
+  } catch { return false; }
+}
+
+const VALID_SNAP_REASONS: SnapshotReason[] = ['persona_switch', 'start_blank', 'before_restore', 'manual'];
+
+function oneSnapshot(x: unknown): StateSnapshot | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Partial<StateSnapshot>;
+  const st = migrateAppState(o.state);
+  if (typeof o.id !== 'string' || !o.id || !st) return null;
+  return {
+    id: o.id,
+    createdAtIso: typeof o.createdAtIso === 'string' ? o.createdAtIso : new Date().toISOString(),
+    reason: VALID_SNAP_REASONS.find((r) => r === o.reason) ?? 'manual',
+    personaName: typeof o.personaName === 'string' ? o.personaName : st.profile.name,
+    currency: isValidCurrencyCode(o.currency) ? o.currency : st.profile.currency,
+    transactionCount: nonNeg(o.transactionCount, st.transactions.length),
+    state: st,
+  };
+}
+
+const sanitizeSnapshots = (raw: unknown): StateSnapshot[] =>
+  Array.isArray(raw) ? raw.map(oneSnapshot).filter((x): x is StateSnapshot => x !== null).slice(0, MAX_SNAPSHOTS) : [];
+
+async function readSnapshotsList(): Promise<StateSnapshot[]> {
+  if (hasIndexedDb()) {
+    try {
+      const res = await idbGet(SNAPSHOT_KEY);
+      if (res) return sanitizeSnapshots(res);
+    } catch { /* fallback */ }
+  }
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(FALLBACK_SNAP_KEY);
+    return raw ? sanitizeSnapshots(JSON.parse(raw)) : [];
+  } catch { return []; }
+}
+
+let persistenceRequested = false;
+
+async function writeSnapshotsList(list: StateSnapshot[]): Promise<void> {
+  if (hasIndexedDb()) {
+    try {
+      await idbPut(SNAPSHOT_KEY, list);
+      writeLocalStorageStrict(FALLBACK_SNAP_KEY, list);
+      return;
+    } catch { /* fallback */ }
+  }
+  if (!writeLocalStorageStrict(FALLBACK_SNAP_KEY, list)) {
+    throw new StoragePersistenceError('snapshot_failed', 'Could not persist local snapshot.');
   }
 }
 
-function writeLocalStorageFallback(state: AppState): void {
+async function readIdbStateStatus(): Promise<StorageLoadResult & {failed?: boolean}> {
+  if (!hasIndexedDb()) return {state: null};
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(FALLBACK_LS_KEY, JSON.stringify(state));
-    }
-  } catch {
-    // Ignored when browser fallback quota is reached
-  }
+    const r = await idbGet(STATE_KEY);
+    if (r == null) return {state: null};
+    const m = migrateAppState(r);
+    if (!m) return {state: null, errorCode: 'corrupt_data'};
+    if ((r as {schemaVersion?: number}).schemaVersion !== 3) idbPut(STATE_KEY, m).catch(() => {});
+    return {state: m};
+  } catch { return {state: null, failed: true}; }
 }
 
 export interface FinanceStorageRepository {
   loadState(): Promise<AppState | null>;
+  loadStateWithStatus(): Promise<StorageLoadResult>;
   saveState(state: AppState): Promise<void>;
   wipeAll(): Promise<void>;
   exportJson(state: AppState): string;
   queueOfflineTransaction(state: AppState, tx: Transaction): Promise<AppState>;
+  saveSnapshot(state: AppState, reason: SnapshotReason): Promise<StateSnapshot>;
+  listSnapshots(): Promise<StateSnapshot[]>;
+  restoreSnapshot(id: string): Promise<AppState | null>;
+  clearSnapshots(): Promise<void>;
 }
 
 export const storageRepository: FinanceStorageRepository = {
-  async loadState(): Promise<AppState | null> {
-    if (hasIndexedDb()) {
-      try {
-        const db = await openDatabase();
-        const result = await new Promise<unknown>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const store = tx.objectStore(STORE_NAME);
-          const getReq = store.get(STATE_KEY);
-          getReq.onsuccess = () => resolve(getReq.result ?? null);
-          getReq.onerror = () => reject(getReq.error);
-        });
-        db.close();
-        if (result) {
-          return migrateAppState(result);
-        }
-      } catch {
-        // Fall back safely
-      }
+  async loadStateWithStatus(): Promise<StorageLoadResult> {
+    const idb = await readIdbStateStatus();
+    if (idb.state || idb.errorCode) return {state: idb.state, errorCode: idb.errorCode};
+    const ls = readLocalStorageStatus();
+    if (ls.state) {
+      if (hasIndexedDb() && !idb.failed) idbPut(STATE_KEY, ls.state).catch(() => {});
+      return ls;
     }
-    return readLocalStorageFallback();
+    if (ls.errorCode) return ls;
+    return idb.failed && (typeof window === 'undefined' || !window.localStorage)
+      ? {state: null, errorCode: 'storage_unavailable'}
+      : {state: null};
+  },
+
+  async loadState(): Promise<AppState | null> {
+    return (await this.loadStateWithStatus()).state;
   },
 
   async saveState(state: AppState): Promise<void> {
+    if (!persistenceRequested) {
+      persistenceRequested = true;
+      void requestPersistentStorage();
+    }
     const nextState: AppState = {
       ...state,
       schemaVersion: 3,
       lastUpdatedIso: new Date().toISOString(),
     };
-
     if (hasIndexedDb()) {
       try {
-        const db = await openDatabase();
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          const store = tx.objectStore(STORE_NAME);
-          store.put(nextState, STATE_KEY);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-        db.close();
+        await idbPut(STATE_KEY, nextState);
+        writeLocalStorageStrict(FALLBACK_LS_KEY, nextState);
         return;
-      } catch {
-        // Fall through to fallback
-      }
+      } catch { /* fallback */ }
     }
-    writeLocalStorageFallback(nextState);
+    if (!writeLocalStorageStrict(FALLBACK_LS_KEY, nextState)) {
+      throw new StoragePersistenceError('save_failed', 'Failed to persist workspace locally.');
+    }
   },
 
   async wipeAll(): Promise<void> {
+    let failed = false;
     if (hasIndexedDb()) {
-      try {
-        const db = await openDatabase();
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          tx.objectStore(STORE_NAME).clear();
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-        db.close();
-      } catch {
-        // Ignore clear error
-      }
+      try { await idbClear(); } catch { failed = true; }
     }
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(FALLBACK_LS_KEY);
+        window.localStorage.removeItem(FALLBACK_SNAP_KEY);
         window.localStorage.removeItem('finmentor_theme');
         window.localStorage.removeItem('finmentor_language');
       }
-    } catch {
-      // Ignore storage error
-    }
+    } catch { failed = true; }
+    if (failed) throw new StoragePersistenceError('wipe_failed', 'Failed to wipe local storage.');
   },
 
   exportJson(state: AppState): string {
@@ -325,5 +526,30 @@ export const storageRepository: FinanceStorageRepository = {
     };
     await this.saveState(nextState);
     return nextState;
+  },
+  async saveSnapshot(state: AppState, reason: SnapshotReason): Promise<StateSnapshot> {
+    const clean = migrateAppState(JSON.parse(JSON.stringify(state))) ?? state;
+    const snap: StateSnapshot = {
+      id: `snap_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      createdAtIso: new Date().toISOString(),
+      reason,
+      personaName: clean.profile.name,
+      currency: clean.profile.currency,
+      transactionCount: clean.transactions.length,
+      state: clean,
+    };
+    const next = [snap, ...(await readSnapshotsList())].slice(0, MAX_SNAPSHOTS);
+    await writeSnapshotsList(next);
+    return snap;
+  },
+  async listSnapshots(): Promise<StateSnapshot[]> {
+    return readSnapshotsList();
+  },
+  async restoreSnapshot(id: string): Promise<AppState | null> {
+    const found = (await readSnapshotsList()).find((x) => x.id === id);
+    return found ? migrateAppState(JSON.parse(JSON.stringify(found.state))) : null;
+  },
+  async clearSnapshots(): Promise<void> {
+    await writeSnapshotsList([]);
   },
 };

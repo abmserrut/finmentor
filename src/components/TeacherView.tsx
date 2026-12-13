@@ -63,6 +63,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
       },
       profile.privacySettings.aiEnabled,
       lang,
+      profile.privacySettings.localOnly,
     );
     setResponse(res);
     setLoading(false);
@@ -88,10 +89,10 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
             <TutorCompassIcon size={24} className="mt-0.5 text-[var(--accent-emerald)]" />
             <div>
               <p className="text-xs font-medium text-[var(--accent-emerald)]">
-                {profile.privacySettings.aiEnabled
+                {!profile.privacySettings.localOnly && profile.privacySettings.aiEnabled
                   ? lang === 'es'
-                    ? 'Tutor en línea activo · 100% anónimo, sin tu nombre ni cuenta'
-                    : 'Online tutor active · 100% anonymous, no name or account shared'
+                    ? 'Tutor en línea · envía tu consulta (sin datos bancarios detectados) y resumen agregado'
+                    : 'Online tutor · sends your question (detected PII scrubbed) & aggregated summary'
                   : lang === 'es'
                     ? 'Modo sin conexión · Guía exacta guardada en este equipo'
                     : 'Offline mode · Exact built-in guide on this device'}
@@ -195,8 +196,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
               <span className="font-medium text-[var(--accent-emerald)]">
                 {response.source === 'gemini_api'
                   ? lang === 'es'
-                    ? 'Respuesta del tutor en línea · 100% anónima'
-                    : 'Online tutor answer · 100% anonymous'
+                    ? 'Tutor en línea · resumen agregado (sin cuentas ni nombres)'
+                    : 'Online tutor · aggregated summary (no account numbers)'
                   : lang === 'es'
                     ? 'Guía exacta sin conexión'
                     : 'Exact offline guide'}
