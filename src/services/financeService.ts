@@ -1,5 +1,6 @@
 import type {
   AnonymizedSummary,
+  CurrencyCode,
   DebtAccount,
   GigInputs,
   PayCycle,
@@ -8,7 +9,7 @@ import type {
   Transaction,
   UserProfile,
 } from '../types/finance';
-import {getCountryPayrollPreset, getProfileCountryCode} from './payrollService';
+import {getCountryPayrollPreset, getProfileCountryCode, roundCents} from './payrollService';
 import {getCurrentLocalPeriod} from './dateService';
 
 export function normalizeToMonthly(amount: number, payCycle: PayCycle): number {
@@ -203,6 +204,104 @@ export interface DebtSimulationResult {
   interestSaved: number;
   monthsSaved: number;
   timeline: DebtSimulationPoint[];
+}
+
+export type QuickLogPresetId =
+  | 'transit'
+  | 'coffee'
+  | 'groceries'
+  | 'utilities'
+  | 'fuel'
+  | 'fun';
+
+export type QuickLogPresetAmounts = Record<QuickLogPresetId, number>;
+
+const QUICK_LOG_PRESET_AMOUNTS: Record<CurrencyCode, QuickLogPresetAmounts> = {
+  USD: {transit: 3.5, coffee: 4.5, groceries: 45, utilities: 35, fuel: 25, fun: 18},
+  EUR: {transit: 2.5, coffee: 3.5, groceries: 40, utilities: 35, fuel: 25, fun: 18},
+  GBP: {transit: 2.5, coffee: 3.5, groceries: 35, utilities: 30, fuel: 20, fun: 15},
+  MXN: {transit: 25, coffee: 55, groceries: 750, utilities: 500, fuel: 450, fun: 300},
+  COP: {
+    transit: 3000,
+    coffee: 6000,
+    groceries: 120000,
+    utilities: 90000,
+    fuel: 70000,
+    fun: 45000,
+  },
+  BRL: {transit: 5, coffee: 8, groceries: 180, utilities: 150, fuel: 130, fun: 80},
+  ARS: {
+    transit: 1500,
+    coffee: 2500,
+    groceries: 45000,
+    utilities: 50000,
+    fuel: 35000,
+    fun: 20000,
+  },
+  UYU: {transit: 100, coffee: 180, groceries: 1500, utilities: 1800, fuel: 1800, fun: 800},
+  CLP: {transit: 1200, coffee: 1800, groceries: 35000, utilities: 45000, fuel: 35000, fun: 18000},
+  PEN: {transit: 3, coffee: 5, groceries: 150, utilities: 130, fuel: 100, fun: 65},
+};
+
+export function getQuickLogPresetAmounts(currency: CurrencyCode): QuickLogPresetAmounts {
+  return {...QUICK_LOG_PRESET_AMOUNTS[currency]};
+}
+
+export interface DebtPaymentReconciliation {
+  debts: DebtAccount[];
+  transaction?: Transaction;
+}
+
+function isLinkedDebtPayment(
+  transaction: Transaction | undefined,
+): transaction is Transaction & {debtId: string} {
+  return Boolean(
+    transaction &&
+      transaction.type === 'expense' &&
+      transaction.category === 'debt_payment' &&
+      typeof transaction.debtId === 'string' &&
+    transaction.debtId.trim().length > 0,
+  );
+}
+
+export function reconcileLinkedDebtPayment(
+  debts: DebtAccount[],
+  previousTransaction?: Transaction,
+  nextTransaction?: Transaction,
+): DebtPaymentReconciliation {
+  const updatedDebts = debts.map((debt) => ({...debt}));
+
+  if (isLinkedDebtPayment(previousTransaction)) {
+    const applied = Number.isFinite(previousTransaction.debtPaymentApplied)
+      ? Math.max(0, roundCents(previousTransaction.debtPaymentApplied ?? 0))
+      : 0;
+    const debt = updatedDebts.find((item) => item.id === previousTransaction.debtId);
+    if (debt && applied > 0) {
+      debt.balance = roundCents(Math.max(0, debt.balance) + applied);
+    }
+  }
+
+  if (!nextTransaction) return {debts: updatedDebts};
+
+  if (!isLinkedDebtPayment(nextTransaction)) {
+    const {debtId: _debtId, debtPaymentApplied: _applied, ...unlinkedTransaction} =
+      nextTransaction;
+    return {debts: updatedDebts, transaction: unlinkedTransaction};
+  }
+
+  const debt = updatedDebts.find((item) => item.id === nextTransaction.debtId);
+  const requestedAmount = Number.isFinite(nextTransaction.amount)
+    ? Math.max(0, roundCents(nextTransaction.amount))
+    : 0;
+  const applied = debt
+    ? roundCents(Math.min(requestedAmount, Math.max(0, debt.balance)))
+    : 0;
+  if (debt) debt.balance = roundCents(Math.max(0, debt.balance - applied));
+
+  return {
+    debts: updatedDebts,
+    transaction: {...nextTransaction, debtPaymentApplied: applied},
+  };
 }
 
 function runAmortization(

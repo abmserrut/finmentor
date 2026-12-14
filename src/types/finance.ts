@@ -135,6 +135,9 @@ export interface Transaction {
   wallet: WalletType;
   isRecurring?: boolean;
   syncPending?: boolean;
+  debtId?: string;
+  /** Exact portion applied to the debt balance, for reversing capped payments. */
+  debtPaymentApplied?: number;
 }
 
 export interface DebtAccount {

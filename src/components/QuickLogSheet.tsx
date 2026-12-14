@@ -2,20 +2,26 @@ import React, {useState} from 'react';
 import {X} from 'lucide-react';
 import type {
   CurrencyCode,
+  DebtAccount,
   LanguageCode,
   ProfileMode,
   Transaction,
   TransactionCategory,
   WalletType,
 } from '../types/finance';
-import {CATEGORY_LABELS} from '../services/i18nService';
+import {CATEGORY_LABELS, formatCurrency} from '../services/i18nService';
 import {toLocalIsoDate} from '../services/dateService';
+import {
+  getQuickLogPresetAmounts,
+  type QuickLogPresetId,
+} from '../services/financeService';
 
 interface QuickLogSheetProps {
   isOpen: boolean;
   lang: LanguageCode;
   currency: CurrencyCode;
   profileMode: ProfileMode;
+  debts?: DebtAccount[];
   onClose: () => void;
   onSave: (tx: Transaction) => void;
 }
@@ -23,15 +29,15 @@ interface QuickLogSheetProps {
 const QUICK_PRESETS: {
   labelEs: string;
   labelEn: string;
+  id: QuickLogPresetId;
   category: TransactionCategory;
-  amount: number;
 }[] = [
-  {labelEs: 'Metro / Bus', labelEn: 'Transit pass', category: 'commute_essential', amount: 3.5},
-  {labelEs: 'Café / Merienda', labelEn: 'Coffee / Snack', category: 'micro_leak', amount: 4.5},
-  {labelEs: 'Supermercado', labelEn: 'Groceries', category: 'essentials_grocery', amount: 45},
-  {labelEs: 'Luz / Internet', labelEn: 'Power / Internet', category: 'housing_utilities', amount: 35},
-  {labelEs: 'Gasolina finde', labelEn: 'Weekend fuel', category: 'commute_essential', amount: 25},
-  {labelEs: 'Ocio / Salida', labelEn: 'Fun fund', category: 'fun_fund', amount: 18},
+  {id: 'transit', labelEs: 'Metro / Bus', labelEn: 'Transit pass', category: 'commute_essential'},
+  {id: 'coffee', labelEs: 'Café / Merienda', labelEn: 'Coffee / Snack', category: 'micro_leak'},
+  {id: 'groceries', labelEs: 'Supermercado', labelEn: 'Groceries', category: 'essentials_grocery'},
+  {id: 'utilities', labelEs: 'Luz / Internet', labelEn: 'Power / Internet', category: 'housing_utilities'},
+  {id: 'fuel', labelEs: 'Gasolina finde', labelEn: 'Weekend fuel', category: 'commute_essential'},
+  {id: 'fun', labelEs: 'Ocio / Salida', labelEn: 'Fun fund', category: 'fun_fund'},
 ];
 
 export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
@@ -39,23 +45,27 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
   lang,
   currency,
   profileMode,
+  debts = [],
   onClose,
   onSave,
 }) => {
   const [txType, setTxType] = useState<'expense' | 'income'>('expense');
   const [category, setCategory] = useState<TransactionCategory>('essentials_grocery');
   const [wallet, setWallet] = useState<WalletType>('personal');
+  const [debtId, setDebtId] = useState('');
   const [description, setDescription] = useState('');
   const [amountStr, setAmountStr] = useState('');
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
+  const presetAmounts = getQuickLogPresetAmounts(currency);
+
   const handlePresetTap = (p: (typeof QUICK_PRESETS)[number]) => {
     setTxType('expense');
     setCategory(p.category);
     setDescription(lang === 'es' ? p.labelEs : p.labelEn);
-    setAmountStr(String(p.amount));
+    setAmountStr(String(presetAmounts[p.id]));
     setError('');
   };
 
@@ -79,10 +89,12 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
       type: txType,
       category: txType === 'income' ? 'savings' : category,
       wallet: profileMode === 'freelancer' ? wallet : 'personal',
+      ...(txType === 'expense' && category === 'debt_payment' && debtId ? {debtId} : {}),
     });
 
     setDescription('');
     setAmountStr('');
+    setDebtId('');
     setError('');
     onClose();
   };
@@ -122,11 +134,12 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
                 key={p.labelEn}
                 type="button"
                 onClick={() => handlePresetTap(p)}
-                className="min-h-[36px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-emerald)]"
+                className="inline-flex min-h-[36px] max-w-full min-w-0 flex-wrap items-center gap-x-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-left text-[11px] font-medium leading-tight text-[var(--text-primary)] hover:border-[var(--accent-emerald)]"
               >
-                {lang === 'es' ? p.labelEs : p.labelEn} ·{' '}
+                <span className="break-words">{lang === 'es' ? p.labelEs : p.labelEn}</span>
+                <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">
-                  {currency} {p.amount}
+                  {formatCurrency(presetAmounts[p.id], currency)}
                 </span>
               </button>
             ))}
@@ -199,12 +212,37 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
               <select
                 id="ql-cat"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as TransactionCategory)}
+                onChange={(e) => {
+                  const nextCategory = e.target.value as TransactionCategory;
+                  setCategory(nextCategory);
+                  if (nextCategory !== 'debt_payment') setDebtId('');
+                }}
                 className="mt-1 min-h-[44px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABELS[c][lang]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {txType === 'expense' && category === 'debt_payment' && debts.length > 0 && (
+            <div>
+              <label htmlFor="ql-debt" className="block text-xs font-medium text-[var(--text-secondary)]">
+                {lang === 'es' ? 'Vincular deuda (opcional)' : 'Link a debt (optional)'}
+              </label>
+              <select
+                id="ql-debt"
+                value={debtId}
+                onChange={(e) => setDebtId(e.target.value)}
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+              >
+                <option value="">{lang === 'es' ? 'Sin vincular' : 'Not linked'}</option>
+                {debts.map((debt) => (
+                  <option key={debt.id} value={debt.id}>
+                    {debt.label}
                   </option>
                 ))}
               </select>

@@ -103,6 +103,23 @@ function sanitizeTx(raw: unknown): Transaction | null {
     type: o.type === 'income' ? 'income' : 'expense',
     category: cat,
     wallet: o.wallet === 'business' ? 'business' : 'personal',
+    debtId:
+      cat === 'debt_payment' &&
+      o.type !== 'income' &&
+      typeof o.debtId === 'string' &&
+      o.debtId.trim().length > 0
+        ? o.debtId
+        : undefined,
+    debtPaymentApplied:
+      cat === 'debt_payment' &&
+      o.type !== 'income' &&
+      typeof o.debtId === 'string' &&
+      o.debtId.trim().length > 0 &&
+      typeof o.debtPaymentApplied === 'number' &&
+      Number.isFinite(o.debtPaymentApplied) &&
+      o.debtPaymentApplied >= 0
+        ? Math.min(roundCents(o.debtPaymentApplied), roundCents(o.amount))
+        : undefined,
   };
 }
 function sanitizeDebt(raw: unknown): DebtAccount | null {
