@@ -5,8 +5,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+import httpx
 import pytest
+import pytest_asyncio
+from pydantic import SecretStr
 from sqlalchemy.engine import URL, make_url
+
+from app.config import Settings
+from app.main import create_app
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 API_DIRECTORY = Path(__file__).resolve().parents[1]
@@ -51,7 +57,7 @@ def _validated_database_url() -> URL:
 def run_alembic(database_url: str, *arguments: str) -> None:
     environment = os.environ.copy()
     environment["DATABASE_URL"] = database_url
-    subprocess.run(
+    result = subprocess.run(
         [
             sys.executable,
             "-m",
@@ -62,8 +68,16 @@ def run_alembic(database_url: str, *arguments: str) -> None:
         ],
         cwd=API_DIRECTORY,
         env=environment,
-        check=True,
+        capture_output=True,
+        check=False,
+        text=True,
     )
+    if result.returncode:
+        raise RuntimeError("Alembic failed; command output is suppressed for credential safety.")
+    if result.stdout:
+        print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
 
 
 @pytest.fixture(scope="session")
@@ -76,3 +90,19 @@ def migrated_database(test_database_url: str) -> str:
     run_alembic(test_database_url, "downgrade", "base")
     run_alembic(test_database_url, "upgrade", "head")
     return test_database_url
+
+
+@pytest_asyncio.fixture
+async def api_client(migrated_database: str):
+    app = create_app(
+        Settings(
+            database_url=SecretStr(migrated_database),
+            jwt_secret=SecretStr("test-only-secret-with-at-least-32-chars"),
+        )
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        yield client
+    await app.state.engine.dispose()

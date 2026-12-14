@@ -15,6 +15,10 @@ class Settings(BaseSettings):
 
     service_name: str = "finmentor-api"
     database_url: SecretStr = SecretStr("postgresql+asyncpg://localhost/finmentor_dev")
+    jwt_secret: SecretStr | None = None
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = Field(default=15, gt=0)
+    refresh_token_ttl_days: int = Field(default=7, gt=0)
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )

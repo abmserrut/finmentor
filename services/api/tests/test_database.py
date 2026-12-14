@@ -6,6 +6,7 @@ from datetime import date
 import pytest
 from conftest import run_alembic
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.models import (
@@ -122,6 +123,10 @@ async def test_user_delete_cascades_and_money_remains_integer(
             select(Transaction.account_id).where(Transaction.tenant_id == user_id)
         )
         assert detached_account_id is None
+        retained_tenant_id = await session.scalar(
+            select(Transaction.tenant_id).where(Transaction.tenant_id == user_id)
+        )
+        assert retained_tenant_id == user_id
 
         await session.delete(user)
         await session.commit()
@@ -131,5 +136,63 @@ async def test_user_delete_cascades_and_money_remains_integer(
                 select(func.count()).select_from(model).where(model.tenant_id == user_id)
             )
             assert row_count == 0, f"{model.__tablename__} contains orphaned rows"
+
+    await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_composite_account_foreign_key_rejects_cross_tenant_reference(
+    migrated_database: str,
+) -> None:
+    engine = create_async_engine(migrated_database, pool_pre_ping=True)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    tenant_a_id = uuid.uuid4()
+    tenant_b_id = uuid.uuid4()
+    account_id = uuid.uuid4()
+
+    async with session_factory() as session:
+        session.add_all(
+            [
+                User(
+                    id=tenant_a_id,
+                    email=f"{tenant_a_id.hex}@example.test",
+                    password_hash="argon2id-test-hash",
+                ),
+                User(
+                    id=tenant_b_id,
+                    email=f"{tenant_b_id.hex}@example.test",
+                    password_hash="argon2id-test-hash",
+                ),
+            ]
+        )
+        await session.flush()
+        session.add(
+            Account(
+                id=account_id,
+                tenant_id=tenant_b_id,
+                name="Tenant B account",
+                account_type="checking",
+                currency="USD",
+                balance_cents=0,
+            )
+        )
+        await session.commit()
+
+    async with session_factory() as session:
+        session.add(
+            Transaction(
+                tenant_id=tenant_a_id,
+                account_id=account_id,
+                tx_date=date(2026, 12, 13),
+                description="Cross-tenant reference",
+                amount_cents=100,
+                currency="USD",
+                tx_type="expense",
+                category="test",
+                wallet="personal",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            await session.flush()
 
     await engine.dispose()
