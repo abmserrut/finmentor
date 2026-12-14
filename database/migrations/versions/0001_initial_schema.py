@@ -28,9 +28,7 @@ def upgrade() -> None:
         ),
         sa.Column("email", sa.String(length=320), nullable=False),
         sa.Column("password_hash", sa.Text(), nullable=False),
-        sa.Column(
-            "is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False
-        ),
+        sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -67,12 +65,8 @@ def upgrade() -> None:
         sa.Column("household_size", sa.Integer(), nullable=False),
         sa.Column("income_per_cycle_cents", sa.BigInteger(), nullable=False),
         sa.Column("liquid_savings_cents", sa.BigInteger(), nullable=False),
-        sa.Column(
-            "local_only", sa.Boolean(), server_default=sa.text("true"), nullable=False
-        ),
-        sa.Column(
-            "ai_enabled", sa.Boolean(), server_default=sa.text("false"), nullable=False
-        ),
+        sa.Column("local_only", sa.Boolean(), server_default=sa.text("true"), nullable=False),
+        sa.Column("ai_enabled", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column(
             "payroll_config_json",
             postgresql.JSONB(astext_type=sa.Text()),
@@ -160,9 +154,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name="pk_transactions"),
     )
-    op.create_index(
-        "ix_transactions_tenant_id", "transactions", ["tenant_id"], unique=False
-    )
+    op.create_index("ix_transactions_tenant_id", "transactions", ["tenant_id"], unique=False)
     op.create_index(
         "ix_transactions_dedupe_fingerprint",
         "transactions",
@@ -261,9 +253,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name="pk_audit_logs"),
     )
-    op.create_index(
-        "ix_audit_logs_tenant_id", "audit_logs", ["tenant_id"], unique=False
-    )
+    op.create_index("ix_audit_logs_tenant_id", "audit_logs", ["tenant_id"], unique=False)
 
 
 def downgrade() -> None:
