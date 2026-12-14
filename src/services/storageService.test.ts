@@ -66,6 +66,51 @@ describe('storageService: hardening, backup & snapshots', () => {
     assert.deepEqual(m.completedMicroMissions, ['m1']);
   });
 
+  it('preserves valid linked debt payments and strips malformed optional link metadata', () => {
+    const raw = baseState() as unknown as Record<string, unknown>;
+    raw.transactions = [
+      {
+        id: 'linked',
+        date: '2026-12-13',
+        description: 'Debt payment',
+        amount: 25,
+        type: 'expense',
+        category: 'debt_payment',
+        wallet: 'personal',
+        debtId: 'debt-1',
+        debtPaymentApplied: 20,
+      },
+      {
+        id: 'legacy',
+        date: '2026-12-13',
+        description: 'Legacy payment',
+        amount: 5,
+        type: 'expense',
+        category: 'debt_payment',
+        wallet: 'personal',
+      },
+      {
+        id: 'invalid-link',
+        date: '2026-12-13',
+        description: 'Invalid link',
+        amount: 5,
+        type: 'expense',
+        category: 'micro_leak',
+        wallet: 'personal',
+        debtId: 42,
+        debtPaymentApplied: -1,
+      },
+    ];
+
+    const migrated = migrateAppState(raw)!;
+    assert.equal(migrated.transactions[0].debtId, 'debt-1');
+    assert.equal(migrated.transactions[0].debtPaymentApplied, 20);
+    assert.equal(migrated.transactions[1].debtId, undefined);
+    assert.equal(migrated.transactions[1].debtPaymentApplied, undefined);
+    assert.equal(migrated.transactions[2].debtId, undefined);
+    assert.equal(migrated.transactions[2].debtPaymentApplied, undefined);
+  });
+
   it('validates exported JSON backups and rejects corrupt or oversized inputs', () => {
     const sample = baseState();
     const okRes = parseBackupJson(storageRepository.exportJson(sample));

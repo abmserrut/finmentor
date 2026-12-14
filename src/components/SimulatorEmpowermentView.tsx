@@ -67,6 +67,26 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
   const avalancheRes = simulateDebtPayoff(debts, extraDebtPayment, 'avalanche');
   const snowballRes = simulateDebtPayoff(debts, extraDebtPayment, 'snowball');
   const activeDebtRes = debtStrategy === 'avalanche' ? avalancheRes : snowballRes;
+  const capScenarios = [
+    {
+      id: 'baseline',
+      label: lang === 'es' ? 'Pagando solo mínimos' : 'Minimum payments',
+      reached: avalancheRes.baselineMaxMonthsReached,
+      unpaid: avalancheRes.baselineUnpaidBalanceAtCap,
+    },
+    {
+      id: 'snowball',
+      label: lang === 'es' ? 'Bola de nieve' : 'Snowball',
+      reached: snowballRes.maxMonthsReached,
+      unpaid: snowballRes.unpaidBalanceAtCap,
+    },
+    {
+      id: 'avalanche',
+      label: lang === 'es' ? 'Avalancha' : 'Avalanche',
+      reached: avalancheRes.maxMonthsReached,
+      unpaid: avalancheRes.unpaidBalanceAtCap,
+    },
+  ].filter((scenario) => scenario.reached);
 
   const handleAddDebt = (e: React.FormEvent) => {
     e.preventDefault();
@@ -376,30 +396,44 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
           </div>
         </div>
 
-        {(activeDebtRes.maxMonthsReached || activeDebtRes.baselineMaxMonthsReached) && (
+        {capScenarios.length > 0 && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60 p-3 text-xs text-[var(--text-primary)]"
+            className="mt-4 rounded-xl border-2 border-[var(--accent-terracotta)] bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--text-primary)]"
           >
-            <p className="font-semibold">
+            <p className="font-semibold text-[var(--accent-terracotta)]">
               {lang === 'es'
-                ? 'La simulación alcanzó el límite de 360 meses.'
-                : 'The simulation reached the 360-month limit.'}
+                ? 'La deuda no se liquida dentro del límite de 360 meses.'
+                : 'The debt is not paid off within the 360-month limit.'}
             </p>
             <p className="mt-1 text-[var(--text-secondary)]">
-              {[
-                activeDebtRes.maxMonthsReached &&
-                  (lang === 'es'
-                    ? `Con abono extra queda ${formatCurrency(activeDebtRes.unpaidBalanceAtCap, curr)} pendiente.`
-                    : `${formatCurrency(activeDebtRes.unpaidBalanceAtCap, curr)} remains with extra payments.`),
-                activeDebtRes.baselineMaxMonthsReached &&
-                  (lang === 'es'
-                    ? `Pagando solo mínimos queda ${formatCurrency(activeDebtRes.baselineUnpaidBalanceAtCap, curr)} pendiente.`
-                    : `${formatCurrency(activeDebtRes.baselineUnpaidBalanceAtCap, curr)} remains on minimum payments.`),
-              ]
-                .filter(Boolean)
-                .join(' ')}
+              {lang === 'es'
+                ? 'El saldo pendiente al mes 360 se muestra abajo; no significa que la deuda esté pagada.'
+                : 'The unpaid balance at month 360 is shown below; reaching the cap does not mean the debt is paid.'}
             </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {capScenarios.map((scenario) => (
+                <div
+                  key={scenario.id}
+                  className="min-w-0 rounded-lg border border-[var(--accent-terracotta)]/50 bg-[var(--bg-surface)] p-2.5"
+                >
+                  <span className="inline-flex max-w-full rounded-full bg-[var(--accent-terracotta)] px-2 py-1 text-[10px] font-bold text-white">
+                    {lang === 'es'
+                      ? 'A 360 meses sin liquidar'
+                      : 'At 360-month cap without payoff'}
+                  </span>
+                  <p className="mt-1.5 font-medium text-[var(--text-primary)]">
+                    {scenario.label}
+                  </p>
+                  <p className="mt-0.5 text-[var(--text-secondary)]">
+                    {lang === 'es' ? 'Saldo pendiente:' : 'Unpaid balance:'}{' '}
+                    <span className="font-mono font-semibold tabular-nums text-[var(--accent-terracotta)]">
+                      {formatCurrency(scenario.unpaid, curr)}
+                    </span>
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -462,6 +496,16 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
             ) : (
               debts.map((d) => {
                 const label = getDebtDisplayLabel(d, lang);
+                const linkedPayments = transactions.filter(
+                  (transaction) =>
+                    transaction.category === 'debt_payment' &&
+                    transaction.debtId === d.id,
+                );
+                const linkedPaymentTotal = linkedPayments.reduce(
+                  (total, transaction) =>
+                    total + (transaction.debtPaymentApplied ?? transaction.amount),
+                  0,
+                );
                 return (
                   <div
                     key={d.id}
@@ -474,6 +518,16 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                         {lang === 'es' ? 'interés anual' : 'annual interest'} ·{' '}
                         {lang === 'es' ? 'Mín.' : 'Min.'} {formatCurrency(d.minPayment, curr)}
                       </p>
+                      {linkedPayments.length > 0 && (
+                        <p className="mt-1 text-[11px] font-medium text-[var(--accent-emerald)]">
+                          {lang === 'es'
+                            ? `${linkedPayments.length} pago(s) vinculado(s) del historial: `
+                            : `${linkedPayments.length} linked ledger payment(s): `}
+                          <span className="font-mono tabular-nums">
+                            {formatCurrency(linkedPaymentTotal, curr)}
+                          </span>
+                        </p>
+                      )}
                     </div>
                     <button
                       type="button"

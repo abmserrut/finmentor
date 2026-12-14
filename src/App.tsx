@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   BookOpenCheck,
   HelpCircle,
@@ -38,6 +38,7 @@ import {
   getEffectiveAnnualPayments,
   getProfileCountryCode,
 } from './services/payrollService';
+import {reconcileLinkedDebtPayment} from './services/financeService';
 import {
   StoragePersistenceError,
   storageRepository,
@@ -96,6 +97,12 @@ function saveLanguagePreference(lang: LanguageCode): void {
   }
 }
 
+interface TransactionUndoSnapshot {
+  transactions: Transaction[];
+  debts: DebtAccount[];
+  action: 'edited' | 'deleted';
+}
+
 export default function App() {
   const [appState, setAppState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,6 +125,8 @@ export default function App() {
   const [snapshots, setSnapshots] = useState<StateSnapshot[]>([]);
   const [snapshotsLoading, setSnapshotsLoading] = useState(false);
   const [restoreNotice, setRestoreNotice] = useState<VaultNotice | null>(null);
+  const [transactionUndo, setTransactionUndo] = useState<TransactionUndoSnapshot | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('finmentor_theme') === 'dark';
@@ -129,6 +138,13 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = activeLang;
   }, [activeLang]);
+
+  useEffect(
+    () => () => {
+      if (undoTimerRef.current !== null) clearTimeout(undoTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -233,9 +249,34 @@ export default function App() {
     }
   }, [activeTab, refreshSnapshots]);
 
+  const clearTransactionUndo = () => {
+    if (undoTimerRef.current !== null) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    setTransactionUndo(null);
+  };
+
   const persistState = (next: AppState) => {
+    clearTransactionUndo();
     setAppState(next);
     void saveWorkspaceState(next);
+  };
+
+  const showTransactionUndo = (
+    previousState: AppState,
+    action: TransactionUndoSnapshot['action'],
+  ) => {
+    if (undoTimerRef.current !== null) clearTimeout(undoTimerRef.current);
+    setTransactionUndo({
+      transactions: previousState.transactions,
+      debts: previousState.debts,
+      action,
+    });
+    undoTimerRef.current = setTimeout(() => {
+      undoTimerRef.current = null;
+      setTransactionUndo(null);
+    }, 8000);
   };
 
   const downloadBackupForState = (target: AppState) => {
@@ -305,6 +346,7 @@ export default function App() {
   };
 
   const handleWipeAllData = async () => {
+    clearTransactionUndo();
     try {
       await storageRepository.wipeAll();
       setStorageAlert(null);
@@ -636,18 +678,25 @@ export default function App() {
   };
 
   const handleSaveQuickLog = (tx: Transaction) => {
+    clearTransactionUndo();
+    const reconciliation = reconcileLinkedDebtPayment(appState.debts, undefined, tx);
+    const queuedTransaction = reconciliation.transaction ?? tx;
+    const stateWithReconciledDebt = {...appState, debts: reconciliation.debts};
     void (async () => {
       try {
-        const updated = await storageRepository.queueOfflineTransaction(appState, tx);
+        const updated = await storageRepository.queueOfflineTransaction(
+          stateWithReconciledDebt,
+          queuedTransaction,
+        );
         setAppState(updated);
         setStorageAlert((prev) =>
           prev?.kind === 'save_failed' || prev?.kind === 'storage_unavailable' ? null : prev,
         );
       } catch (err) {
         const fallbackNext: AppState = {
-          ...appState,
+          ...stateWithReconciledDebt,
           schemaVersion: 3,
-          transactions: [tx, ...appState.transactions],
+          transactions: [queuedTransaction, ...stateWithReconciledDebt.transactions],
           lastUpdatedIso: new Date().toISOString(),
         };
         setAppState(fallbackNext);
@@ -678,10 +727,50 @@ export default function App() {
     });
   };
 
+  const handleEditTx = (updatedTransaction: Transaction) => {
+    const previousTransaction = appState.transactions.find(
+      (transaction) => transaction.id === updatedTransaction.id,
+    );
+    if (!previousTransaction) return;
+
+    const reconciliation = reconcileLinkedDebtPayment(
+      appState.debts,
+      previousTransaction,
+      updatedTransaction,
+    );
+    const transaction = reconciliation.transaction ?? updatedTransaction;
+    const nextState: AppState = {
+      ...appState,
+      transactions: appState.transactions.map((item) =>
+        item.id === transaction.id ? transaction : item,
+      ),
+      debts: reconciliation.debts,
+    };
+    persistState(nextState);
+    showTransactionUndo(appState, 'edited');
+  };
+
   const handleDeleteTx = (id: string) => {
+    const previousTransaction = appState.transactions.find((transaction) => transaction.id === id);
+    if (!previousTransaction) return;
+    const reconciliation = reconcileLinkedDebtPayment(appState.debts, previousTransaction);
+    const nextState: AppState = {
+      ...appState,
+      transactions: appState.transactions.filter((transaction) => transaction.id !== id),
+      debts: reconciliation.debts,
+    };
+    persistState(nextState);
+    showTransactionUndo(appState, 'deleted');
+  };
+
+  const handleUndoTransactionChange = () => {
+    if (!transactionUndo) return;
+    const previous = transactionUndo;
+    clearTransactionUndo();
     persistState({
       ...appState,
-      transactions: appState.transactions.filter((t) => t.id !== id),
+      transactions: previous.transactions,
+      debts: previous.debts,
     });
   };
 
@@ -1244,7 +1333,9 @@ export default function App() {
                 state={appState}
                 onImportTransactions={handleImportCsv}
                 onDeleteTransaction={handleDeleteTx}
+                onEditTransaction={handleEditTx}
                 onToggleSubscriptionRotation={handleToggleSubRotation}
+                debts={appState.debts}
                 onOpenQuickLog={() => setShowQuickLog(true)}
               />
             )}
@@ -1372,9 +1463,44 @@ export default function App() {
         lang={lang}
         currency={profile.currency}
         profileMode={profile.mode}
+        debts={appState.debts}
         onClose={() => setShowQuickLog(false)}
         onSave={handleSaveQuickLog}
       />
+
+      {transactionUndo && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="fixed bottom-4 left-3 right-3 z-[70] mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-[var(--accent-emerald)]/50 bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-primary)] shadow-2xl"
+        >
+          <p className="min-w-0 flex-1 text-xs font-medium">
+            {lang === 'es'
+              ? transactionUndo.action === 'edited'
+                ? 'Movimiento editado.'
+                : 'Movimiento eliminado.'
+              : transactionUndo.action === 'edited'
+                ? 'Transaction edited.'
+                : 'Transaction deleted.'}
+          </p>
+          <button
+            type="button"
+            onClick={handleUndoTransactionChange}
+            className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg bg-[var(--accent-emerald)] px-3 py-2 text-xs font-bold text-white hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+          >
+            {lang === 'es' ? 'Deshacer' : 'Undo'}
+          </button>
+          <button
+            type="button"
+            onClick={clearTransactionUndo}
+            aria-label={lang === 'es' ? 'Cerrar aviso' : 'Dismiss notification'}
+            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <PayrollModal
         isOpen={showPayrollModal}

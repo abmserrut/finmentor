@@ -4,15 +4,19 @@ import {
   Download,
   FileSpreadsheet,
   PauseCircle,
+  Pencil,
   PlayCircle,
   Plus,
+  Save,
   Search,
   ShieldCheck,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import type {
   AppState,
+  DebtAccount,
   SubscriptionItem,
   Transaction,
   TransactionCategory,
@@ -32,7 +36,7 @@ import {
   parseEphemeralCsv,
   partitionImportDuplicates,
 } from '../services/importerService';
-import type {DateOrderHint} from '../services/dateService';
+import {normalizeDateInput, type DateOrderHint} from '../services/dateService';
 import {
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
@@ -43,8 +47,20 @@ interface LedgerCsvViewProps {
   state: AppState;
   onImportTransactions: (txs: Transaction[], subs: SubscriptionItem[]) => void;
   onDeleteTransaction: (id: string) => void;
+  onEditTransaction: (transaction: Transaction) => void;
   onToggleSubscriptionRotation: (id: string) => void;
+  debts: DebtAccount[];
   onOpenQuickLog: () => void;
+}
+
+interface TransactionDraft {
+  date: string;
+  description: string;
+  amount: string;
+  type: Transaction['type'];
+  category: TransactionCategory;
+  wallet: Transaction['wallet'];
+  debtId: string;
 }
 
 interface PendingImportReview {
@@ -59,7 +75,9 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   state,
   onImportTransactions,
   onDeleteTransaction,
+  onEditTransaction,
   onToggleSubscriptionRotation,
+  debts,
   onOpenQuickLog,
 }) => {
   const {profile, transactions, subscriptions} = state;
@@ -79,6 +97,80 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   );
   const [pendingReview, setPendingReview] = useState<PendingImportReview | null>(null);
   const [isReading, setIsReading] = useState(false);
+  const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
+  const [transactionDraft, setTransactionDraft] = useState<TransactionDraft | null>(null);
+  const [editError, setEditError] = useState('');
+
+  const beginEditing = (transaction: Transaction) => {
+    setEditingTransactionId(transaction.id);
+    setTransactionDraft({
+      date: transaction.date,
+      description: transaction.description,
+      amount: String(transaction.amount),
+      type: transaction.type,
+      category: transaction.category,
+      wallet: transaction.wallet,
+      debtId: transaction.debtId ?? '',
+    });
+    setEditError('');
+  };
+
+  const cancelEditing = () => {
+    setEditingTransactionId(null);
+    setTransactionDraft(null);
+    setEditError('');
+  };
+
+  const saveEditedTransaction = (
+    event: React.FormEvent<HTMLFormElement>,
+    original: Transaction,
+  ) => {
+    event.preventDefault();
+    if (!transactionDraft) return;
+
+    const date = normalizeDateInput(transactionDraft.date, dateOrder);
+    const amountValue = Number(transactionDraft.amount);
+    const amount = Math.round((amountValue + Number.EPSILON) * 100) / 100;
+    if (!date) {
+      setEditError(
+        lang === 'es'
+          ? 'Ingresa una fecha válida (AAAA-MM-DD o DD/MM/AAAA).'
+          : 'Enter a valid date (YYYY-MM-DD or MM/DD/YYYY).',
+      );
+      return;
+    }
+    if (!transactionDraft.description.trim()) {
+      setEditError(
+        lang === 'es' ? 'La descripción no puede estar vacía.' : 'Description cannot be empty.',
+      );
+      return;
+    }
+    if (!Number.isFinite(amountValue) || !Number.isFinite(amount) || amount <= 0) {
+      setEditError(
+        lang === 'es' ? 'Ingresa un monto válido mayor que cero.' : 'Enter a valid amount above zero.',
+      );
+      return;
+    }
+
+    onEditTransaction({
+      ...original,
+      date,
+      description: transactionDraft.description.trim(),
+      localizedDescription: undefined,
+      amount,
+      type: transactionDraft.type,
+      category: transactionDraft.category,
+      wallet: transactionDraft.wallet,
+      debtId:
+        transactionDraft.type === 'expense' &&
+        transactionDraft.category === 'debt_payment' &&
+        transactionDraft.debtId
+          ? transactionDraft.debtId
+          : undefined,
+      debtPaymentApplied: undefined,
+    });
+    cancelEditing();
+  };
 
   const finalizeImport = (
     chosen: Transaction[],
@@ -682,63 +774,314 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[540px] text-left text-xs">
+          <div className="mt-4">
+            <table className="w-full table-fixed text-left text-xs">
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
-                  <th className="py-2.5 pr-3 font-medium">{lang === 'es' ? 'Fecha' : 'Date'}</th>
-                  <th className="py-2.5 pr-3 font-medium">{lang === 'es' ? 'Concepto' : 'Description'}</th>
-                  <th className="py-2.5 pr-3 font-medium">{lang === 'es' ? 'Categoría' : 'Category'}</th>
-                  <th className="py-2.5 pr-3 text-right font-medium">{lang === 'es' ? 'Monto' : 'Amount'}</th>
-                  <th className="py-2.5 text-right font-medium">{lang === 'es' ? 'Acción' : 'Action'}</th>
+                  <th className="w-[66px] py-2.5 pr-1 font-medium sm:w-[90px] sm:pr-3">
+                    {lang === 'es' ? 'Fecha' : 'Date'}
+                  </th>
+                  <th className="py-2.5 pr-1 font-medium sm:pr-3">
+                    {lang === 'es' ? 'Concepto' : 'Description'}
+                  </th>
+                  <th className="hidden w-[120px] py-2.5 pr-3 font-medium sm:table-cell">
+                    {lang === 'es' ? 'Categoría' : 'Category'}
+                  </th>
+                  <th className="w-[78px] py-2.5 pr-1 text-right font-medium sm:w-[112px] sm:pr-3">
+                    {lang === 'es' ? 'Monto' : 'Amount'}
+                  </th>
+                  <th className="w-[72px] py-2.5 text-right font-medium sm:w-[84px]">
+                    {lang === 'es' ? 'Acción' : 'Action'}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {filtered.map((tx) => {
                   const displayDesc = getTxDisplayDescription(tx, lang);
+                  const isEditing = editingTransactionId === tx.id;
                   return (
-                    <tr key={tx.id} className="hover:bg-[var(--bg-canvas)]/60">
-                      <td className="py-3 pr-3 font-mono tabular-nums text-[var(--text-secondary)]">
-                        {tx.date}
-                      </td>
-                      <td className="py-3 pr-3 font-medium text-[var(--text-primary)]">
-                        {displayDesc}
-                        {tx.wallet === 'business' && (
-                          <span className="ml-2 text-[11px] text-[var(--accent-emerald)]">
-                            · {lang === 'es' ? 'Negocio' : 'Business'}
+                    <React.Fragment key={tx.id}>
+                      <tr className="hover:bg-[var(--bg-canvas)]/60">
+                        <td className="break-words py-3 pr-1 font-mono text-[10px] tabular-nums text-[var(--text-secondary)] sm:pr-3 sm:text-xs">
+                          {tx.date}
+                        </td>
+                        <td className="min-w-0 break-words py-3 pr-1 font-medium text-[var(--text-primary)] sm:pr-3">
+                          {displayDesc}
+                          {tx.wallet === 'business' && (
+                            <span className="ml-1 text-[10px] text-[var(--accent-emerald)] sm:ml-2 sm:text-[11px]">
+                              · {lang === 'es' ? 'Negocio' : 'Business'}
+                            </span>
+                          )}
+                          <span className="mt-1 block text-[10px] font-normal text-[var(--text-muted)] sm:hidden">
+                            {CATEGORY_LABELS[tx.category][lang]}
                           </span>
-                        )}
-                      </td>
-                      <td className="py-3 pr-3 text-[var(--text-secondary)]">
-                        {CATEGORY_LABELS[tx.category][lang]}
-                      </td>
-                      <td
-                        className={`py-3 pr-3 text-right font-mono font-semibold tabular-nums ${
-                          tx.type === 'income'
-                            ? 'text-[var(--accent-emerald)]'
-                            : tx.category === 'micro_leak'
-                              ? 'text-[var(--accent-terracotta)]'
-                              : 'text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {tx.type === 'income' ? '+' : '-'}
-                        {formatCurrency(tx.amount, curr)}
-                      </td>
-                      <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onDeleteTransaction(tx.id)}
-                          aria-label={
-                            lang === 'es'
-                              ? `Eliminar '${displayDesc}'`
-                              : `Delete '${displayDesc}'`
-                          }
-                          className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)]"
+                        </td>
+                        <td className="hidden break-words py-3 pr-3 text-[var(--text-secondary)] sm:table-cell">
+                          {CATEGORY_LABELS[tx.category][lang]}
+                        </td>
+                        <td
+                          className={`break-words py-3 pr-1 text-right font-mono text-[10px] font-semibold tabular-nums sm:pr-3 sm:text-xs ${
+                            tx.type === 'income'
+                              ? 'text-[var(--accent-emerald)]'
+                              : tx.category === 'micro_leak'
+                                ? 'text-[var(--accent-terracotta)]'
+                                : 'text-[var(--text-primary)]'
+                          }`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </td>
-                    </tr>
+                          {tx.type === 'income' ? '+' : '-'}
+                          {formatCurrency(tx.amount, curr)}
+                        </td>
+                        <td className="py-2 text-right">
+                          <div className="flex justify-end gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => beginEditing(tx)}
+                              aria-label={
+                                lang === 'es'
+                                  ? `Editar '${displayDesc}'`
+                                  : `Edit '${displayDesc}'`
+                              }
+                              aria-expanded={isEditing}
+                              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--accent-emerald-soft)] hover:text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteTransaction(tx.id)}
+                              aria-label={
+                                lang === 'es'
+                                  ? `Eliminar '${displayDesc}'`
+                                  : `Delete '${displayDesc}'`
+                              }
+                              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)] focus-visible:outline-2 focus-visible:outline-[var(--accent-terracotta)]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      {isEditing && transactionDraft && (
+                        <tr>
+                          <td colSpan={5} className="p-2 sm:p-3">
+                            <form
+                              id="ledger-transaction-editor"
+                              onSubmit={(event) => saveEditedTransaction(event, tx)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  cancelEditing();
+                                }
+                              }}
+                              className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl border border-[var(--accent-emerald)]/40 bg-[var(--bg-canvas)] p-3 sm:grid-cols-2 lg:grid-cols-4"
+                            >
+                              <div className="min-w-0">
+                                <label
+                                  htmlFor="ledger-edit-date"
+                                  className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  {lang === 'es' ? 'Fecha' : 'Date'}
+                                </label>
+                                <input
+                                  id="ledger-edit-date"
+                                  type="text"
+                                  value={transactionDraft.date}
+                                  onChange={(event) =>
+                                    setTransactionDraft((draft) =>
+                                      draft ? {...draft, date: event.target.value} : draft,
+                                    )
+                                  }
+                                  placeholder={lang === 'es' ? 'AAAA-MM-DD' : 'YYYY-MM-DD'}
+                                  className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <label
+                                  htmlFor="ledger-edit-description"
+                                  className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  {lang === 'es' ? 'Descripción' : 'Description'}
+                                </label>
+                                <input
+                                  id="ledger-edit-description"
+                                  type="text"
+                                  value={transactionDraft.description}
+                                  onChange={(event) =>
+                                    setTransactionDraft((draft) =>
+                                      draft ? {...draft, description: event.target.value} : draft,
+                                    )
+                                  }
+                                  className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <label
+                                  htmlFor="ledger-edit-amount"
+                                  className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  {lang === 'es' ? `Monto (${curr})` : `Amount (${curr})`}
+                                </label>
+                                <input
+                                  id="ledger-edit-amount"
+                                  type="number"
+                                  min="0.01"
+                                  step="0.01"
+                                  value={transactionDraft.amount}
+                                  onChange={(event) =>
+                                    setTransactionDraft((draft) =>
+                                      draft ? {...draft, amount: event.target.value} : draft,
+                                    )
+                                  }
+                                  className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 font-mono text-xs tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <label
+                                  htmlFor="ledger-edit-type"
+                                  className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  {lang === 'es' ? 'Tipo' : 'Type'}
+                                </label>
+                                <select
+                                  id="ledger-edit-type"
+                                  value={transactionDraft.type}
+                                  onChange={(event) =>
+                                    setTransactionDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            type: event.target.value as Transaction['type'],
+                                          }
+                                        : draft,
+                                    )
+                                  }
+                                  className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                >
+                                  <option value="expense">{lang === 'es' ? 'Gasto' : 'Expense'}</option>
+                                  <option value="income">{lang === 'es' ? 'Ingreso' : 'Income'}</option>
+                                </select>
+                              </div>
+                              <div className="min-w-0">
+                                <label
+                                  htmlFor="ledger-edit-category"
+                                  className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  {lang === 'es' ? 'Categoría' : 'Category'}
+                                </label>
+                                <select
+                                  id="ledger-edit-category"
+                                  value={transactionDraft.category}
+                                  onChange={(event) => {
+                                    const category = event.target.value as TransactionCategory;
+                                    setTransactionDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            category,
+                                            debtId:
+                                              category === 'debt_payment' ? draft.debtId : '',
+                                          }
+                                        : draft,
+                                    );
+                                  }}
+                                  className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                >
+                                  {categories.map((category) => (
+                                    <option key={category} value={category}>
+                                      {CATEGORY_LABELS[category][lang]}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div className="min-w-0">
+                                <label
+                                  htmlFor="ledger-edit-wallet"
+                                  className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                >
+                                  {lang === 'es' ? 'Billetera' : 'Wallet'}
+                                </label>
+                                <select
+                                  id="ledger-edit-wallet"
+                                  value={transactionDraft.wallet}
+                                  onChange={(event) =>
+                                    setTransactionDraft((draft) =>
+                                      draft
+                                        ? {
+                                            ...draft,
+                                            wallet: event.target.value as Transaction['wallet'],
+                                          }
+                                        : draft,
+                                    )
+                                  }
+                                  className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                >
+                                  <option value="personal">
+                                    {lang === 'es' ? 'Personal' : 'Personal'}
+                                  </option>
+                                  <option value="business">
+                                    {lang === 'es' ? 'Negocio' : 'Business'}
+                                  </option>
+                                </select>
+                              </div>
+                              {transactionDraft.category === 'debt_payment' && debts.length > 0 && (
+                                <div className="min-w-0">
+                                  <label
+                                    htmlFor="ledger-edit-debt"
+                                    className="block text-[11px] font-medium text-[var(--text-secondary)]"
+                                  >
+                                    {lang === 'es' ? 'Deuda vinculada (opcional)' : 'Linked debt (optional)'}
+                                  </label>
+                                  <select
+                                    id="ledger-edit-debt"
+                                    value={transactionDraft.debtId}
+                                    onChange={(event) =>
+                                      setTransactionDraft((draft) =>
+                                        draft ? {...draft, debtId: event.target.value} : draft,
+                                      )
+                                    }
+                                    className="mt-1 min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                  >
+                                    <option value="">
+                                      {lang === 'es' ? 'Sin vincular' : 'Not linked'}
+                                    </option>
+                                    {debts.map((debt) => (
+                                      <option key={debt.id} value={debt.id}>
+                                        {debt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              )}
+                              {editError && (
+                                <p
+                                  role="alert"
+                                  className="text-xs font-medium text-[var(--accent-terracotta)] sm:col-span-2 lg:col-span-4"
+                                >
+                                  {editError}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                                <button
+                                  type="submit"
+                                  className="fm-btn-gradient inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold"
+                                >
+                                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {lang === 'es' ? 'Guardar' : 'Save'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={cancelEditing}
+                                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                                >
+                                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                  {lang === 'es' ? 'Cancelar' : 'Cancel'}
+                                </button>
+                              </div>
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })}
               </tbody>
