@@ -13,6 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.db import create_database_engine, create_session_factory, get_session
+from app.routers.analytics import router as analytics_router
+from app.routers.auth import router as auth_router
+from app.routers.backup import router as backup_router
+from app.routers.crud import router as crud_router
 
 logger = logging.getLogger(__name__)
 api_router = APIRouter(prefix="/api/v1")
@@ -90,6 +94,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(api_router)
+    app.include_router(auth_router)
+    app.include_router(crud_router)
+    app.include_router(analytics_router)
+    app.include_router(backup_router)
     return app
 
 
