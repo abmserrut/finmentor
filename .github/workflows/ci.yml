@@ -42,3 +42,44 @@ jobs:
           source crates/finmentor-core/.venv/bin/activate
           maturin develop --manifest-path crates/finmentor-core/Cargo.toml
           pytest crates/finmentor-core/tests/test_golden_fixtures.py
+
+  api-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: finmentor_test
+          POSTGRES_USER: finmentor
+          POSTGRES_PASSWORD: finmentor
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finmentor -d finmentor_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://finmentor:finmentor@localhost:5432/finmentor_test
+      TEST_DATABASE_URL: postgresql+asyncpg://finmentor:finmentor@localhost:5432/finmentor_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v6
+      - name: Install API dependencies
+        working-directory: services/api
+        run: uv sync --all-groups
+      - name: Check Python formatting and lint
+        working-directory: services/api
+        run: |
+          uv run ruff check app tests ../../database/migrations
+          uv run ruff format --check app tests ../../database/migrations
+      - name: Upgrade PostgreSQL schema
+        working-directory: services/api
+        run: uv run alembic upgrade head
+      - name: Run API and database tests
+        working-directory: services/api
+        run: uv run pytest
