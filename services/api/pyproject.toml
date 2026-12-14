@@ -1,0 +1,47 @@
+[project]
+name = "finmentor-api"
+version = "0.1.0"
+description = "FinMentor API service"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.13",
+    "argon2-cffi>=23.1",
+    "asyncpg>=0.29",
+    "fastapi>=0.110",
+    "finmentor-core",
+    "pydantic>=2",
+    "pydantic-settings>=2",
+    "pyjwt[crypto]>=2.8",
+    "sqlalchemy[asyncio]>=2.0",
+    "uvicorn[standard]>=0.29",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "ruff>=0.5",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+finmentor-core = { path = "../../crates/finmentor-core", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
