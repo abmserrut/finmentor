@@ -23,6 +23,7 @@ import type {
 } from '../types/finance';
 import type {RecurringCandidate} from '../services/financeService';
 import {detectRecurringCandidates} from '../services/financeService';
+import {formatLocalizedDate} from '../services/dateService';
 import {
   CATEGORY_LABELS,
   formatCurrency,
@@ -838,7 +839,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
                             className="h-4 w-4 shrink-0 accent-[var(--accent-emerald)]"
                           />
                           <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] shrink-0">
-                            {match.incoming.date}
+                            {formatLocalizedDate(match.incoming.date, profile.region, lang)}
                           </span>
                           <span className="truncate font-medium text-[var(--text-primary)]">
                             {match.incoming.description}
@@ -1145,7 +1146,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
                     <React.Fragment key={tx.id}>
                       <tr className="hover:bg-[var(--bg-canvas)]/60">
                         <td className="break-words py-3 pr-1 font-mono text-[10px] tabular-nums text-[var(--text-secondary)] sm:pr-3 sm:text-xs">
-                          {tx.date}
+                          {formatLocalizedDate(tx.date, profile.region, lang)}
                         </td>
                         <td className="min-w-0 break-words py-3 pr-1 font-medium text-[var(--text-primary)] sm:pr-3">
                           {displayDesc}
@@ -1266,6 +1267,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
                                 <input
                                   id="ledger-edit-amount"
                                   type="number"
+                                  inputMode="decimal"
                                   min="0.01"
                                   step="0.01"
                                   value={transactionDraft.amount}

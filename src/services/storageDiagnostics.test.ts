@@ -4,11 +4,13 @@ import {
   buildBackupFilename,
   formatSnapshotTimestamp,
   getBackupErrorMessage,
+  getSnapshotTransactionCountLabel,
   getSnapshotReasonLabel,
   getStorageAlertCopy,
   hasExistingWorkspaceData,
   type StorageAlertKind,
 } from './storageDiagnostics';
+import {formatLocalizedDate, getDateLocale} from './dateService';
 import {PERSONA_PRESETS, createBlankState} from './personasData';
 import type {BackupErrorCode, SnapshotReason} from './storageService';
 
@@ -83,6 +85,26 @@ describe('storageDiagnostics: bilingual copy & overwrite guards', () => {
 
     assert.equal(formatSnapshotTimestamp('not-a-date', 'es'), 'not-a-date');
     assert.ok(formatSnapshotTimestamp('2026-12-13T16:30:00.000Z', 'en').length > 0);
+    assert.equal(getDateLocale('es-PA', 'es'), 'es-PA');
+    assert.equal(getDateLocale('es-ES', 'es'), 'es-ES');
+    assert.equal(getDateLocale('en-EU', 'en'), 'en-GB');
+    assert.equal(getDateLocale('en-US', 'es'), 'es-US');
+    assert.equal(
+      formatSnapshotTimestamp('2026-12-13T16:30:00.000Z', 'en', 'en-EU'),
+      new Intl.DateTimeFormat('en-GB', {dateStyle: 'medium', timeStyle: 'short'}).format(
+        new Date('2026-12-13T16:30:00.000Z'),
+      ),
+    );
+    assert.equal(
+      formatLocalizedDate('2026-04-03', 'es-419', 'es'),
+      new Intl.DateTimeFormat('es-419', {dateStyle: 'medium'}).format(new Date(2026, 3, 3)),
+    );
+    assert.equal(formatLocalizedDate('2026-13-40', 'es-PA', 'es'), '2026-13-40');
+    assert.equal(getSnapshotTransactionCountLabel(0, 'es'), 'Sin movimientos guardados');
+    assert.equal(getSnapshotTransactionCountLabel(0, 'en'), 'No saved entries');
+    assert.equal(getSnapshotTransactionCountLabel(1, 'es'), '1 movimiento guardado');
+    assert.equal(getSnapshotTransactionCountLabel(1, 'en'), '1 saved entry');
+    assert.equal(getSnapshotTransactionCountLabel(2, 'es'), '2 movimientos guardados');
 
     const sampleDate = new Date(2026, 11, 13, 21, 5, 0);
     assert.equal(buildBackupFilename('es', sampleDate), 'finmentor-respaldo-2026-12-13.json');

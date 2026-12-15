@@ -1,6 +1,8 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {Download, WifiOff} from 'lucide-react';
 import {useOnlineStatus, usePWAInstall} from '../hooks/usePWAInstall';
+import {useDialog} from '../hooks/useDialog';
 
 /**
  * Official "Ritmo Compartido" bridge mark on a 64x64 canvas.
@@ -42,10 +44,11 @@ export const FinMentorLogo: React.FC<{
         fill="none"
         overflow="visible"
         aria-hidden="true"
-        className="fm-logo-mark shrink-0"
+        className={`fm-logo-mark shrink-0 ${interactive ? 'fm-logo-interactive' : ''}`}
       >
         <path
           d={BRIDGE_ARCH_LEFT_PATH}
+          className="fm-logo-arch-left"
           stroke={monochrome ? 'currentColor' : 'var(--fm-accion)'}
           strokeWidth={strokeWidth}
           vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
@@ -54,6 +57,7 @@ export const FinMentorLogo: React.FC<{
         />
         <path
           d={BRIDGE_ARCH_RIGHT_PATH}
+          className="fm-logo-arch-right"
           stroke={monochrome ? 'currentColor' : 'var(--fm-accion)'}
           strokeWidth={strokeWidth}
           vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
@@ -84,14 +88,15 @@ export const FinMentorLogo: React.FC<{
           cx={BRIDGE_DOT_LEFT.cx}
           cy={BRIDGE_DOT_LEFT.cy}
           r={BRIDGE_DOT_LEFT.r}
+          className="fm-logo-dot-left"
           fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
         />
         <circle
           cx={BRIDGE_DOT_RIGHT.cx}
           cy={BRIDGE_DOT_RIGHT.cy}
           r={BRIDGE_DOT_RIGHT.r}
+          className={!monochrome && pulseDot ? 'fm-logo-dot-right fm-compass-dot-core' : 'fm-logo-dot-right'}
           fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
-          className={!monochrome && pulseDot ? 'fm-compass-dot-core' : undefined}
         />
       </svg>
     );
@@ -105,7 +110,7 @@ export const FinMentorLogo: React.FC<{
   const rx = Number((size * 0.24).toFixed(2));
 
   return (
-    <span className={`inline-flex shrink-0 rounded-[24%] ${interactive ? 'fm-logo-tile' : ''}`}>
+    <span className={`inline-flex shrink-0 rounded-[24%] ${interactive ? 'fm-logo-tile fm-logo-interactive' : ''}`}>
       <svg
         width={size}
         height={size}
@@ -131,6 +136,7 @@ export const FinMentorLogo: React.FC<{
         >
           <path
             d={BRIDGE_ARCH_LEFT_PATH}
+            className="fm-logo-arch-left"
             stroke={monochrome ? 'currentColor' : 'var(--fm-tinta-accion)'}
             strokeWidth={innerStrokeWidth}
             vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
@@ -139,6 +145,7 @@ export const FinMentorLogo: React.FC<{
           />
           <path
             d={BRIDGE_ARCH_RIGHT_PATH}
+            className="fm-logo-arch-right"
             stroke={monochrome ? 'currentColor' : 'var(--fm-tinta-accion)'}
             strokeWidth={innerStrokeWidth}
             vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
@@ -169,14 +176,15 @@ export const FinMentorLogo: React.FC<{
             cx={BRIDGE_DOT_LEFT.cx}
             cy={BRIDGE_DOT_LEFT.cy}
             r={BRIDGE_DOT_LEFT.r}
+            className="fm-logo-dot-left"
             fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
           />
           <circle
             cx={BRIDGE_DOT_RIGHT.cx}
             cy={BRIDGE_DOT_RIGHT.cy}
             r={BRIDGE_DOT_RIGHT.r}
+            className={!monochrome && pulseDot ? 'fm-logo-dot-right fm-compass-dot-core' : 'fm-logo-dot-right'}
             fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
-            className={!monochrome && pulseDot ? 'fm-compass-dot-core' : undefined}
           />
         </svg>
       </svg>
@@ -200,7 +208,7 @@ export const FinMentorLockup: React.FC<{
   interactive = true,
   pulseDot = false,
 }) => (
-  <span className={`group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
+  <span className={`fm-logo-lockup ${interactive ? 'fm-logo-interactive' : ''} inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
     <FinMentorLogo
       size={iconSize}
       variant={variant}
@@ -208,7 +216,7 @@ export const FinMentorLockup: React.FC<{
       pulseDot={pulseDot}
     />
     <span
-      className={`font-display font-bold tracking-tight text-[var(--text-primary)] ${wordmarkClassName}`}
+      className={`fm-logo-wordmark font-display font-bold tracking-tight text-[var(--text-primary)] ${wordmarkClassName}`}
     >
       FinMentor
     </span>
@@ -268,6 +276,8 @@ export const TutorCompassIcon: React.FC<{
 export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({label, lang}) => {
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({dialogRef, isOpen: showIOSGuide, onClose: () => setShowIOSGuide(false)});
 
   if (isInstalled) return null;
 
@@ -296,14 +306,15 @@ export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({
           <span>{lang === 'es' ? 'Instalar iOS' : 'Install iOS'}</span>
         </button>
 
-        {showIOSGuide && (
+        {showIOSGuide && createPortal((
           <div
+            ref={dialogRef}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"
           >
-            <div className="w-full max-w-sm rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xl">
+            <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xl">
               <h3 id="ios-install-title" className="font-display text-lg font-semibold">
                 {lang === 'es' ? 'Instalar en iPhone / iPad' : 'Install on iPhone / iPad'}
               </h3>
@@ -321,7 +332,7 @@ export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({
               </button>
             </div>
           </div>
-        )}
+        ), document.body)}
       </>
     );
   }
@@ -336,7 +347,7 @@ export const OfflineIndicator: React.FC<{label: string}> = ({label}) => {
   return (
     <div
       role="status"
-      className="fixed bottom-20 left-4 z-40 flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--fm-cautela)] px-3 py-2 text-xs font-medium text-[var(--btn-primary-text)] shadow-md md:bottom-4"
+      className="fixed bottom-20 left-4 z-40 flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--fm-cautela)] px-3 py-2 pb-safe text-xs font-medium text-[var(--btn-primary-text)] shadow-md md:bottom-4"
     >
       <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{label}</span>

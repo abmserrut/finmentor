@@ -585,6 +585,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               <input
                 id="nd-bal"
                 type="number"
+                inputMode="decimal"
                 min="1"
                 value={newDebtBal}
                 onChange={(e) => setNewDebtBal(e.target.value)}
@@ -599,6 +600,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               <input
                 id="nd-apr"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.1"
                 value={newDebtApr}
@@ -613,6 +615,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               <input
                 id="nd-min"
                 type="number"
+                inputMode="decimal"
                 min="1"
                 value={newDebtMin}
                 onChange={(e) => setNewDebtMin(e.target.value)}

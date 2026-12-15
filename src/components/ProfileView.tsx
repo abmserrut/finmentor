@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Bell, BookOpenCheck, Calculator, LineChart, Plus, ReceiptText, Shield, Target, Users} from 'lucide-react';
 import type {AppState, CountryPresetCode, MonthlyPriority, NotificationSettings, PayCycle, ProfileMode, WorkspaceTab} from '../types/finance';
 import {computeBudgetSummary, getDefaultBudgetPeriod} from '../services/financeService';
-import {PAY_CYCLE_LABELS, PROFILE_MODE_LABELS, formatCurrency, getProfileDisplayName, getRoleDisplayLabel} from '../services/i18nService';
+import {PAY_CYCLE_LABELS, PROFILE_MODE_LABELS, UI_COPY, formatCurrency, getProfileDisplayName, getRoleDisplayLabel} from '../services/i18nService';
 import {COUNTRY_PAYROLL_PRESETS, COUNTRY_PRESET_ORDER, getProfileCountryCode} from '../services/payrollService';
 import {playNotificationChime, requestBrowserNotificationPermission, resolveNotificationSettings, triggerNotificationVibration} from '../services/notificationService';
 import {ProfileAvatarPicker} from './ProfileAvatar';
@@ -16,6 +16,12 @@ interface ProfileViewProps {
   onOpenTour: () => void;
   onSwitchPersona: () => void;
   onNavigate: (tab: WorkspaceTab) => void;
+  showFloatingTutor: boolean;
+  onSetFloatingTutorVisible: (visible: boolean) => void;
+  hasManualSetupDraft: boolean;
+  hasGuidedSetupDraft: boolean;
+  onResumeManualSetup: () => void;
+  onResumeGuidedSetup: () => void;
 }
 
 const PRIORITIES: Record<MonthlyPriority, {es: string; en: string}> = {
@@ -34,6 +40,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onOpenTour,
   onSwitchPersona,
   onNavigate,
+  showFloatingTutor,
+  onSetFloatingTutorVisible,
+  hasManualSetupDraft,
+  hasGuidedSetupDraft,
+  onResumeManualSetup,
+  onResumeGuidedSetup,
 }) => {
   const {profile, transactions, subscriptions} = state;
   const lang = profile.language;
@@ -117,6 +129,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <input
               id="pf-savings"
               type="number"
+              inputMode="decimal"
               min="0"
               step="10"
               value={profile.liquidSavings}
@@ -289,6 +302,46 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           >
             <Plus className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
             <span>{es ? 'Registrar movimiento' : 'Quick log entry'}</span>
+          </button>
+          {hasManualSetupDraft && (
+            <button
+              type="button"
+              onClick={onResumeManualSetup}
+              className="fm-btn-secondary fm-gradient-border flex min-h-[48px] items-center gap-3 rounded-xl px-4 text-left text-xs font-semibold"
+            >
+              <Calculator className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <span>{UI_COPY[lang].setup.resumeManual}</span>
+            </button>
+          )}
+          {hasGuidedSetupDraft && (
+            <button
+              type="button"
+              onClick={onResumeGuidedSetup}
+              className="fm-btn-secondary fm-gradient-border flex min-h-[48px] items-center gap-3 rounded-xl px-4 text-left text-xs font-semibold"
+            >
+              <BookOpenCheck className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <span>{UI_COPY[lang].setup.resumeGuided}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
+          <span className="text-xs font-medium text-[var(--text-primary)]">
+            {UI_COPY[lang].floatingTutor.show}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showFloatingTutor}
+            aria-label={UI_COPY[lang].floatingTutor.show}
+            onClick={() => onSetFloatingTutorVisible(!showFloatingTutor)}
+            className={`inline-flex min-h-[40px] min-w-[72px] items-center justify-center rounded-full border px-3 text-xs font-semibold transition-colors ${
+              showFloatingTutor
+                ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {showFloatingTutor ? UI_COPY[lang].floatingTutor.enabled : UI_COPY[lang].floatingTutor.disabled}
           </button>
         </div>
 

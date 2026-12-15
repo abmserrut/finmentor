@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {AlertTriangle, Bell, ChevronRight, MessageSquareText, Sparkles, Volume2, VolumeX, X} from 'lucide-react';
 import type {AppState, NotificationSettings, WorkspaceTab} from '../types/finance';
+import {UI_COPY} from '../services/i18nService';
 import {
   buildBudgetNotifications,
   getBrowserNotificationPermission,
@@ -24,6 +25,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({state, onUpda
   const prefs = resolveNotificationSettings(state.profile);
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [seenIds, setSeenIds] = useState<string[]>([]);
   const [perm, setPerm] = useState<BrowserNotifyStatus>(() => getBrowserNotificationPermission());
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -31,13 +33,29 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({state, onUpda
     () => buildBudgetNotifications(state, lang).filter((n) => !dismissed.includes(n.id)),
     [state, lang, dismissed],
   );
-  const hasUrgent = items.some((n) => n.severity !== 'tip');
-  const prevCount = useRef(items.length);
+  const unseenItems = items.filter((item) => !seenIds.includes(item.id));
+  const hasUrgent = unseenItems.some((n) => n.severity !== 'tip');
+  const previousIds = useRef<string[] | null>(null);
 
   useEffect(() => {
-    if(items.length>prevCount.current&&hasUrgent){if(prefs.soundEnabled)playNotificationChime();if(prefs.vibrationEnabled)triggerNotificationVibration();}
-    prevCount.current = items.length;
-  }, [items.length, prefs.soundEnabled, hasUrgent]);
+    const currentIds = items.map((item) => item.id);
+    const previous = previousIds.current;
+    const newItems = previous === null
+      ? []
+      : items.filter((item) => !previous.includes(item.id));
+    const hasNewUrgent = newItems.some((item) => item.severity !== 'tip');
+
+    if (hasNewUrgent && prefs.soundEnabled) playNotificationChime();
+    if (hasNewUrgent && prefs.vibrationEnabled) triggerNotificationVibration();
+    previousIds.current = currentIds;
+  }, [items, prefs.soundEnabled, prefs.vibrationEnabled]);
+
+  const togglePanel = () => {
+    if (!open) {
+      setSeenIds((current) => Array.from(new Set([...current, ...items.map((item) => item.id)])));
+    }
+    setOpen((current) => !current);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -62,17 +80,22 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({state, onUpda
   };
   return (
     <div ref={boxRef} className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={es ? 'Alertas' : 'Alerts'} className="relative inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] hover:border-[var(--accent-emerald)]">
+      <button type="button" onClick={togglePanel} aria-expanded={open} aria-label={es ? 'Alertas' : 'Alerts'} className="relative inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] hover:border-[var(--accent-emerald)]">
         <Bell className="h-4 w-4" aria-hidden="true" />
-        {items.length > 0 && <span className={`absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-[var(--fm-tinta-accion)] ${hasUrgent ? 'bg-[var(--fm-coral)]' : 'bg-[var(--accent-emerald)]'}`}>{items.length}</span>}
+        {unseenItems.length > 0 && <span className={`absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-[var(--fm-tinta-accion)] ${hasUrgent ? 'bg-[var(--fm-coral)]' : 'bg-[var(--accent-emerald)]'}`}>{unseenItems.length}</span>}
       </button>
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {unseenItems.length > 0
+          ? UI_COPY[lang].alerts.unseenCount(unseenItems.length)
+          : ''}
+      </span>
       {open && (
         <div role="region" aria-label={es ? 'Centro de alertas' : 'Alert center'} className="fixed inset-x-3 top-[68px] z-50 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96">
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
             <p className="font-display text-sm font-bold">{es ? 'Alertas y tips' : 'Alerts & tips'}</p>
             <button type="button" onClick={() => setOpen(false)} aria-label={es ? 'Cerrar' : 'Close'} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"><X className="h-4 w-4" /></button>
           </div>
-          <div className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-0.5">
+          <div className="mt-3 max-h-72 space-y-2.5 overflow-y-auto overscroll-contain pr-0.5">
             {items.length === 0 ? (
               <p className="rounded-xl bg-[var(--bg-canvas)] p-3 text-xs text-[var(--text-secondary)]">{es ? 'Todo en orden por ahora.' : 'All balanced for now.'}</p>
             ) : items.map((n) => (

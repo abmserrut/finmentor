@@ -456,7 +456,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
   {
     id: 'sofia-us',
     badge: {es: 'EE.UU. · Estudiante', en: 'US · Student'},
-    name: {es: 'Sofía — Estudiante universitaria', en: 'Sofia — College student'},
+    name: {es: 'Sofía, estudiante universitaria', en: 'Sofia, college student'},
     headline: {
       es: 'Protege su transporte universitario y reduce entregas a domicilio sin dejar de disfrutar.',
       en: 'Protects campus transit and trims delivery leaks while keeping guilt-free fun.',
@@ -588,7 +588,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
   {
     id: 'roberto-eu',
     badge: {es: 'España · Adulto mayor', en: 'Spain · Retiree'},
-    name: {es: 'Don Roberto — Adulto mayor', en: 'Roberto — Retiree & savings'},
+    name: {es: 'Don Roberto, adulto mayor', en: 'Roberto, retiree and saver'},
     headline: {
       es: 'Pensión en 14 pagas, cuidado de sus ahorros, Letras del Tesoro y protección contra estafas.',
       en: '14-payment pension, protecting savings, Treasury Bills, and scam defense.',
@@ -691,7 +691,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
   {
     id: 'mateo-launchpad',
     badge: {es: 'Reimpulso · $0 ingreso', en: 'Fresh Start · $0 income'},
-    name: {es: 'Mateo — Sin ingresos hoy', en: 'Mateo — Zero-income fresh start'},
+    name: {es: 'Mateo, sin ingresos hoy', en: 'Mateo, starting without income'},
     headline: {
       es: 'Sin salario en este momento: semanas de respaldo, alertas contra usura y pasos desde $0.',
       en: 'Currently between jobs: weekly safety buffer, loan-shark alerts, and $0 starter steps.',
@@ -814,6 +814,7 @@ export function createBlankState(
       businessTaxReserveRate: 15,
       gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 20},
       privacySettings: {localOnly: true, aiEnabled: true},
+      showFloatingTutor: true,
       tourCompleted: false,
     },
     transactions: [],

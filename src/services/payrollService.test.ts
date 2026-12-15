@@ -30,7 +30,7 @@ function assertAllFinite(record: object, label: string): void {
   }
 }
 
-describe('payrollService — Panama salaried reference math', () => {
+describe('payrollService: Panama salaried reference math', () => {
   const paDefaults = getDefaultPayrollConfig('es-PA');
 
   it('B/. 800/month: applies 0% ISR, 9.75% CSS, 1.25% Seguro Educativo', () => {
@@ -210,7 +210,7 @@ describe('payrollService — Panama salaried reference math', () => {
   });
 });
 
-describe('payrollService — global country presets (Phase 2.5)', () => {
+describe('payrollService: global country presets (Phase 2.5)', () => {
   const PANAMA_LEAK_PATTERN =
     /\bcss\b|seguro educativo|educational insurance|13 partidas|d[eé]cimo tercer|13th-month|panam[aá]/i;
 

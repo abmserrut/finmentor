@@ -1,4 +1,5 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {CheckCircle2, ChevronLeft, ChevronRight, SlidersHorizontal, X} from 'lucide-react';
 import type {
   AnnualPaymentsCount,
@@ -15,6 +16,7 @@ import {
   PAY_CYCLE_LABELS,
   PROFILE_MODE_LABELS,
   formatCurrency,
+  UI_COPY,
 } from '../services/i18nService';
 import {
   COUNTRY_PAYROLL_PRESETS,
@@ -28,9 +30,12 @@ import {
   getDefaultPayrollConfigForCountry,
   getEffectiveAnnualPayments,
   roundCents,
+  sanitizePayrollConfig,
 } from '../services/payrollService';
 import {toLocalIsoDate} from '../services/dateService';
+import {clearSetupDraft, readSetupDraft, saveSetupDraft, sanitizeAvatarDataUrl} from '../services/storageService';
 import {ProfileAvatar, ProfileAvatarPicker} from './ProfileAvatar';
+import {useDialog} from '../hooks/useDialog';
 
 type WizardModeChoice = ProfileMode | 'custom_other';
 
@@ -92,31 +97,108 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
   const [groceriesStr, setGroceriesStr] = useState('');
   const [transitStr, setTransitStr] = useState('');
   const [weekendFuelStr, setWeekendFuelStr] = useState('');
+  const isRestoringDraftRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({dialogRef, isOpen, onClose});
 
   useEffect(() => {
     if (!isOpen) return;
-    const initialPreset = getCountryPayrollPreset(initialCountry);
-    setStep(1);
-    setName('');
-    setAvatarDataUrl(undefined);
-    setCountryCode(initialCountry);
-    setCurrency(initialPreset.defaultCurrency);
-    setModeChoice('salaried');
-    setCustomRole('');
-    setHouseholdSize('1');
-    setAge('30');
-    setPayCycle(initialPreset.defaultPayCycle);
-    setInputMode('gross');
-    setSalaryStr('');
-    setSavingsStr('');
-    setTaxReservePctStr('15');
-    setShowRatesEditor(false);
-    setPayrollConfig(getDefaultPayrollConfigForCountry(initialCountry));
-    setHousingStr('');
-    setGroceriesStr('');
-    setTransitStr('');
-    setWeekendFuelStr('');
+    isRestoringDraftRef.current = true;
+    const draft = readSetupDraft('manual');
+    const savedCountry = COUNTRY_PRESET_ORDER.includes(draft?.countryCode as CountryPresetCode)
+      ? (draft?.countryCode as CountryPresetCode)
+      : initialCountry;
+    const initialPreset = getCountryPayrollPreset(savedCountry);
+    const savedStep: 1 | 2 | 3 = draft?.step === 2 || draft?.step === 3 ? draft.step : 1;
+    const savedMode = MODE_ORDER.includes(draft?.modeChoice as WizardModeChoice)
+      ? (draft?.modeChoice as WizardModeChoice)
+      : 'salaried';
+    const savedCurrency = SUPPORTED_CURRENCIES.find((option) => option.code === draft?.currency)?.code
+      ?? initialPreset.defaultCurrency;
+    const savedPayCycle = cycles.includes(draft?.payCycle as PayCycle)
+      ? (draft?.payCycle as PayCycle)
+      : initialPreset.defaultPayCycle;
+    const savedPayrollConfig = draft?.payrollConfig && typeof draft.payrollConfig === 'object'
+      ? sanitizePayrollConfig(
+          draft.payrollConfig as Partial<PayrollConfig>,
+          initialPreset.region,
+          savedCountry,
+        )
+      : getDefaultPayrollConfigForCountry(savedCountry);
+
+    setStep(savedStep);
+    setName(typeof draft?.name === 'string' ? draft.name : '');
+    setAvatarDataUrl(sanitizeAvatarDataUrl(draft?.avatarDataUrl));
+    setCountryCode(savedCountry);
+    setCurrency(savedCurrency);
+    setModeChoice(savedMode);
+    setCustomRole(typeof draft?.customRole === 'string' ? draft.customRole : '');
+    setHouseholdSize(typeof draft?.householdSize === 'string' ? draft.householdSize : '1');
+    setAge(typeof draft?.age === 'string' ? draft.age : '30');
+    setPayCycle(savedPayCycle);
+    setInputMode(draft?.inputMode === 'net' ? 'net' : 'gross');
+    setSalaryStr(typeof draft?.salaryStr === 'string' ? draft.salaryStr : '');
+    setSavingsStr(typeof draft?.savingsStr === 'string' ? draft.savingsStr : '');
+    setTaxReservePctStr(typeof draft?.taxReservePctStr === 'string' ? draft.taxReservePctStr : '15');
+    setShowRatesEditor(Boolean(draft?.showRatesEditor));
+    setPayrollConfig(savedPayrollConfig);
+    setHousingStr(typeof draft?.housingStr === 'string' ? draft.housingStr : '');
+    setGroceriesStr(typeof draft?.groceriesStr === 'string' ? draft.groceriesStr : '');
+    setTransitStr(typeof draft?.transitStr === 'string' ? draft.transitStr : '');
+    setWeekendFuelStr(typeof draft?.weekendFuelStr === 'string' ? draft.weekendFuelStr : '');
   }, [isOpen, initialCountry]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (isRestoringDraftRef.current) {
+      isRestoringDraftRef.current = false;
+      return;
+    }
+    saveSetupDraft('manual', {
+      step,
+      name,
+      avatarDataUrl,
+      countryCode,
+      currency,
+      modeChoice,
+      customRole,
+      householdSize,
+      age,
+      payCycle,
+      inputMode,
+      salaryStr,
+      savingsStr,
+      taxReservePctStr,
+      showRatesEditor,
+      payrollConfig,
+      housingStr,
+      groceriesStr,
+      transitStr,
+      weekendFuelStr,
+    });
+  }, [
+    isOpen,
+    step,
+    name,
+    avatarDataUrl,
+    countryCode,
+    currency,
+    modeChoice,
+    customRole,
+    householdSize,
+    age,
+    payCycle,
+    inputMode,
+    salaryStr,
+    savingsStr,
+    taxReservePctStr,
+    showRatesEditor,
+    payrollConfig,
+    housingStr,
+    groceriesStr,
+    transitStr,
+    weekendFuelStr,
+  ]);
 
   if (!isOpen) return null;
 
@@ -289,6 +371,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
           platformFeePct: 20,
         },
         privacySettings: {localOnly: true, aiEnabled: true},
+        showFloatingTutor: true,
         tourCompleted: false,
       },
       transactions,
@@ -299,6 +382,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
       lastUpdatedIso: new Date().toISOString(),
     };
 
+    clearSetupDraft('manual');
     onComplete(newState);
   };
 
@@ -314,14 +398,15 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
     3: lang === 'es' ? 'Tus primeros gastos fijos (opcional)' : 'Your main fixed bills (optional)',
   };
 
-  return (
+  return createPortal((
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="wizard-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xl sm:rounded-2xl sm:p-6">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 pb-safe shadow-2xl sm:rounded-2xl sm:p-6">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -335,7 +420,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label={lang === 'es' ? 'Cerrar asistente' : 'Close setup wizard'}
+            aria-label={UI_COPY[lang].setup.exit}
             className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
           >
             <X className="h-4 w-4" />
@@ -353,6 +438,10 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
             />
           ))}
         </div>
+
+        <p className="mt-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+          {UI_COPY[lang].setup.savedNote}
+        </p>
 
         {/* STEP 1: Profile Mode & Basics */}
         {step === 1 && (
@@ -553,6 +642,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                   <input
                     id="wiz-savings"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="10"
                     value={savingsStr}
@@ -594,6 +684,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                     <input
                       id="wiz-salary"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.01"
                       value={salaryStr}
@@ -611,6 +702,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                     <input
                       id="wiz-tax-res"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       max="60"
                       value={taxReservePctStr}
@@ -625,6 +717,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                     <input
                       id="wiz-savings"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="10"
                       value={savingsStr}
@@ -699,6 +792,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                     <input
                       id="wiz-salary"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       step="0.01"
                       value={salaryStr}
@@ -760,6 +854,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                           <input
                             id="wiz-ss"
                             type="number"
+                            inputMode="decimal"
                             min="0"
                             max="100"
                             step="0.01"
@@ -781,6 +876,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                             <input
                               id="wiz-se"
                               type="number"
+                              inputMode="decimal"
                               min="0"
                               max="100"
                               step="0.01"
@@ -806,6 +902,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                             <input
                               id="wiz-tax"
                               type="number"
+                              inputMode="decimal"
                               min="0"
                               max="100"
                               step="0.1"
@@ -858,6 +955,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                   <input
                     id="wiz-savings"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     step="10"
                     value={savingsStr}
@@ -908,6 +1006,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                 <input
                   id="wiz-housing"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="1"
                   value={housingStr}
@@ -923,6 +1022,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                 <input
                   id="wiz-grocery"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="1"
                   value={groceriesStr}
@@ -938,6 +1038,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                 <input
                   id="wiz-transit"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="1"
                   value={transitStr}
@@ -953,6 +1054,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                 <input
                   id="wiz-fuel"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   step="1"
                   value={weekendFuelStr}
@@ -1032,7 +1134,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
               onClick={onClose}
               className="min-h-[42px] rounded-xl px-3 py-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
-              {lang === 'es' ? 'Cancelar' : 'Cancel'}
+              {UI_COPY[lang].setup.exitButton}
             </button>
           )}
 
@@ -1059,5 +1161,5 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 };

@@ -54,16 +54,16 @@ export interface SupportedCurrencyOption {
 }
 
 export const SUPPORTED_CURRENCIES: SupportedCurrencyOption[] = [
-  {code: 'USD', label: {es: 'USD — Dólar estadounidense', en: 'USD — US Dollar'}},
-  {code: 'EUR', label: {es: 'EUR — Euro', en: 'EUR — Euro'}},
-  {code: 'MXN', label: {es: 'MXN — Peso mexicano', en: 'MXN — Mexican Peso'}},
-  {code: 'COP', label: {es: 'COP — Peso colombiano', en: 'COP — Colombian Peso'}},
-  {code: 'BRL', label: {es: 'BRL — Real brasileño', en: 'BRL — Brazilian Real'}},
-  {code: 'ARS', label: {es: 'ARS — Peso argentino', en: 'ARS — Argentine Peso'}},
-  {code: 'UYU', label: {es: 'UYU — Peso uruguayo', en: 'UYU — Uruguayan Peso'}},
-  {code: 'CLP', label: {es: 'CLP — Peso chileno', en: 'CLP — Chilean Peso'}},
-  {code: 'PEN', label: {es: 'PEN — Sol peruano', en: 'PEN — Peruvian Sol'}},
-  {code: 'GBP', label: {es: 'GBP — Libra esterlina', en: 'GBP — British Pound'}},
+  {code: 'USD', label: {es: 'USD: Dólar estadounidense', en: 'USD: US Dollar'}},
+  {code: 'EUR', label: {es: 'EUR: Euro', en: 'EUR: Euro'}},
+  {code: 'MXN', label: {es: 'MXN: Peso mexicano', en: 'MXN: Mexican Peso'}},
+  {code: 'COP', label: {es: 'COP: Peso colombiano', en: 'COP: Colombian Peso'}},
+  {code: 'BRL', label: {es: 'BRL: Real brasileño', en: 'BRL: Brazilian Real'}},
+  {code: 'ARS', label: {es: 'ARS: Peso argentino', en: 'ARS: Argentine Peso'}},
+  {code: 'UYU', label: {es: 'UYU: Peso uruguayo', en: 'UYU: Uruguayan Peso'}},
+  {code: 'CLP', label: {es: 'CLP: Peso chileno', en: 'CLP: Chilean Peso'}},
+  {code: 'PEN', label: {es: 'PEN: Sol peruano', en: 'PEN: Peruvian Sol'}},
+  {code: 'GBP', label: {es: 'GBP: Libra esterlina', en: 'GBP: British Pound'}},
 ];
 
 const GENERIC_ESTIMATE_DISCLAIMER: LocalizedText = {
@@ -97,7 +97,7 @@ export const COUNTRY_PAYROLL_PRESETS: Record<CountryPresetCode, CountryPayrollPr
     groceryBenchmarkPerPersonMonthly: 185,
     supportsProgressivePanamaIsr: true,
     labels: {
-      primaryDeduction: {es: 'Seguro Social — CSS', en: 'Social Security (CSS)'},
+      primaryDeduction: {es: 'Seguro Social (CSS)', en: 'Social Security (CSS)'},
       secondaryDeduction: {es: 'Seguro Educativo', en: 'Educational Insurance'},
       incomeTax: {es: 'Impuesto sobre la renta (ISR)', en: 'Income tax (ISR)'},
       extraPayName: {es: 'Décimo tercer mes', en: '13th-month bonus'},
@@ -142,7 +142,7 @@ export const COUNTRY_PAYROLL_PRESETS: Record<CountryPresetCode, CountryPayrollPr
     labels: {
       primaryDeduction: {es: 'IMSS (seguridad social)', en: 'IMSS (social security)'},
       secondaryDeduction: null,
-      incomeTax: {es: 'ISR (retención estimada)', en: 'Income tax — ISR (est.)'},
+      incomeTax: {es: 'ISR (retención estimada)', en: 'Income tax (ISR, estimated)'},
       extraPayName: {es: 'Aguinaldo', en: 'Year-end bonus (Aguinaldo)'},
       extraPaySchedule: {
         es: '1 pago anual en diciembre (mínimo legal en México: 15 días de salario; ajústalo a tu contrato)',
@@ -599,7 +599,7 @@ export function formatAnnualBaseNote(
 }
 
 /**
- * Returns the localized UI copy bundle for a country preset — shared by components and unit tests
+ * Returns the localized UI copy bundle for a country preset, shared by components and unit tests
  * to guarantee zero Panama-specific residue when another country is active.
  */
 export function getCountryPayrollUiCopy(

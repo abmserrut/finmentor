@@ -1,4 +1,5 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
 import type {
   CurrencyCode,
@@ -11,6 +12,7 @@ import type {
 } from '../types/finance';
 import {CATEGORY_LABELS, formatCurrency} from '../services/i18nService';
 import {toLocalIsoDate} from '../services/dateService';
+import {useDialog} from '../hooks/useDialog';
 import {
   getQuickLogPresetAmounts,
   type QuickLogPresetId,
@@ -56,6 +58,8 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
   const [description, setDescription] = useState('');
   const [amountStr, setAmountStr] = useState('');
   const [error, setError] = useState('');
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({dialogRef, isOpen, onClose});
 
   if (!isOpen) return null;
 
@@ -101,14 +105,15 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
 
   const categories = Object.keys(CATEGORY_LABELS) as TransactionCategory[];
 
-  return (
+  return createPortal((
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-log-title"
     >
-      <div className="w-full max-w-lg rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 pb-safe shadow-2xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-4">
           <h2 id="quick-log-title" className="font-display text-lg font-semibold">
             {lang === 'es' ? 'Registro rápido en 2 toques' : '2-Tap Quick Log'}
@@ -194,6 +199,7 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
               <input
                 id="ql-amount"
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0"
                 value={amountStr}
@@ -281,5 +287,5 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
         </form>
       </div>
     </div>
-  );
+  ), document.body);
 };

@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {AlertTriangle, ChevronDown, Search, Send, ShieldCheck} from 'lucide-react';
 import type {AppState, GlossaryEntry, MentorMode, MentorResponse} from '../types/finance';
 import {buildAnonymizedSummary} from '../services/financeService';
-import {OFFLINE_GLOSSARY} from '../services/i18nService';
+import {OFFLINE_GLOSSARY, UI_COPY} from '../services/i18nService';
 import {
   TUTOR_MODE_TABS,
   askFinMentor,
@@ -18,9 +18,16 @@ import {TutorCompassIcon} from './BrandLogo';
 interface TeacherViewProps {
   state: AppState;
   onNavigatePrivacy: () => void;
+  showFloatingTutor: boolean;
+  onSetFloatingTutorVisible: (visible: boolean) => void;
 }
 
-export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivacy}) => {
+export const TeacherView: React.FC<TeacherViewProps> = ({
+  state,
+  onNavigatePrivacy,
+  showFloatingTutor,
+  onSetFloatingTutorVisible,
+}) => {
   const {profile, transactions, debts, subscriptions} = state;
   const lang = profile.language;
   const activeCountry = getProfileCountryCode(profile);
@@ -277,6 +284,31 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
             className="min-h-[38px] self-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-emerald)] whitespace-nowrap"
           >
             {lang === 'es' ? 'Ajustar privacidad' : 'Privacy settings'}
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+          <div>
+            <p className="text-xs font-medium text-[var(--text-primary)]">
+              {UI_COPY[lang].floatingTutor.show}
+            </p>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              {UI_COPY[lang].floatingTutor.availableOutsideTutor}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showFloatingTutor}
+            aria-label={UI_COPY[lang].floatingTutor.show}
+            onClick={() => onSetFloatingTutorVisible(!showFloatingTutor)}
+            className={`inline-flex min-h-[40px] min-w-[72px] items-center justify-center rounded-full border px-3 text-xs font-semibold transition-colors ${
+              showFloatingTutor
+                ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+            }`}
+          >
+            {showFloatingTutor ? UI_COPY[lang].floatingTutor.enabled : UI_COPY[lang].floatingTutor.disabled}
           </button>
         </div>
 

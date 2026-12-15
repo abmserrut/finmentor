@@ -1,9 +1,58 @@
+import type {LanguageCode, RegionCode} from '../types/finance';
+
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
 export type DateOrderHint = 'dmy' | 'mdy';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
+}
+
+export function getDateLocale(region: RegionCode, language: LanguageCode): string {
+  if (language === 'es') {
+    switch (region) {
+      case 'es-PA':
+        return 'es-PA';
+      case 'es-419':
+        return 'es-419';
+      case 'en-US':
+        return 'es-US';
+      case 'es-ES':
+      case 'en-EU':
+        return 'es-ES';
+    }
+  }
+
+  return region === 'en-US' ? 'en-US' : 'en-GB';
+}
+
+export function formatLocalizedDate(
+  value: Date | string,
+  region: RegionCode,
+  language: LanguageCode,
+  options: Intl.DateTimeFormatOptions = {dateStyle: 'medium'},
+): string {
+  const original = value instanceof Date ? '' : value;
+  const dateOnly = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
+  if (
+    dateOnly &&
+    !isValidCalendarDate(Number(dateOnly[1]), Number(dateOnly[2]), Number(dateOnly[3]))
+  ) {
+    return original;
+  }
+  const parsed = value instanceof Date
+    ? value
+    : dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(value);
+
+  if (Number.isNaN(parsed.getTime())) return original;
+
+  try {
+    return new Intl.DateTimeFormat(getDateLocale(region, language), options).format(parsed);
+  } catch {
+    return new Intl.DateTimeFormat(language === 'es' ? 'es-419' : 'en-GB', options).format(parsed);
+  }
 }
 
 function isLeapYear(year: number): boolean {

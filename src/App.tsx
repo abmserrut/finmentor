@@ -1,4 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {
   BookOpenCheck,
   HelpCircle,
@@ -30,7 +31,7 @@ import type {
   WorkspaceTab,
 } from './types/finance';
 import {UI_COPY, getProfileDisplayName, getRoleDisplayLabel} from './services/i18nService';
-import {PERSONA_PRESETS, type PersonaPreset} from './services/personasData';
+import {createBlankState, PERSONA_PRESETS, type PersonaPreset} from './services/personasData';
 import {
   COUNTRY_PAYROLL_PRESETS,
   COUNTRY_PRESET_ORDER,
@@ -48,6 +49,7 @@ import {
 import {categorizeMerchant} from './services/importerService';
 import {
   StoragePersistenceError,
+  hasSetupDraft,
   storageRepository,
   type StateSnapshot,
 } from './services/storageService';
@@ -75,6 +77,8 @@ import {LedgerCsvView} from './components/LedgerCsvView';
 import {SimulatorEmpowermentView} from './components/SimulatorEmpowermentView';
 import {TeacherView} from './components/TeacherView';
 import {TutorDrawer} from './components/TutorDrawer';
+import {PWAUpdateBanner} from './components/PWAUpdateBanner';
+import {useDialog} from './hooks/useDialog';
 import {
   StorageAlertBanner,
   WorkspaceConfirmModal,
@@ -88,6 +92,50 @@ import {
 } from './components/HubAboutPrivacyViews';
 
 const LANGUAGE_STORAGE_KEY = 'finmentor_language';
+
+function getWorkspaceTabFromPath(pathname: string): WorkspaceTab {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  switch (path) {
+    case '/ledger':
+      return 'ledger';
+    case '/simulator':
+      return 'simulator';
+    case '/tutor':
+    case '/teacher':
+      return 'teacher';
+    case '/privacy':
+      return 'privacy';
+    case '/profile':
+      return 'profile';
+    case '/hub':
+      return 'hub';
+    case '/about':
+      return 'about';
+    default:
+      return 'overview';
+  }
+}
+
+function getPathForWorkspaceTab(tab: WorkspaceTab): string {
+  switch (tab) {
+    case 'ledger':
+      return '/ledger';
+    case 'simulator':
+      return '/simulator';
+    case 'teacher':
+      return '/tutor';
+    case 'privacy':
+      return '/privacy';
+    case 'profile':
+      return '/profile';
+    case 'hub':
+      return '/hub';
+    case 'about':
+      return '/about';
+    default:
+      return '/overview';
+  }
+}
 
 function readInitialLanguage(): LanguageCode {
   if (typeof window === 'undefined') return 'es';
@@ -117,7 +165,12 @@ interface TransactionUndoSnapshot {
 export default function App() {
   const [appState, setAppState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
+    typeof window === 'undefined' ? 'overview' : getWorkspaceTabFromPath(window.location.pathname),
+  );
+  const activeTabRef = useRef(activeTab);
+  const pendingPopStateRef = useRef(false);
+  activeTabRef.current = activeTab;
   const [launcherCountry, setLauncherCountry] = useState<CountryPresetCode>('PA');
   const [launcherLanguage, setLauncherLanguage] = useState<LanguageCode>(readInitialLanguage);
   const [showTour, setShowTour] = useState(false);
@@ -126,6 +179,11 @@ export default function App() {
   const [showGuidedWizard, setShowGuidedWizard] = useState(false);
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [showTutorDrawer, setShowTutorDrawer] = useState(false);
+  const [tutorQuestionPrefill, setTutorQuestionPrefill] = useState<{
+    text: string;
+    nonce: number;
+  } | null>(null);
+  const [floatingTutorToast, setFloatingTutorToast] = useState(false);
   const [countryBanner, setCountryBanner] = useState<{
     countryCode: CountryPresetCode;
     offerPayrollPreset: boolean;
@@ -139,6 +197,14 @@ export default function App() {
   const [restoreNotice, setRestoreNotice] = useState<VaultNotice | null>(null);
   const [transactionUndo, setTransactionUndo] = useState<TransactionUndoSnapshot | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const floatingTutorToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tutorPrefillNonceRef = useRef(0);
+  const mobileMenuDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({
+    dialogRef: mobileMenuDialogRef,
+    isOpen: showMobileMenu,
+    onClose: () => setShowMobileMenu(false),
+  });
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('finmentor_theme') === 'dark';
@@ -154,6 +220,9 @@ export default function App() {
   useEffect(
     () => () => {
       if (undoTimerRef.current !== null) clearTimeout(undoTimerRef.current);
+      if (floatingTutorToastTimerRef.current !== null) {
+        clearTimeout(floatingTutorToastTimerRef.current);
+      }
     },
     [],
   );
@@ -261,6 +330,33 @@ export default function App() {
     }
   }, [activeTab, refreshSnapshots]);
 
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextTab = getWorkspaceTabFromPath(window.location.pathname);
+      if (nextTab !== activeTabRef.current) {
+        pendingPopStateRef.current = true;
+        setActiveTab(nextTab);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    if (pendingPopStateRef.current) {
+      pendingPopStateRef.current = false;
+      return;
+    }
+    if (!appState?.hasEnteredWorkspace) return;
+    const path = getPathForWorkspaceTab(activeTab);
+    if (window.location.pathname === path) return;
+    window.history.pushState(
+      {tab: activeTab},
+      '',
+      `${path}${window.location.search}${window.location.hash}`,
+    );
+  }, [activeTab, appState?.hasEnteredWorkspace]);
+
   const clearTransactionUndo = () => {
     if (undoTimerRef.current !== null) {
       clearTimeout(undoTimerRef.current);
@@ -321,7 +417,7 @@ export default function App() {
   };
 
   const handleSelectPersona = (preset: PersonaPreset) => {
-    if (hasExistingWorkspaceData(appState)) {
+    if (appState && hasExistingWorkspaceData(appState)) {
       setPendingAction({kind: 'persona_switch', preset});
       return;
     }
@@ -329,22 +425,21 @@ export default function App() {
   };
 
   const handleStartBlank = () => {
-    if (hasExistingWorkspaceData(appState)) {
-      setPendingAction({kind: 'start_blank'});
-      return;
-    }
     setShowWizard(true);
   };
 
   const handleStartGuided = () => {
-    if (hasExistingWorkspaceData(appState)) {
-      setPendingAction({kind: 'start_guided'});
-      return;
-    }
     setShowGuidedWizard(true);
   };
 
   const handleCompleteWizard = (nextState: AppState) => {
+    if (appState && hasExistingWorkspaceData(appState)) {
+      try {
+        void storageRepository.saveSnapshot(appState, 'start_blank').catch(() => {});
+      } catch {
+        // A restore point is best effort and must never delay profile setup.
+      }
+    }
     setLauncherCountry(getProfileCountryCode(nextState.profile));
     setLauncherLanguage(nextState.profile.language);
     saveLanguagePreference(nextState.profile.language);
@@ -354,6 +449,38 @@ export default function App() {
     setShowWizard(false);
     setShowGuidedWizard(false);
     setActiveTab('overview');
+  };
+
+  const handleEnterDashboardWithoutSetup = () => {
+    setShowWizard(false);
+    setShowGuidedWizard(false);
+    setCountryBanner(null);
+    setRestoreNotice(null);
+    setActiveTab('overview');
+
+    const nextState = appState
+      ? {...appState, hasEnteredWorkspace: true}
+      : createBlankState(
+          getCountryPayrollPreset(launcherCountry).region,
+          launcherLanguage,
+          launcherCountry,
+        );
+    if (!appState) {
+      nextState.profile.incomePerCycle = 0;
+      nextState.profile.liquidSavings = 0;
+      nextState.profile.showFloatingTutor = true;
+    }
+    nextState.profile.language = launcherLanguage;
+    setLauncherCountry(getProfileCountryCode(nextState.profile));
+    setLauncherLanguage(nextState.profile.language);
+    saveLanguagePreference(nextState.profile.language);
+    persistState(nextState);
+  };
+
+  const handleCloseSetup = () => {
+    setShowWizard(false);
+    setShowGuidedWizard(false);
+    if (!appState?.hasEnteredWorkspace) handleEnterDashboardWithoutSetup();
   };
 
   const handleReturnToLauncher = () => {
@@ -385,7 +512,7 @@ export default function App() {
     }
   };
 
-  const handleConfirmPendingAction = async () => {
+  const handleConfirmPendingAction = async (saveRestorePoint = true) => {
     if (!pendingAction || !appState) {
       setPendingAction(null);
       return;
@@ -393,46 +520,34 @@ export default function App() {
     setConfirmBusy(true);
     try {
       if (pendingAction.kind === 'persona_switch') {
-        await storageRepository.saveSnapshot(appState, 'persona_switch');
-        await refreshSnapshots();
+        if (saveRestorePoint) {
+          await storageRepository.saveSnapshot(appState, 'persona_switch');
+          await refreshSnapshots();
+        }
         applyPersonaPreset(pendingAction.preset);
         setPendingAction(null);
         return;
       }
 
-      if (pendingAction.kind === 'start_blank') {
-        await storageRepository.saveSnapshot(appState, 'start_blank');
-        await refreshSnapshots();
-        setPendingAction(null);
-        setShowWizard(true);
-        return;
-      }
-
-      if (pendingAction.kind === 'start_guided') {
-        await storageRepository.saveSnapshot(appState, 'start_blank');
-        await refreshSnapshots();
-        setPendingAction(null);
-        setShowGuidedWizard(true);
-        return;
-      }
-
       if (pendingAction.kind === 'restore_json') {
-        await storageRepository.saveSnapshot(appState, 'before_restore');
+        if (saveRestorePoint) {
+          await storageRepository.saveSnapshot(appState, 'before_restore');
+        }
         const nextState: AppState = {...pendingAction.nextState, hasEnteredWorkspace: true};
         setLauncherCountry(getProfileCountryCode(nextState.profile));
         setLauncherLanguage(nextState.profile.language);
         saveLanguagePreference(nextState.profile.language);
         setCountryBanner(null);
         persistState(nextState);
-        await refreshSnapshots();
+        if (saveRestorePoint) await refreshSnapshots();
         const restoredLang = nextState.profile.language;
         const restoredName = getProfileDisplayName(nextState.profile, restoredLang);
         setRestoreNotice({
           kind: 'success',
           message:
             restoredLang === 'es'
-              ? `Copia restaurada: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos un punto de guardado previo.`
-              : `Backup restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous restore point.`,
+              ? `Copia restaurada: "${restoredName}" (${nextState.transactions.length} movimientos). ${saveRestorePoint ? 'Guardamos un punto previo.' : 'No guardamos el espacio anterior.'}`
+              : `Backup restored: "${restoredName}" (${nextState.transactions.length} transactions). ${saveRestorePoint ? 'Saved a previous restore point.' : 'The previous workspace was not saved.'}`,
         });
         setPendingAction(null);
         return;
@@ -452,22 +567,24 @@ export default function App() {
           setPendingAction(null);
           return;
         }
-        await storageRepository.saveSnapshot(appState, 'before_restore');
+        if (saveRestorePoint) {
+          await storageRepository.saveSnapshot(appState, 'before_restore');
+        }
         const nextState: AppState = {...restored, hasEnteredWorkspace: true};
         setLauncherCountry(getProfileCountryCode(nextState.profile));
         setLauncherLanguage(nextState.profile.language);
         saveLanguagePreference(nextState.profile.language);
         setCountryBanner(null);
         persistState(nextState);
-        await refreshSnapshots();
+        if (saveRestorePoint) await refreshSnapshots();
         const restoredLang = nextState.profile.language;
         const restoredName = getProfileDisplayName(nextState.profile, restoredLang);
         setRestoreNotice({
           kind: 'success',
           message:
             restoredLang === 'es'
-              ? `Punto de guardado restaurado: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos una copia previa.`
-              : `Restore point restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous copy.`,
+              ? `Punto de guardado restaurado: "${restoredName}" (${nextState.transactions.length} movimientos). ${saveRestorePoint ? 'Guardamos una copia previa.' : 'No guardamos el espacio anterior.'}`
+              : `Restore point restored: "${restoredName}" (${nextState.transactions.length} transactions). ${saveRestorePoint ? 'Saved a previous copy.' : 'The previous workspace was not saved.'}`,
         });
         setPendingAction(null);
       }
@@ -495,7 +612,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-secondary)]">
+      <div className="flex min-h-screen min-h-[100dvh] items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-secondary)]">
         FinMentor...
       </div>
     );
@@ -505,6 +622,13 @@ export default function App() {
   if (!appState || !appState.hasEnteredWorkspace) {
     return (
       <>
+      <div id="app-content" className="relative min-h-screen min-h-[100dvh]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--bg-surface)] focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-[var(--text-primary)] focus:shadow-lg"
+        >
+          {launcherLanguage === 'es' ? 'Ir al contenido' : 'Skip to main content'}
+        </a>
         {storageAlert && (
           <div className="relative z-20 mx-auto max-w-6xl px-3.5 pt-3.5 sm:px-6 sm:pt-4">
             <StorageAlertBanner
@@ -531,6 +655,9 @@ export default function App() {
           onSelectPersona={handleSelectPersona}
           onStartBlank={handleStartBlank}
           onStartGuided={handleStartGuided}
+          hasManualSetupDraft={hasSetupDraft('manual')}
+          hasGuidedSetupDraft={hasSetupDraft('guided')}
+          onEnterDashboard={handleEnterDashboardWithoutSetup}
           onOpenAbout={() => {
             const base = appState ?? (JSON.parse(JSON.stringify(PERSONA_PRESETS[0].state)) as AppState);
             persistState({
@@ -541,18 +668,19 @@ export default function App() {
             setActiveTab('about');
           }}
         />
+      </div>
         <ProfileWizardModal
           isOpen={showWizard}
           initialLanguage={launcherLanguage}
           initialCountry={launcherCountry}
-          onClose={() => setShowWizard(false)}
+          onClose={handleCloseSetup}
           onComplete={handleCompleteWizard}
         />
         <GuidedOnboardingWizard
           isOpen={showGuidedWizard}
           initialLanguage={launcherLanguage}
           initialCountry={launcherCountry}
-          onClose={() => setShowGuidedWizard(false)}
+          onClose={handleCloseSetup}
           onComplete={handleCompleteWizard}
         />
         <WorkspaceConfirmModal
@@ -565,11 +693,13 @@ export default function App() {
             if (appState) downloadBackupForState(appState);
           }}
           onConfirm={() => void handleConfirmPendingAction()}
+          onConfirmWithoutSave={() => void handleConfirmPendingAction(false)}
           onCancel={() => {
             if (!confirmBusy) setPendingAction(null);
           }}
         />
         <OfflineIndicator label={UI_COPY[launcherLanguage].actions.offlineMode} />
+        <PWAUpdateBanner lang={launcherLanguage} />
       </>
     );
   }
@@ -676,6 +806,29 @@ export default function App() {
         ...(nextPayroll ? {payroll: nextPayroll} : {}),
       },
     });
+  };
+
+  const handleSetFloatingTutorVisible = (visible: boolean) => {
+    handleUpdateProfile({showFloatingTutor: visible});
+    if (floatingTutorToastTimerRef.current !== null) {
+      clearTimeout(floatingTutorToastTimerRef.current);
+      floatingTutorToastTimerRef.current = null;
+    }
+    if (!visible) {
+      setFloatingTutorToast(true);
+      floatingTutorToastTimerRef.current = setTimeout(() => {
+        floatingTutorToastTimerRef.current = null;
+        setFloatingTutorToast(false);
+      }, 5000);
+    } else {
+      setFloatingTutorToast(false);
+    }
+  };
+
+  const handleAskTutor = (prompt?: string) => {
+    const text = prompt?.trim();
+    setTutorQuestionPrefill(text ? {text, nonce: ++tutorPrefillNonceRef.current} : null);
+    setShowTutorDrawer(true);
   };
 
   const handleSavePayroll = (update: PayrollModalSavePayload) => {
@@ -986,12 +1139,22 @@ export default function App() {
     pendingAction !== null;
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <>
+    <div
+      id="app-content"
+      className="relative min-h-screen min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[var(--bg-surface)] focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-[var(--text-primary)] focus:shadow-lg"
+      >
+        {lang === 'es' ? 'Ir al contenido' : 'Skip to main content'}
+      </a>
       <div
         aria-hidden="true"
         className="fm-canvas-atmosphere pointer-events-none fixed inset-0 z-0"
       />
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1440px]">
+      <div className="relative z-10 mx-auto flex min-h-screen min-h-[100dvh] max-w-[1440px]">
         {/* Desktop Left Rail */}
         <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 md:flex">
           <div>
@@ -1074,7 +1237,7 @@ export default function App() {
         {/* Main Viewport */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Compact Sticky Rounded Brand Bar: mobile = Brand + ES|EN + Menu; desktop = tab + full controls */}
-          <div className="sticky top-0 z-30 pointer-events-none px-3 pt-2.5 pb-1 sm:px-6 sm:pt-3">
+          <div className="fm-safe-top sticky top-0 z-30 pointer-events-none px-3 pb-1 sm:px-6">
             <header className="pointer-events-auto flex h-14 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-3 shadow-sm backdrop-blur-md sm:gap-3 sm:px-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <button
@@ -1098,7 +1261,7 @@ export default function App() {
                 state={appState}
                 onUpdateSettings={(notificationSettings) => handleUpdateProfile({notificationSettings})}
                 onNavigate={setActiveTab}
-                onAskTutor={() => setShowTutorDrawer(true)}
+                onAskTutor={handleAskTutor}
               />
               <div
                 role="group"
@@ -1186,14 +1349,15 @@ export default function App() {
           </div>
 
           {/* Mobile Menu Drawer */}
-          {showMobileMenu && (
+          {showMobileMenu && createPortal((
             <div
+              ref={mobileMenuDialogRef}
               className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 md:hidden"
               role="dialog"
               aria-modal="true"
               aria-label={lang === 'es' ? 'Menú de FinMentor' : 'FinMentor menu'}
             >
-              <div className="w-full rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-2xl pb-safe">
+              <div className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-2xl pb-safe">
                 <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                   <FinMentorLockup
                     variant="bare"
@@ -1344,7 +1508,7 @@ export default function App() {
                 </div>
               </div>
             </div>
-          )}
+          ), document.body)}
 
           {/* Mobile secondary switcher when inside Hub/About/Privacy */}
           {(activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy' || activeTab === 'profile') && (
@@ -1380,7 +1544,11 @@ export default function App() {
             </div>
           )}
 
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 sm:p-6 md:pb-10">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 sm:p-6 md:pb-10"
+          >
             <StorageAlertBanner
               alert={storageAlert}
               lang={lang}
@@ -1537,6 +1705,8 @@ export default function App() {
               <TeacherView
                 state={appState}
                 onNavigatePrivacy={() => setActiveTab('privacy')}
+                showFloatingTutor={profile.showFloatingTutor !== false}
+                onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
               />
             )}
 
@@ -1603,6 +1773,18 @@ export default function App() {
                 onOpenTour={() => setShowTour(true)}
                 onSwitchPersona={handleReturnToLauncher}
                 onNavigate={setActiveTab}
+                showFloatingTutor={profile.showFloatingTutor !== false}
+                onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
+                hasManualSetupDraft={hasSetupDraft('manual')}
+                hasGuidedSetupDraft={hasSetupDraft('guided')}
+                onResumeManualSetup={() => {
+                  setShowGuidedWizard(false);
+                  setShowWizard(true);
+                }}
+                onResumeGuidedSetup={() => {
+                  setShowWizard(false);
+                  setShowGuidedWizard(true);
+                }}
               />
             )}
 
@@ -1616,7 +1798,7 @@ export default function App() {
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label={lang === 'es' ? 'Navegación móvil' : 'Mobile navigation'}
-        className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-safe md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 pb-safe backdrop-blur-md md:hidden"
       >
         {[
           {id: 'overview' as const, label: lang === 'es' ? 'Inicio' : 'Home', icon: <LayoutDashboard className="h-4 w-4" />},
@@ -1644,6 +1826,7 @@ export default function App() {
           );
         })}
       </nav>
+    </div>
 
       <AppTourModal
         isOpen={showTour}
@@ -1671,7 +1854,7 @@ export default function App() {
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="fixed bottom-4 left-3 right-3 z-[70] mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-[var(--accent-emerald)]/50 bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-primary)] shadow-2xl"
+          className="fixed bottom-4 left-3 right-3 z-[70] mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-[var(--accent-emerald)]/50 bg-[var(--bg-surface)] px-4 py-3 pb-safe text-sm text-[var(--text-primary)] shadow-2xl"
         >
           <p className="min-w-0 flex-1 text-xs font-medium">
             {lang === 'es'
@@ -1700,11 +1883,45 @@ export default function App() {
         </div>
       )}
 
+      {floatingTutorToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="fixed bottom-20 left-3 right-3 z-[70] mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 pb-safe text-sm text-[var(--text-primary)] shadow-2xl md:bottom-4"
+        >
+          <p className="min-w-0 flex-1 text-xs font-medium">{copy.floatingTutor.hiddenToast}</p>
+          <button
+            type="button"
+            onClick={() => handleSetFloatingTutorVisible(true)}
+            className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg bg-[var(--accent-emerald)] px-3 py-2 text-xs font-bold text-[var(--btn-primary-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+          >
+            {copy.floatingTutor.undo}
+          </button>
+        </div>
+      )}
+
       <PayrollModal
         isOpen={showPayrollModal}
         profile={profile}
         onClose={() => setShowPayrollModal(false)}
         onSave={handleSavePayroll}
+      />
+
+      <ProfileWizardModal
+        isOpen={showWizard}
+        initialLanguage={lang}
+        initialCountry={getProfileCountryCode(profile)}
+        onClose={handleCloseSetup}
+        onComplete={handleCompleteWizard}
+      />
+
+      <GuidedOnboardingWizard
+        isOpen={showGuidedWizard}
+        initialLanguage={lang}
+        initialCountry={getProfileCountryCode(profile)}
+        onClose={handleCloseSetup}
+        onComplete={handleCompleteWizard}
       />
 
       <WorkspaceConfirmModal
@@ -1715,6 +1932,7 @@ export default function App() {
         busy={confirmBusy}
         onDownloadBackup={handleExportJson}
         onConfirm={() => void handleConfirmPendingAction()}
+        onConfirmWithoutSave={() => void handleConfirmPendingAction(false)}
         onCancel={() => {
           if (!confirmBusy) setPendingAction(null);
         }}
@@ -1725,13 +1943,20 @@ export default function App() {
         activeTab={activeTab}
         isOpen={showTutorDrawer && !hasBlockingModal}
         hideTrigger={hasBlockingModal}
+        prefilledQuestion={tutorQuestionPrefill}
+        floatingTutorVisible={profile.showFloatingTutor !== false}
         onOpen={() => setShowTutorDrawer(true)}
-        onClose={() => setShowTutorDrawer(false)}
+        onClose={() => {
+          setShowTutorDrawer(false);
+          setTutorQuestionPrefill(null);
+        }}
+        onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
         onOpenGlossary={handleOpenGlossaryFromDrawer}
         onOpenPrivacy={handleOpenPrivacyFromDrawer}
       />
 
       <OfflineIndicator label={copy.actions.offlineMode} />
-    </div>
+      <PWAUpdateBanner lang={lang} />
+    </>
   );
 }
