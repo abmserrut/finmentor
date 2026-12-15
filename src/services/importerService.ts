@@ -26,6 +26,8 @@ export type SpreadsheetValidationError =
   | 'EMPTY_FILE'
   | 'PARSE_ERROR';
 
+export type ImportErrorCode = SpreadsheetValidationError | 'ARCHIVE_EXPANSION_LIMIT';
+
 export interface CsvImportResult {
   transactions: Transaction[];
   detectedSubscriptions: SubscriptionItem[];
@@ -33,7 +35,7 @@ export interface CsvImportResult {
   microLeakCount: number;
   microLeakTotal: number;
   rawDiscarded: boolean;
-  errorCode?: SpreadsheetValidationError;
+  errorCode?: ImportErrorCode;
   rowCountDetected?: number;
 }
 
@@ -53,7 +55,34 @@ export type NumericAmountFormat = 'auto' | 'dot_decimal' | 'comma_decimal';
 export interface ImportParseOptions {
   amountFormat?: NumericAmountFormat;
   dateOrder?: DateOrderHint;
+  columnMapping?: SpreadsheetColumnMapping;
 }
+
+export interface SpreadsheetColumnMapping {
+  dateCol: number;
+  descriptionCol: number;
+  amountCol: number;
+  debitCol?: number;
+  creditCol?: number;
+  typeCol?: number;
+}
+
+export interface SpreadsheetMappingPreview {
+  headers: string[];
+  sampleRows: string[][];
+  detectedMapping: SpreadsheetColumnMapping | null;
+}
+
+export interface ZipExpansionSafetyLimits {
+  maxEntries?: number;
+  maxUncompressedBytes?: number;
+  maxCompressionRatio?: number;
+  compressionRatioThresholdBytes?: number;
+}
+
+export type ZipExpansionSafetyResult =
+  | {ok: true}
+  | {ok: false; errorCode: 'ARCHIVE_EXPANSION_LIMIT'};
 
 export type ExportXlsxCell =
   | {
@@ -70,6 +99,124 @@ export type ExportXlsxCell =
 const ACCOUNT_NUMBER_PATTERN = /\b(?:\d[ -]*?){10,19}\b/g;
 const IBAN_PATTERN = /\b[A-Z]{2}\d{2}[A-Z0-9]{10,24}\b/gi;
 const FORMULA_TRIGGER_PATTERN = /^[=+\-@\t\r]/;
+const ZIP_EOCD_SIGNATURE = 0x06054b50;
+const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
+const ZIP_LOCAL_FILE_SIGNATURE = 0x04034b50;
+const ZIP64_LOCATOR_SIGNATURE = 0x07064b50;
+const ZIP64_EXTRA_FIELD_ID = 0x0001;
+
+export function inspectZipExpansionSafety(
+  buffer: ArrayBuffer,
+  limits: ZipExpansionSafetyLimits = {},
+): ZipExpansionSafetyResult {
+  const maxEntries = limits.maxEntries ?? 200;
+  const maxUncompressedBytes = limits.maxUncompressedBytes ?? 25 * 1024 * 1024;
+  const maxCompressionRatio = limits.maxCompressionRatio ?? 100;
+  const compressionRatioThresholdBytes =
+    limits.compressionRatioThresholdBytes ?? 5 * 1024 * 1024;
+  const reject = (): ZipExpansionSafetyResult => ({
+    ok: false,
+    errorCode: 'ARCHIVE_EXPANSION_LIMIT',
+  });
+
+  if (!(buffer instanceof ArrayBuffer) || buffer.byteLength < 22) return reject();
+  const view = new DataView(buffer);
+  const minimumEocdOffset = Math.max(0, buffer.byteLength - 22 - 0xffff);
+  let eocdOffset = -1;
+  for (let offset = buffer.byteLength - 22; offset >= minimumEocdOffset; offset -= 1) {
+    if (
+      view.getUint32(offset, true) === ZIP_EOCD_SIGNATURE &&
+      offset + 22 + view.getUint16(offset + 20, true) === buffer.byteLength
+    ) {
+      eocdOffset = offset;
+      break;
+    }
+  }
+  if (eocdOffset < 0) return reject();
+
+  const diskNumber = view.getUint16(eocdOffset + 4, true);
+  const centralDirectoryDisk = view.getUint16(eocdOffset + 6, true);
+  const entriesOnDisk = view.getUint16(eocdOffset + 8, true);
+  const entryCount = view.getUint16(eocdOffset + 10, true);
+  const centralDirectorySize = view.getUint32(eocdOffset + 12, true);
+  const centralDirectoryOffset = view.getUint32(eocdOffset + 16, true);
+  if (
+    diskNumber !== 0 ||
+    centralDirectoryDisk !== 0 ||
+    entriesOnDisk !== entryCount ||
+    entryCount === 0xffff ||
+    centralDirectorySize === 0xffffffff ||
+    centralDirectoryOffset === 0xffffffff ||
+    entryCount > maxEntries ||
+    (eocdOffset >= 20 && view.getUint32(eocdOffset - 20, true) === ZIP64_LOCATOR_SIGNATURE) ||
+    centralDirectoryOffset + centralDirectorySize !== eocdOffset
+  ) {
+    return reject();
+  }
+
+  const centralDirectoryEnd = centralDirectoryOffset + centralDirectorySize;
+  let cursor = centralDirectoryOffset;
+  let totalUncompressedBytes = 0;
+  let totalCompressedBytes = 0;
+  const entries: Array<{compressed: number; uncompressed: number}> = [];
+
+  for (let index = 0; index < entryCount; index += 1) {
+    if (
+      cursor + 46 > centralDirectoryEnd ||
+      view.getUint32(cursor, true) !== ZIP_CENTRAL_DIRECTORY_SIGNATURE
+    ) {
+      return reject();
+    }
+    const compressed = view.getUint32(cursor + 20, true);
+    const uncompressed = view.getUint32(cursor + 24, true);
+    const fileNameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const localHeaderOffset = view.getUint32(cursor + 42, true);
+    const entryEnd = cursor + 46 + fileNameLength + extraLength + commentLength;
+    if (
+      compressed === 0xffffffff ||
+      uncompressed === 0xffffffff ||
+      entryEnd > centralDirectoryEnd ||
+      localHeaderOffset === 0xffffffff ||
+      localHeaderOffset + 30 > centralDirectoryOffset ||
+      view.getUint32(localHeaderOffset, true) !== ZIP_LOCAL_FILE_SIGNATURE
+    ) {
+      return reject();
+    }
+
+    let extraOffset = cursor + 46 + fileNameLength;
+    const extraEnd = extraOffset + extraLength;
+    while (extraOffset < extraEnd) {
+      if (extraOffset + 4 > extraEnd) return reject();
+      const fieldId = view.getUint16(extraOffset, true);
+      const fieldLength = view.getUint16(extraOffset + 2, true);
+      if (extraOffset + 4 + fieldLength > extraEnd || fieldId === ZIP64_EXTRA_FIELD_ID) {
+        return reject();
+      }
+      extraOffset += 4 + fieldLength;
+    }
+
+    totalCompressedBytes += compressed;
+    totalUncompressedBytes += uncompressed;
+    entries.push({compressed, uncompressed});
+    if (totalUncompressedBytes > maxUncompressedBytes) return reject();
+    cursor = entryEnd;
+  }
+
+  if (cursor !== centralDirectoryEnd) return reject();
+  const hasSuspiciousEntry = entries.some(
+    ({compressed, uncompressed}) =>
+      uncompressed > compressionRatioThresholdBytes &&
+      (compressed === 0 || uncompressed / compressed > maxCompressionRatio),
+  );
+  const hasSuspiciousArchive =
+    totalUncompressedBytes > compressionRatioThresholdBytes &&
+    (totalCompressedBytes === 0 ||
+      totalUncompressedBytes / totalCompressedBytes > maxCompressionRatio);
+  if (hasSuspiciousEntry || hasSuspiciousArchive) return reject();
+  return {ok: true};
+}
 
 /**
  * Escapes spreadsheet text starting with =, +, -, @, tab, or carriage return
@@ -105,11 +252,11 @@ export function validateSpreadsheetFile(
 }
 
 export function getImportErrorMessage(
-  code: SpreadsheetValidationError,
+  code: ImportErrorCode,
   lang: LanguageCode,
 ): string {
   const maxMb = Math.round(MAX_IMPORT_FILE_BYTES / (1024 * 1024));
-  const messages: Record<SpreadsheetValidationError, {es: string; en: string}> = {
+  const messages: Record<ImportErrorCode, {es: string; en: string}> = {
     FILE_TOO_LARGE: {
       es: `El archivo supera el límite de ${maxMb} MB. Divide tu extracto en partes más pequeñas e intenta de nuevo.`,
       en: `This file is larger than the ${maxMb} MB limit. Please split your statement into smaller parts and try again.`,
@@ -134,8 +281,106 @@ export function getImportErrorMessage(
       es: 'No pudimos leer este archivo. Verifica que sea un Excel (.xlsx) o CSV válido y sin contraseña.',
       en: 'We could not read this file. Make sure it is a valid, password-free Excel (.xlsx) or CSV file.',
     },
+    ARCHIVE_EXPANSION_LIMIT: {
+      es: 'El archivo Excel contiene datos comprimidos no seguros o supera los límites permitidos.',
+      en: 'This Excel file contains unsafe compressed data or exceeds the allowed expansion limits.',
+    },
   };
   return messages[code][lang];
+}
+
+function getCsvDelimiter(firstLine: string): string {
+  const semicolonCount = (firstLine.match(/;/g) || []).length;
+  const commaCount = (firstLine.match(/,/g) || []).length;
+  const tabCount = (firstLine.match(/\t/g) || []).length;
+  return tabCount > commaCount ? '\t' : semicolonCount > commaCount ? ';' : ',';
+}
+
+function findHeaderIndex(headers: string[], pattern: RegExp): number {
+  return headers.findIndex((header) =>
+    pattern.test(
+      header
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, ''),
+    ),
+  );
+}
+
+function detectColumnMapping(headers: string[]): SpreadsheetColumnMapping | null {
+  const dateCol = findHeaderIndex(headers, /^(date|fecha|transaction date|posted date)$/);
+  const descriptionCol = findHeaderIndex(
+    headers,
+    /^(description|desc|concept|concepto|detail|detalle|merchant|comercio|memo|payee)$/,
+  );
+  const amountCol = findHeaderIndex(headers, /^(amount|monto|importe|valor|total)$/);
+  const debitCol = findHeaderIndex(headers, /^(debit|debits|cargo|cargos|withdrawal|withdrawals)$/);
+  const creditCol = findHeaderIndex(headers, /^(credit|credits|abono|abonos|deposit|deposits)$/);
+  const typeCol = findHeaderIndex(headers, /^(type|tipo|kind)$/);
+  if (
+    dateCol < 0 ||
+    descriptionCol < 0 ||
+    (amountCol < 0 && debitCol < 0 && creditCol < 0)
+  ) {
+    return null;
+  }
+  return {
+    dateCol,
+    descriptionCol,
+    amountCol,
+    ...(debitCol >= 0 ? {debitCol} : {}),
+    ...(creditCol >= 0 ? {creditCol} : {}),
+    ...(typeCol >= 0 ? {typeCol} : {}),
+  };
+}
+
+function previewRows(
+  rows: SpreadsheetRawCell[][],
+  maxSampleRows: number,
+): SpreadsheetMappingPreview {
+  const nonEmptyRows = rows.filter(
+    (row) =>
+      Array.isArray(row) &&
+      row.some((cell) => cell !== null && cell !== undefined && String(cell).trim() !== ''),
+  );
+  const headerRow = nonEmptyRows[0] ?? [];
+  const headers = headerRow.map((cell) => stripPii(String(cell ?? '')).cleaned);
+  const sampleCount = Number.isFinite(maxSampleRows)
+    ? Math.max(0, Math.min(MAX_IMPORT_ROWS, Math.trunc(maxSampleRows)))
+    : 0;
+  const sampleRows = nonEmptyRows.slice(1, sampleCount + 1).map((row) =>
+    row.map((cell) => {
+      const value = cell instanceof Date ? excelDateToIso(cell) : String(cell ?? '');
+      return stripPii(value).cleaned;
+    }),
+  );
+  return {
+    headers,
+    sampleRows,
+    detectedMapping: detectColumnMapping(headers),
+  };
+}
+
+export function previewTabularMapping(
+  rows: SpreadsheetRawCell[][],
+  maxSampleRows = 5,
+): SpreadsheetMappingPreview {
+  return previewRows(rows, maxSampleRows);
+}
+
+export function previewCsvMapping(
+  rawText: string,
+  maxSampleRows = 5,
+): SpreadsheetMappingPreview {
+  const lines = rawText
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  if (lines.length === 0) return {headers: [], sampleRows: [], detectedMapping: null};
+  const delimiter = getCsvDelimiter(lines[0]);
+  return previewRows(lines.map((line) => splitCsvLine(line, delimiter)), maxSampleRows);
 }
 
 export function stripPii(input: string): {cleaned: string; redacted: number} {
@@ -371,7 +616,7 @@ function normalizeRawCell(
   return {kind: 'text', text: cleaned, num: NaN, redacted};
 }
 
-function emptyResult(errorCode?: SpreadsheetValidationError, rowCountDetected?: number): CsvImportResult {
+function emptyResult(errorCode?: ImportErrorCode, rowCountDetected?: number): CsvImportResult {
   return {
     transactions: [],
     detectedSubscriptions: [],
@@ -404,7 +649,7 @@ export function parseTabularRows(
   const firstCells = nonEmptyRows[0].map((c) => String(c ?? '').trim().toLowerCase());
   const hasHeader = firstCells.some((c) =>
     /(date|fecha|desc|concepto|amount|monto|importe|debit|cargo)/.test(c),
-  );
+  ) || detectColumnMapping(firstCells) !== null;
   const startIdx = hasHeader ? 1 : 0;
   const dataRowCount = nonEmptyRows.length - startIdx;
 
@@ -415,14 +660,30 @@ export function parseTabularRows(
     return emptyResult('EMPTY_FILE', 0);
   }
 
-  // Optional header column hint for exported FinMentor sheets or clean bank files
-  const headerIdx = (pattern: RegExp) =>
-    hasHeader ? firstCells.findIndex((h) => pattern.test(h)) : -1;
-  const dateCol = headerIdx(/^(fecha|date)$/);
-  const descCol = headerIdx(/^(concepto|descripci[oó]n|description|detalle|merchant|comercio)$/);
-  const amountCol = headerIdx(/^(monto|importe|amount|valor|total)$/);
-  const typeCol = headerIdx(/^(tipo|type)$/);
-  const accountCol = headerIdx(/^(cuenta|account|iban|tarjeta|card)$/);
+  const detectedMapping = hasHeader ? detectColumnMapping(firstCells) : null;
+  const explicitMapping = options.columnMapping !== undefined;
+  const columnMapping = options.columnMapping ?? detectedMapping;
+  const validColumn = (index: number | undefined) =>
+    Number.isInteger(index) && index !== undefined && index >= 0;
+  const dateCol = columnMapping && validColumn(columnMapping.dateCol) ? columnMapping.dateCol : -1;
+  const descCol =
+    columnMapping && validColumn(columnMapping.descriptionCol) ? columnMapping.descriptionCol : -1;
+  const amountCol = columnMapping && validColumn(columnMapping.amountCol) ? columnMapping.amountCol : -1;
+  const debitCol =
+    columnMapping?.debitCol !== undefined && validColumn(columnMapping.debitCol)
+      ? columnMapping.debitCol
+      : -1;
+  const creditCol =
+    columnMapping?.creditCol !== undefined && validColumn(columnMapping.creditCol)
+      ? columnMapping.creditCol
+      : -1;
+  const typeCol =
+    columnMapping?.typeCol !== undefined && validColumn(columnMapping.typeCol)
+      ? columnMapping.typeCol
+      : -1;
+  const accountCol = hasHeader
+    ? firstCells.findIndex((header) => /^(cuenta|account|iban|tarjeta|card)$/.test(header))
+    : -1;
 
   let piiRedactedCount = 0;
   const transactions: Transaction[] = [];
@@ -458,31 +719,60 @@ export function parseTabularRows(
         target.kind === 'number'
           ? target.num
           : parseNumericAmount(target.text, options.amountFormat ?? 'auto');
+    } else if (debitCol >= 0 || creditCol >= 0) {
+      const readAmount = (index: number): number => {
+        const target = normalized[index];
+        if (!target || target.kind === 'empty') return 0;
+        return target.kind === 'number'
+          ? target.num
+          : parseNumericAmount(target.text, options.amountFormat ?? 'auto');
+      };
+      const debit = debitCol >= 0 ? readAmount(debitCol) : 0;
+      const credit = creditCol >= 0 ? readAmount(creditCol) : 0;
+      if (Number.isFinite(debit) && Number.isFinite(credit) && (debitCol >= 0 || creditCol >= 0)) {
+        const hasDebit =
+          debitCol >= 0 && normalized[debitCol] !== undefined && normalized[debitCol].kind !== 'empty';
+        const hasCredit =
+          creditCol >= 0 && normalized[creditCol] !== undefined && normalized[creditCol].kind !== 'empty';
+        if (hasDebit || hasCredit) amount = Math.abs(credit) - Math.abs(debit);
+      }
     }
 
     // Heuristic fallback for columns not explicitly mapped
-    for (let c = 0; c < normalized.length; c += 1) {
-      if (c === accountCol || c === typeCol) continue;
-      const item = normalized[c];
-      if (item.kind === 'empty') continue;
-      if (item.text === '[TARJETA]' || item.text === '[CUENTA]') continue;
+    if (!explicitMapping) {
+      for (let c = 0; c < normalized.length; c += 1) {
+        if (
+          c === accountCol ||
+          c === typeCol ||
+          c === dateCol ||
+          c === descCol ||
+          c === amountCol ||
+          c === debitCol ||
+          c === creditCol
+        ) {
+          continue;
+        }
+        const item = normalized[c];
+        if (item.kind === 'empty') continue;
+        if (item.text === '[TARJETA]' || item.text === '[CUENTA]') continue;
 
-      if (item.kind === 'date' && dateCol < 0) {
-        date = item.text;
-      } else if (item.kind === 'number' && Number.isNaN(amount)) {
-        amount = item.num;
-      } else if (item.kind === 'text') {
-        const parsedNum = parseNumericAmount(item.text, options.amountFormat ?? 'auto');
-        const looksLikeAmount =
-          Number.isNaN(amount) &&
-          !Number.isNaN(parsedNum) &&
-          /\d/.test(item.text) &&
-          item.text.length < 18 &&
-          !/[a-zA-Z]{3,}/.test(item.text);
-        if (looksLikeAmount) {
-          amount = parsedNum;
-        } else if (descCol < 0 && item.text.length > description.length) {
-          description = item.text;
+        if (item.kind === 'date' && dateCol < 0) {
+          date = item.text;
+        } else if (item.kind === 'number' && Number.isNaN(amount)) {
+          amount = item.num;
+        } else if (item.kind === 'text') {
+          const parsedNum = parseNumericAmount(item.text, options.amountFormat ?? 'auto');
+          const looksLikeAmount =
+            Number.isNaN(amount) &&
+            !Number.isNaN(parsedNum) &&
+            /\d/.test(item.text) &&
+            item.text.length < 18 &&
+            !/[a-zA-Z]{3,}/.test(item.text);
+          if (looksLikeAmount) {
+            amount = parsedNum;
+          } else if (descCol < 0 && item.text.length > description.length) {
+            description = item.text;
+          }
         }
       }
     }
@@ -577,11 +867,7 @@ export function parseEphemeralCsv(
     return emptyResult('TOO_MANY_ROWS', lines.length - 1);
   }
 
-  const firstLine = lines[0];
-  const semicolonCount = (firstLine.match(/;/g) || []).length;
-  const commaCount = (firstLine.match(/,/g) || []).length;
-  const tabCount = (firstLine.match(/\t/g) || []).length;
-  const delimiter = tabCount > commaCount ? '\t' : semicolonCount > commaCount ? ';' : ',';
+  const delimiter = getCsvDelimiter(lines[0]);
 
   const matrix = lines.map((line) => splitCsvLine(line, delimiter));
   return parseTabularRows(matrix, currency, 'csv', options);
