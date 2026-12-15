@@ -21,6 +21,7 @@ import type {
   ProfileMode,
   SavingsGoal,
   TransactionCategory,
+  WorkspaceTab,
 } from '../types/finance';
 import {
   computeEnvelopeAlerts,
@@ -56,7 +57,7 @@ interface OverviewViewProps {
   onOpenPayroll: () => void;
   onOpenTutor: () => void;
   onOpenTour: () => void;
-  onNavigate: (tab: 'overview' | 'ledger' | 'simulator' | 'teacher' | 'hub' | 'about' | 'privacy') => void;
+  onNavigate: (tab: WorkspaceTab) => void;
   onUpsertEnvelope: (category: TransactionCategory, monthlyLimit: number) => void;
   onRemoveEnvelope: (category: TransactionCategory) => void;
   onAddSavingsGoal: (goal: SavingsGoal) => void;
@@ -344,7 +345,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     </div>
                   </div>
                   <progress
-                    className="mt-2 h-2 w-full accent-[var(--accent-emerald)]"
+                    className={`fm-meter mt-2 h-2 w-full ${envelope.alertLevel==="exceeded_100"?"text-[var(--fm-deuda)]":envelope.alertLevel==="warning_80"?"text-[var(--fm-cautela)]":"text-[var(--fm-positivo)]"}`}
                     value={Math.min(100, envelope.pctUsed)}
                     max={100}
                     aria-label={
@@ -459,7 +460,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       </button>
                     </div>
                     <progress
-                      className="mt-2 h-2 w-full accent-[var(--accent-emerald)]"
+                      className={`fm-meter mt-2 h-2 w-full ${progress.completed?"text-[var(--fm-positivo)]":progress.pctComplete>=50?"text-[var(--fm-accion)]":"text-[var(--fm-cautela)]"}`}
                       value={progress.pctComplete}
                       max={100}
                       aria-label={
@@ -923,7 +924,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         </span>
                       </div>
                       <progress
-                        className="h-2 w-full accent-[var(--accent-emerald)]"
+                        className={`fm-meter h-2 w-full ${row.note.includes("recuperar")||row.note.includes("free up")?(pct>=15?"text-[var(--fm-deuda)]":pct>=8?"text-[var(--fm-cautela)]":"text-[var(--fm-positivo)]"):pct>=45?"text-[var(--fm-cautela)]":"text-[var(--fm-accion)]"}`}
                         value={pct}
                         max={100}
                         aria-label={`${row.label}: ${pct}%`}

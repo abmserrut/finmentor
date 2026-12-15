@@ -37,6 +37,7 @@ export type WorkspaceTab =
   | 'teacher'
   | 'hub'
   | 'about'
+  | 'profile'
   | 'privacy';
 
 export type ProfileMode =
@@ -48,6 +49,12 @@ export type ProfileMode =
   | 'launchpad';
 
 export type PayCycle = 'quincenal' | 'biweekly' | 'monthly_12' | 'monthly_14';
+
+export type MonthlyPriority =
+  | 'emergency_buffer'
+  | 'debt_control'
+  | 'category_envelopes'
+  | 'hybrid_commute';
 
 export type TransactionCategory =
   | 'housing_utilities'
@@ -75,6 +82,8 @@ export interface PrivacySettings {
   localOnly: boolean;
   aiEnabled: boolean;
 }
+
+export interface NotificationSettings{budgetLimitsEnabled:boolean;riskySpendEnabled:boolean;tipsEnabled:boolean;soundEnabled:boolean;vibrationEnabled:boolean;browserNotificationsEnabled:boolean;}
 
 export type PayrollInputMode = 'gross' | 'net';
 
@@ -105,6 +114,8 @@ export interface UserProfile {
   id: string;
   name: string;
   localizedName?: LocalizedText;
+  /** Local-only profile photo. Only sanitized PNG, JPEG, or WebP data URLs are persisted. */
+  avatarDataUrl?: string;
   roleLabel: string;
   localizedRole?: LocalizedText;
   language: LanguageCode;
@@ -113,6 +124,7 @@ export interface UserProfile {
   countryCode?: CountryPresetCode;
   currency: CurrencyCode;
   payCycle: PayCycle;
+  monthlyPriority?: MonthlyPriority;
   householdSize: number;
   age: number;
   incomePerCycle: number;
@@ -121,6 +133,7 @@ export interface UserProfile {
   businessTaxReserveRate: number;
   gigInputs: GigInputs;
   privacySettings: PrivacySettings;
+  notificationSettings?: NotificationSettings;
   tourCompleted: boolean;
 }
 
@@ -218,7 +231,7 @@ export interface AnonymizedSummary {
 }
 
 /**
- * Standardized /api/mentor contract — kept strictly unchanged for Phase 2 swap.
+ * Standardized /api/mentor contract, kept strictly unchanged for Phase 2 swap.
  */
 export interface MentorRequest {
   mode: MentorMode;

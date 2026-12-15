@@ -1030,7 +1030,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
       </section>
 
       {/* Activity Table */}
-      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+      <section className="fm-gradient-border rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h2 className="font-display text-lg font-semibold">
             {lang === 'es' ? 'Historial de movimientos' : 'Activity history'}{' '}

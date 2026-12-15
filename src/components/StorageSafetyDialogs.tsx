@@ -101,6 +101,7 @@ export const StorageAlertBanner: React.FC<StorageAlertBannerProps> = ({
 export type PendingOverwriteAction =
   | {kind: 'persona_switch'; preset: PersonaPreset}
   | {kind: 'start_blank'}
+  | {kind: 'start_guided'}
   | {kind: 'restore_json'; nextState: AppState; exportedAt?: string}
   | {kind: 'restore_snapshot'; snapshot: StateSnapshot};
 
@@ -210,6 +211,19 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
             lang === 'es'
               ? 'Crear un perfil en blanco reemplazará tu espacio actual cuando completes el asistente.'
               : 'Creating a blank profile will replace your current workspace once you finish setup.',
+          confirmLabel:
+            lang === 'es' ? 'Guardar punto de guardado y continuar' : 'Save restore point and continue',
+        };
+      case 'start_guided':
+        return {
+          title:
+            lang === 'es'
+              ? '¿Crear un perfil nuevo con el Tutor?'
+              : 'Create a new profile with the Tutor?',
+          lead:
+            lang === 'es'
+              ? 'La guía del Tutor reemplazará tu espacio actual cuando confirmes el resumen final.'
+              : 'The Tutor guide will replace your current workspace once you confirm the final summary.',
           confirmLabel:
             lang === 'es' ? 'Guardar punto de guardado y continuar' : 'Save restore point and continue',
         };

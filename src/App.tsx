@@ -11,6 +11,7 @@ import {
   Shield,
   Sun,
   Target,
+  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -19,7 +20,6 @@ import type {
   AppState,
   CountryPresetCode,
   CurrencyCode,
-  CategoryEnvelope,
   DebtAccount,
   GigInputs,
   LanguageCode,
@@ -29,7 +29,7 @@ import type {
   TransactionCategory,
   WorkspaceTab,
 } from './types/finance';
-import {UI_COPY, getProfileDisplayName} from './services/i18nService';
+import {UI_COPY, getProfileDisplayName, getRoleDisplayLabel} from './services/i18nService';
 import {PERSONA_PRESETS, type PersonaPreset} from './services/personasData';
 import {
   COUNTRY_PAYROLL_PRESETS,
@@ -62,11 +62,15 @@ import {
   PWAInstallButton,
 } from './components/BrandLogo';
 import {PersonaLauncher} from './components/PersonaLauncher';
+import {GuidedOnboardingWizard} from './components/GuidedOnboardingWizard';
 import {ProfileWizardModal} from './components/ProfileWizardModal';
+import {ProfileAvatar} from './components/ProfileAvatar';
 import {PayrollModal, type PayrollModalSavePayload} from './components/PayrollModal';
 import {AppTourModal} from './components/AppTourModal';
 import {QuickLogSheet} from './components/QuickLogSheet';
 import {OverviewView} from './components/OverviewView';
+import {ProfileView} from './components/ProfileView';
+import {NotificationBell} from './components/NotificationBell';
 import {LedgerCsvView} from './components/LedgerCsvView';
 import {SimulatorEmpowermentView} from './components/SimulatorEmpowermentView';
 import {TeacherView} from './components/TeacherView';
@@ -119,6 +123,7 @@ export default function App() {
   const [showTour, setShowTour] = useState(false);
   const [showQuickLog, setShowQuickLog] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
+  const [showGuidedWizard, setShowGuidedWizard] = useState(false);
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [showTutorDrawer, setShowTutorDrawer] = useState(false);
   const [countryBanner, setCountryBanner] = useState<{
@@ -331,6 +336,14 @@ export default function App() {
     setShowWizard(true);
   };
 
+  const handleStartGuided = () => {
+    if (hasExistingWorkspaceData(appState)) {
+      setPendingAction({kind: 'start_guided'});
+      return;
+    }
+    setShowGuidedWizard(true);
+  };
+
   const handleCompleteWizard = (nextState: AppState) => {
     setLauncherCountry(getProfileCountryCode(nextState.profile));
     setLauncherLanguage(nextState.profile.language);
@@ -339,6 +352,7 @@ export default function App() {
     setRestoreNotice(null);
     persistState(nextState);
     setShowWizard(false);
+    setShowGuidedWizard(false);
     setActiveTab('overview');
   };
 
@@ -391,6 +405,14 @@ export default function App() {
         await refreshSnapshots();
         setPendingAction(null);
         setShowWizard(true);
+        return;
+      }
+
+      if (pendingAction.kind === 'start_guided') {
+        await storageRepository.saveSnapshot(appState, 'start_blank');
+        await refreshSnapshots();
+        setPendingAction(null);
+        setShowGuidedWizard(true);
         return;
       }
 
@@ -508,6 +530,7 @@ export default function App() {
           onToggleTheme={() => setIsDark((d) => !d)}
           onSelectPersona={handleSelectPersona}
           onStartBlank={handleStartBlank}
+          onStartGuided={handleStartGuided}
           onOpenAbout={() => {
             const base = appState ?? (JSON.parse(JSON.stringify(PERSONA_PRESETS[0].state)) as AppState);
             persistState({
@@ -523,6 +546,13 @@ export default function App() {
           initialLanguage={launcherLanguage}
           initialCountry={launcherCountry}
           onClose={() => setShowWizard(false)}
+          onComplete={handleCompleteWizard}
+        />
+        <GuidedOnboardingWizard
+          isOpen={showGuidedWizard}
+          initialLanguage={launcherLanguage}
+          initialCountry={launcherCountry}
+          onClose={() => setShowGuidedWizard(false)}
           onComplete={handleCompleteWizard}
         />
         <WorkspaceConfirmModal
@@ -944,18 +974,19 @@ export default function App() {
     {id: 'hub', label: copy.nav.hub, icon: <Target className="h-4 w-4" />},
     {id: 'about', label: copy.nav.about, icon: <Info className="h-4 w-4" />},
     {id: 'privacy', label: copy.nav.privacy, icon: <Shield className="h-4 w-4" />},
+    {id: 'profile', label: copy.nav.profile, icon: <UserRound className="h-4 w-4" />},
   ];
 
   const hasBlockingModal =
     showTour ||
     showQuickLog ||
     showWizard ||
+    showGuidedWizard ||
     showPayrollModal ||
-    showMobileMenu ||
     pendingAction !== null;
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] pb-32 md:pb-16">
+    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <div
         aria-hidden="true"
         className="fm-canvas-atmosphere pointer-events-none fixed inset-0 z-0"
@@ -970,7 +1001,7 @@ export default function App() {
               className="inline-flex w-full items-center rounded-xl py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
             >
               <FinMentorLockup
-                variant="badge"
+                variant="bare"
                 iconSize={42}
                 wordmarkClassName="text-[20px] leading-none"
               />
@@ -1005,8 +1036,33 @@ export default function App() {
           <div className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
+              onClick={() => setActiveTab('profile')}
+              aria-current={activeTab === 'profile' ? 'page' : undefined}
+              className={`fm-gradient-border flex w-full min-w-0 items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${
+                activeTab === 'profile'
+                  ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)]/45'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
+              }`}
+            >
+              <ProfileAvatar
+                name={getProfileDisplayName(profile, lang)}
+                avatarDataUrl={profile.avatarDataUrl}
+                size="sm"
+                alt={getProfileDisplayName(profile, lang)}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                  {getProfileDisplayName(profile, lang)}
+                </p>
+                <p className="truncate text-[11px] text-[var(--text-muted)]">
+                  {getRoleDisplayLabel(profile, lang)}
+                </p>
+              </div>
+            </button>
+            <button
+              type="button"
               onClick={handleReturnToLauncher}
-              className="flex min-h-[40px] w-full items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium hover:border-[var(--accent-emerald)]"
+              className="fm-btn-secondary fm-gradient-border flex min-h-[40px] w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium"
             >
               <Users className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
               <span className="truncate">{copy.actions.switchPersona}</span>
@@ -1018,8 +1074,8 @@ export default function App() {
         {/* Main Viewport */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Compact Sticky Rounded Brand Bar: mobile = Brand + ES|EN + Menu; desktop = tab + full controls */}
-          <div className="sticky top-0 z-30 bg-[var(--bg-canvas)]/90 px-3 pt-2.5 pb-1 backdrop-blur-md sm:px-6 sm:pt-3">
-            <header className="flex h-14 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 shadow-sm sm:gap-3 sm:px-4">
+          <div className="sticky top-0 z-30 pointer-events-none px-3 pt-2.5 pb-1 sm:px-6 sm:pt-3">
+            <header className="pointer-events-auto flex h-14 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-3 shadow-sm backdrop-blur-md sm:gap-3 sm:px-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <button
                   type="button"
@@ -1027,7 +1083,7 @@ export default function App() {
                   className="inline-flex min-w-0 items-center rounded-xl py-1 text-left md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
                 >
                   <FinMentorLockup
-                    variant="badge"
+                    variant="bare"
                     iconSize={38}
                     wordmarkClassName="text-[19px] leading-none"
                   />
@@ -1038,6 +1094,12 @@ export default function App() {
               </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <NotificationBell
+                state={appState}
+                onUpdateSettings={(notificationSettings) => handleUpdateProfile({notificationSettings})}
+                onNavigate={setActiveTab}
+                onAskTutor={() => setShowTutorDrawer(true)}
+              />
               <div
                 role="group"
                 aria-label={copy.actions.languageGroupLabel}
@@ -1134,7 +1196,7 @@ export default function App() {
               <div className="w-full rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-2xl pb-safe">
                 <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
                   <FinMentorLockup
-                    variant="badge"
+                    variant="bare"
                     iconSize={38}
                     interactive={false}
                     pulseDot={false}
@@ -1149,6 +1211,35 @@ export default function App() {
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('profile');
+                    setShowMobileMenu(false);
+                  }}
+                  className="fm-gradient-border mt-3 flex w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-left"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ProfileAvatar
+                      name={getProfileDisplayName(profile, lang)}
+                      avatarDataUrl={profile.avatarDataUrl}
+                      size="md"
+                      alt={getProfileDisplayName(profile, lang)}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                        {getProfileDisplayName(profile, lang)}
+                      </p>
+                      <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                        {getRoleDisplayLabel(profile, lang)}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-semibold text-[var(--accent-emerald)]">
+                    {lang === 'es' ? 'Mi perfil' : 'Profile'}
+                  </span>
+                </button>
 
                 <div className="mt-4 space-y-4">
                   <div>
@@ -1243,7 +1334,7 @@ export default function App() {
                         setShowMobileMenu(false);
                         handleReturnToLauncher();
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold"
+                      className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold"
                     >
                       <Users className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
                       <span>{copy.actions.switchPersona}</span>
@@ -1256,13 +1347,14 @@ export default function App() {
           )}
 
           {/* Mobile secondary switcher when inside Hub/About/Privacy */}
-          {(activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy') && (
+          {(activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy' || activeTab === 'profile') && (
             <div className="flex items-center gap-1 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
               {(
                 [
                   {id: 'hub', label: lang === 'es' ? 'Retos' : 'Guides'},
                   {id: 'about', label: lang === 'es' ? 'Misión' : 'Mission'},
                   {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
+                  {id: 'profile', label: lang === 'es' ? 'Perfil' : 'Profile'},
                 ] as const
               ).map((sub) => (
                 <button
@@ -1288,7 +1380,7 @@ export default function App() {
             </div>
           )}
 
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+          <main className="mx-auto w-full max-w-6xl flex-1 p-4 pb-24 sm:p-6 md:pb-10">
             <StorageAlertBanner
               alert={storageAlert}
               lang={lang}
@@ -1498,6 +1590,19 @@ export default function App() {
                 onWipeAllData={() => {
                   void handleWipeAllData();
                 }}
+              />
+            )}
+
+            {activeTab === 'profile' && (
+              <ProfileView
+                state={appState}
+                onUpdateProfile={handleUpdateProfile}
+                onChangeCountry={handleChangeCountry}
+                onOpenPayroll={() => setShowPayrollModal(true)}
+                onOpenQuickLog={() => setShowQuickLog(true)}
+                onOpenTour={() => setShowTour(true)}
+                onSwitchPersona={handleReturnToLauncher}
+                onNavigate={setActiveTab}
               />
             )}
 

@@ -4,6 +4,7 @@ import type {
   CountryPresetCode,
   CurrencyCode,
   LanguageCode,
+  MonthlyPriority,
   PayrollSettings,
   DebtAccount,
   PayCycle,
@@ -13,6 +14,7 @@ import type {
   SubscriptionItem,
   Transaction,
   TransactionCategory,
+  UserProfile,
 } from '../types/finance';
 import {REGION_CONFIGS, getLanguage} from './i18nService';
 import {
@@ -36,6 +38,42 @@ export const MAX_SNAPSHOTS = 5;
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
 
 const VALID_REGIONS: RegionCode[] = ['es-PA', 'es-419', 'en-US', 'es-ES', 'en-EU'];
+const VALID_PRIORITIES: MonthlyPriority[] = [
+  'emergency_buffer',
+  'debt_control',
+  'category_envelopes',
+  'hybrid_commute',
+];
+export const MAX_AVATAR_DATA_URL_LENGTH = 160_000;
+const AVATAR_DATA_URL_PREFIXES = [
+  'data:image/png;base64,',
+  'data:image/jpeg;base64,',
+  'data:image/webp;base64,',
+] as const;
+const AVATAR_BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * Accepts only local raster photos. HTTP URLs, SVG data URLs, oversized
+ * payloads, and any other data URL type are dropped completely.
+ */
+export function sanitizeAvatarDataUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_AVATAR_DATA_URL_LENGTH) return undefined;
+  const prefix = AVATAR_DATA_URL_PREFIXES.find((candidate) => trimmed.startsWith(candidate));
+  if (!prefix) return undefined;
+  const payload = trimmed.slice(prefix.length);
+  if (!payload || !AVATAR_BASE64_PATTERN.test(payload)) return undefined;
+  return trimmed;
+}
+
+function withSanitizedAvatar(profile: UserProfile): UserProfile {
+  const avatarDataUrl = sanitizeAvatarDataUrl(profile.avatarDataUrl);
+  if (avatarDataUrl) return {...profile, avatarDataUrl};
+  const next = {...profile};
+  delete next.avatarDataUrl;
+  return next;
+}
 
 function isValidRegion(value: unknown): value is RegionCode {
   return typeof value === 'string' && VALID_REGIONS.includes(value as RegionCode);
@@ -238,6 +276,10 @@ export function migrateAppState(raw: unknown): AppState | null {
   const countryCode: CountryPresetCode = isValidCountryPreset(record.profile.countryCode)
     ? record.profile.countryCode
     : resolveCountryFromRegion(region, currency);
+  const avatarDataUrl = sanitizeAvatarDataUrl(record.profile.avatarDataUrl);
+  const monthlyPriority = VALID_PRIORITIES.find(
+    (priority) => priority === record.profile?.monthlyPriority,
+  );
 
   let migratedPayroll: PayrollSettings | undefined;
   if (record.profile.payroll && typeof record.profile.payroll === 'object') {
@@ -264,6 +306,7 @@ export function migrateAppState(raw: unknown): AppState | null {
           : language === 'es'
             ? 'Mi perfil FinMentor'
             : 'My FinMentor profile',
+      ...(avatarDataUrl ? {avatarDataUrl} : {}),
       localizedName:
         record.profile.localizedName ??
         (!record.profile.name || record.profile.name === matchedPreset?.profile.name
@@ -286,6 +329,7 @@ export function migrateAppState(raw: unknown): AppState | null {
       countryCode,
       currency,
       payCycle: VALID_CYCLES.find((c) => c === record.profile?.payCycle) ?? regionCfg.defaultPayCycle,
+      ...(monthlyPriority ? {monthlyPriority} : {}),
       householdSize:
         typeof record.profile.householdSize === 'number' &&
         Number.isFinite(record.profile.householdSize) &&
@@ -313,6 +357,7 @@ export function migrateAppState(raw: unknown): AppState | null {
         aiEnabled: record.profile.privacySettings?.aiEnabled ?? true,
       },
       tourCompleted: Boolean(record.profile.tourCompleted),
+      ...(record.profile.notificationSettings && typeof record.profile.notificationSettings === 'object' ? {notificationSettings: {budgetLimitsEnabled: record.profile.notificationSettings.budgetLimitsEnabled !== false, riskySpendEnabled: record.profile.notificationSettings.riskySpendEnabled !== false, tipsEnabled: record.profile.notificationSettings.tipsEnabled !== false, soundEnabled: Boolean(record.profile.notificationSettings.soundEnabled), vibrationEnabled: Boolean(record.profile.notificationSettings.vibrationEnabled), browserNotificationsEnabled: Boolean(record.profile.notificationSettings.browserNotificationsEnabled)}} : {}),
     },
     transactions: migratedTxs,
     debts: migratedDebts,
@@ -563,6 +608,7 @@ export const storageRepository: FinanceStorageRepository = {
     const nextState: AppState = {
       ...state,
       schemaVersion: 3,
+      profile: withSanitizedAvatar(state.profile),
       lastUpdatedIso: new Date().toISOString(),
     };
     if (hasIndexedDb()) {
@@ -598,7 +644,7 @@ export const storageRepository: FinanceStorageRepository = {
       exportedAt: new Date().toISOString(),
       schemaVersion: '3.0',
       note: 'FinMentor backup copy. No raw bank files or bank credentials are stored.',
-      data: state,
+      data: {...state, profile: withSanitizedAvatar(state.profile)},
     };
     return JSON.stringify(sanitized, null, 2);
   },

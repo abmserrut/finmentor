@@ -37,6 +37,7 @@ export const WORKSPACE_TAB_CONTEXT_LABELS: Record<WorkspaceTab, Record<LanguageC
   hub: {es: 'Retos y recursos', en: 'Challenges & guides'},
   about: {es: 'Misión y privacidad', en: 'Mission & privacy'},
   privacy: {es: 'Privacidad y datos', en: 'Privacy & data'},
+  profile: {es: 'Mi perfil', en: 'My profile'},
 };
 
 /**
@@ -322,6 +323,10 @@ const TUTOR_SCREEN_TOPICS: Record<
       offer: 'an offer I can compare with the available support resources',
       habit: 'my challenges and resources for making progress',
     },
+  },
+  profile: {
+    es: {concept: 'mi perfil financiero y presupuesto', offer: 'un nuevo gasto frente a mi presupuesto', habit: 'ajustar metas y alertas de mi perfil'},
+    en: {concept: 'my financial profile and budget', offer: 'a new expense against my configured budget', habit: 'tuning goals and alerts in my profile'},
   },
   about: {
     es: {
