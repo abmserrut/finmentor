@@ -42,7 +42,7 @@ export function hasExistingWorkspaceData(state: AppState | null): boolean {
 }
 
 /**
- * Returns bilingual diagnostic banner copy for storage load, save, snapshot, and wipe errors.
+ * Returns bilingual diagnostic banner copy for storage load, save, restore point, and wipe errors.
  */
 export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode): StorageAlertCopy {
   if (lang === 'es') {
@@ -51,7 +51,7 @@ export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode):
         return {
           title: 'Datos locales dañados o ilegibles',
           description:
-            'No pudimos leer tu espacio guardado porque el formato local está dañado. Puedes reintentar la lectura, restaurar una copia JSON en Privacidad o iniciar un perfil nuevo.',
+            'No pudimos leer tu espacio guardado porque el formato local está dañado. Puedes reintentar la lectura, restaurar un archivo de respaldo en Privacidad o iniciar un perfil nuevo.',
           retryLabel: 'Reintentar lectura',
         };
       case 'storage_unavailable':
@@ -65,7 +65,7 @@ export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode):
         return {
           title: 'No pudimos guardar tus últimos cambios',
           description:
-            'El almacenamiento local rechazó la escritura (espacio lleno o modo restringido). Descarga una copia JSON para no perder tu progreso y reintenta.',
+            'El almacenamiento local rechazó la escritura (espacio lleno o modo restringido). Descarga una copia de respaldo para no perder tu progreso y reintenta.',
           retryLabel: 'Reintentar guardado',
         };
       case 'wipe_failed':
@@ -77,9 +77,9 @@ export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode):
         };
       case 'snapshot_failed':
         return {
-          title: 'No pudimos guardar la instantánea previa',
+          title: 'No pudimos guardar el punto de guardado previo',
           description:
-            'No se pudo crear el respaldo automático en este navegador. Descarga una copia JSON manualmente antes de continuar.',
+            'No se pudo crear el punto de guardado automático en este navegador. Descarga un archivo de respaldo antes de continuar.',
         };
     }
   }
@@ -89,7 +89,7 @@ export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode):
       return {
         title: 'Local workspace data is unreadable',
         description:
-          'We could not load your saved workspace because the stored format is corrupted. You can retry loading, restore a JSON backup in Privacy, or start fresh.',
+          'We could not load your saved workspace because the stored format is corrupted. You can retry loading, restore a backup file in Privacy, or start fresh.',
         retryLabel: 'Retry load',
       };
     case 'storage_unavailable':
@@ -103,7 +103,7 @@ export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode):
       return {
         title: 'Could not save your latest changes',
         description:
-          'Local storage rejected the write (full quota or restricted mode). Download a JSON backup right away so you do not lose changes, then retry.',
+          'Local storage rejected the write (full quota or restricted mode). Download a backup copy right away so you do not lose changes, then retry.',
         retryLabel: 'Retry save',
       };
     case 'wipe_failed':
@@ -115,9 +115,9 @@ export function getStorageAlertCopy(kind: StorageAlertKind, lang: LanguageCode):
       };
     case 'snapshot_failed':
       return {
-        title: 'Could not save automatic snapshot',
+        title: 'Could not save automatic restore point',
         description:
-          'We could not create the local safety snapshot in this browser. Download a JSON backup manually before continuing.',
+          'We could not create the local safety restore point in this browser. Download a backup file before continuing.',
       };
   }
 }
@@ -129,29 +129,29 @@ export function getBackupErrorMessage(errorCode: BackupErrorCode, lang: Language
   if (lang === 'es') {
     switch (errorCode) {
       case 'empty':
-        return 'El archivo de respaldo está vacío. Selecciona un archivo .json exportado desde FinMentor.';
+        return 'El archivo de respaldo está vacío. Selecciona un archivo exportado desde FinMentor.';
       case 'too_large':
         return 'El archivo supera el límite máximo de 5 MB permitido para copias de seguridad.';
       case 'invalid_json':
-        return 'El archivo no tiene formato JSON válido. Verifica que no esté incompleto o dañado.';
+        return 'No se pudo leer el archivo de respaldo. Verifica que no esté incompleto o dañado.';
       case 'unsupported_schema':
-        return 'Versión de esquema no compatible. Este archivo corresponde a una versión que esta app no soporta.';
+        return 'La versión de este archivo de respaldo no es compatible con la aplicación.';
       case 'invalid_state':
-        return 'El archivo JSON no contiene una estructura válida de perfil FinMentor.';
+        return 'El archivo no contiene un perfil FinMentor válido.';
     }
   }
 
   switch (errorCode) {
     case 'empty':
-      return 'The selected backup file is empty. Please choose a .json file exported from FinMentor.';
+      return 'The selected backup file is empty. Please choose a file exported from FinMentor.';
     case 'too_large':
       return 'The selected file exceeds the maximum 5 MB backup limit.';
     case 'invalid_json':
-      return 'The file does not contain valid JSON. Check that it is not truncated or corrupted.';
+      return 'The backup file could not be read. Check that it is not truncated or corrupted.';
     case 'unsupported_schema':
-      return 'Unsupported backup schema version. This file belongs to an incompatible version.';
+      return 'This backup file was created by an incompatible version of the app.';
     case 'invalid_state':
-      return 'The JSON file does not match a valid FinMentor workspace profile.';
+      return 'The file does not contain a valid FinMentor profile.';
   }
 }
 

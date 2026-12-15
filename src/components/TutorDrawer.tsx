@@ -49,13 +49,97 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   const [lastAsked, setLastAsked] = useState('');
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<MentorResponse | null>(null);
+  const [offerAmount, setOfferAmount] = useState('');
+  const [offerMonths, setOfferMonths] = useState('');
+  const [offerApr, setOfferApr] = useState('');
+  const [offerInstallment, setOfferInstallment] = useState('');
+  const [offerError, setOfferError] = useState('');
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const wasOpenRef = useRef(false);
 
-  const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments);
+  const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments, mode);
   const contextLabel = WORKSPACE_TAB_CONTEXT_LABELS[activeTab][lang];
+  const modeCopy = {
+    concept_teacher: {
+      caption: lang === 'es' ? 'Conceptos de esta pantalla' : 'Concepts for this screen',
+      placeholder:
+        lang === 'es'
+          ? '¿Qué concepto quieres entender?'
+          : 'Which concept would you like explained?',
+      helper:
+        lang === 'es'
+          ? 'Elige una sugerencia o pide una explicación sencilla.'
+          : 'Choose a suggestion or ask for a plain-language explanation.',
+    },
+    bank_offer: {
+      caption: lang === 'es' ? 'Revisa costos y ofertas' : 'Review costs and offers',
+      placeholder:
+        lang === 'es'
+          ? 'Describe una oferta, préstamo o cuota...'
+          : 'Describe an offer, loan, or payment...',
+      helper:
+        lang === 'es'
+          ? 'Compara el costo total, las cuotas y las señales de alerta antes de aceptar.'
+          : 'Compare total cost, payments, and warning signs before accepting.',
+    },
+    habit_coach: {
+      caption: lang === 'es' ? 'Tu siguiente paso' : 'Your next step',
+      placeholder:
+        lang === 'es'
+          ? '¿Qué pequeño paso financiero puedo dar?'
+          : 'What small financial step can I take?',
+      helper:
+        lang === 'es'
+          ? 'Busca una acción pequeña y realista para avanzar esta semana.'
+          : 'Find one small, realistic action to make progress this week.',
+    },
+  }[mode];
+
+  const handleOfferReview = (event: React.FormEvent) => {
+    event.preventDefault();
+    const amount = Number(offerAmount);
+    const months = Number(offerMonths);
+    const apr = offerApr ? Number(offerApr) : null;
+    const installment = offerInstallment ? Number(offerInstallment) : null;
+
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !Number.isInteger(months) ||
+      months <= 0 ||
+      (apr === null && installment === null) ||
+      (apr !== null && (!Number.isFinite(apr) || apr <= 0)) ||
+      (installment !== null && (!Number.isFinite(installment) || installment <= 0))
+    ) {
+      setOfferError(
+        lang === 'es'
+          ? 'Indica un monto, un plazo y una tasa anual o una cuota mensual válidos.'
+          : 'Enter a valid amount, term, and either an annual rate or monthly payment.',
+      );
+      return;
+    }
+
+    setOfferError('');
+    const offerDetails = [
+      `${lang === 'es' ? 'monto' : 'amount'} ${profile.currency} ${amount}`,
+      `${lang === 'es' ? 'plazo' : 'term'} ${months} ${lang === 'es' ? 'meses' : 'months'}`,
+      apr !== null
+        ? `${lang === 'es' ? 'tasa anual' : 'annual rate'} ${apr}%`
+        : '',
+      installment !== null
+        ? `${lang === 'es' ? 'cuota mensual' : 'monthly payment'} ${profile.currency} ${installment}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const prompt =
+      lang === 'es'
+        ? `Revisa esta oferta bancaria antes de firmar: ${offerDetails}. Calcula el costo total aproximado, señala los riesgos y dime qué debo confirmar.`
+        : `Review this bank offer before I sign: ${offerDetails}. Estimate the total cost, flag the risks, and tell me what to confirm.`;
+    void runPrompt(prompt, 'bank_offer');
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -114,7 +198,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
 
   return (
     <>
-      {/* Calm, margin-note floating trigger — zero bounce or pulsing effects */}
+      {/* Calm floating trigger with no bounce or pulsing effects */}
       {!isOpen && !hideTrigger && (
         <button
           ref={triggerRef}
@@ -228,12 +312,84 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
             })}
           </div>
 
+          {mode === 'bank_offer' && (
+            <details className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+                {lang === 'es' ? 'Revisar una oferta en un toque' : 'Check an offer in one step'}
+              </summary>
+              <form onSubmit={handleOfferReview} className="mt-3 space-y-2.5">
+                <div className="grid min-w-0 grid-cols-2 gap-2">
+                  <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                    {lang === 'es' ? `Monto (${profile.currency})` : `Amount (${profile.currency})`}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      value={offerAmount}
+                      onChange={(event) => setOfferAmount(event.target.value)}
+                      className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                    />
+                  </label>
+                  <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                    {lang === 'es' ? 'Plazo (meses)' : 'Term (months)'}
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={offerMonths}
+                      onChange={(event) => setOfferMonths(event.target.value)}
+                      className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                    />
+                  </label>
+                  <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                    {lang === 'es' ? 'Tasa anual (%)' : 'Annual rate (%)'}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      value={offerApr}
+                      onChange={(event) => setOfferApr(event.target.value)}
+                      className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                    />
+                  </label>
+                  <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                    {lang === 'es' ? `Cuota mensual (${profile.currency})` : `Monthly payment (${profile.currency})`}
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      value={offerInstallment}
+                      onChange={(event) => setOfferInstallment(event.target.value)}
+                      className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                    />
+                  </label>
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  {lang === 'es'
+                    ? 'Completa la tasa anual o la cuota mensual.'
+                    : 'Enter either the annual rate or monthly payment.'}
+                </p>
+                {offerError && (
+                  <p role="alert" className="text-[11px] text-[var(--accent-terracotta)]">
+                    {offerError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="fm-btn-secondary min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                >
+                  {lang === 'es' ? 'Analizar oferta' : 'Review offer'}
+                </button>
+              </form>
+            </details>
+          )}
+
+
           {/* Contextual starter prompts */}
           <div className="space-y-2">
             <p className="text-xs font-medium text-[var(--text-muted)]">
-              {lang === 'es'
-                ? 'Sugerencias para esta pantalla'
-                : 'Suggested for this screen'}
+              {modeCopy.caption}
             </p>
             <div className="flex flex-col gap-2">
               {suggestions.map((item) => (
@@ -321,9 +477,10 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
 
           {!loading && !response && (
             <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              {modeCopy.helper}{' '}
               {lang === 'es'
-                ? 'Toca una sugerencia o escribe tu duda en palabras simples. Tus datos de la pantalla de fondo no se pierden.'
-                : 'Tap a suggestion or ask in plain words. Your work on the screen behind stays untouched.'}
+                ? 'Tus datos de la pantalla de fondo no se pierden.'
+                : 'Your work on the screen behind stays untouched.'}
             </p>
           )}
         </div>
@@ -341,9 +498,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               placeholder={
-                lang === 'es'
-                  ? 'Escribe tu duda en lenguaje simple...'
-                  : 'Ask anything in plain language...'
+                modeCopy.placeholder
               }
               className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
             />

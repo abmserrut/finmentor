@@ -323,8 +323,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
         tone: 'error',
         text:
           lang === 'es'
-            ? 'Pega primero el contenido CSV para generar la vista previa.'
-            : 'Paste CSV content first to generate a preview.',
+            ? 'Pega primero la tabla universal para generar la vista previa.'
+            : 'Paste the bank statement table first to generate a preview.',
       });
       return;
     }
@@ -548,7 +548,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
         </section>
       )}
 
-      {/* Private Excel (.xlsx) & CSV Importer */}
+      {/* Private spreadsheet importer */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -556,8 +556,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
               <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
                 {lang === 'es'
-                  ? 'Lectura privada en tu equipo · Excel (.xlsx) y CSV hasta 5 MB / 5,000 filas'
-                  : 'Private on-device reading · Excel (.xlsx) & CSV up to 5 MB / 5,000 rows'}
+                  ? 'Lectura privada en tu equipo · Excel y hojas de movimientos hasta 5 MB / 5,000 filas'
+                  : 'Private on-device reading · Excel and bank statement tables up to 5 MB / 5,000 rows'}
               </span>
             </div>
             <h1 className="mt-1 font-display text-xl font-bold">
@@ -567,8 +567,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
               {lang === 'es'
-                ? 'Sube extractos en Excel (.xlsx) o CSV. Ocultamos números de tarjeta o cuenta al instante, descartamos el archivo original y conservamos compras repetidas legítimas del mismo día.'
-                : 'Upload Excel (.xlsx) or CSV statements. Account and card numbers are hidden right away, the original file is discarded, and legitimate same-day repeat purchases are preserved.'}
+                ? 'Sube extractos de Excel o hojas de movimientos. Ocultamos números de tarjeta o cuenta al instante, descartamos el archivo original y conservamos compras repetidas legítimas del mismo día.'
+                : 'Upload Excel statements or bank statement tables. Account and card numbers are hidden right away, the original file is discarded, and legitimate same-day repeat purchases are preserved.'}
             </p>
           </div>
 
@@ -638,8 +638,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
                   ? 'Leyendo archivo...'
                   : 'Reading file...'
                 : lang === 'es'
-                  ? 'Subir Excel o CSV'
-                  : 'Upload Excel or CSV'}
+                  ? 'Subir Excel o tabla de movimientos'
+                  : 'Upload Excel or bank statement table'}
             </span>
           </button>
           <button
@@ -654,10 +654,10 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
 
         <details className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
           <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
-            {lang === 'es' ? 'Pegar contenido CSV' : 'Paste CSV content'}
+            {lang === 'es' ? 'Pegar tabla universal' : 'Paste bank statement table'}
           </summary>
           <label htmlFor="ledger-pasted-csv" className="sr-only">
-            {lang === 'es' ? 'Contenido CSV' : 'CSV content'}
+            {lang === 'es' ? 'Contenido de la tabla' : 'Statement table contents'}
           </label>
           <textarea
             id="ledger-pasted-csv"
@@ -938,7 +938,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
               className="fm-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-45 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
-              <span>{lang === 'es' ? 'Descargar CSV' : 'Download CSV'}</span>
+              <span>{lang === 'es' ? 'Descargar hoja de movimientos' : 'Download bank statement table'}</span>
             </button>
           </div>
         </div>
@@ -956,7 +956,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               {lang === 'es'
                 ? 'Deja 1 o 2 plataformas activas al mes y pausa el resto sin renunciar a tu entretenimiento.'
-                : 'Keep 1–2 platforms active each month and pause idle ones without giving up fun.'}
+                : 'Keep 1 to 2 platforms active each month and pause idle ones without giving up fun.'}
             </p>
           </div>
           <div className="text-left sm:text-right">

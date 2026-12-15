@@ -409,8 +409,8 @@ export default function App() {
           kind: 'success',
           message:
             restoredLang === 'es'
-              ? `Copia restaurada: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos un snapshot previo.`
-              : `Backup restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous snapshot.`,
+              ? `Copia restaurada: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos un punto de guardado previo.`
+              : `Backup restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous restore point.`,
         });
         setPendingAction(null);
         return;
@@ -424,8 +424,8 @@ export default function App() {
             kind: 'error',
             message:
               activeLang === 'es'
-                ? 'La instantánea seleccionada ya no está disponible.'
-                : 'The selected snapshot is no longer available.',
+                ? 'El punto de guardado seleccionado ya no está disponible.'
+                : 'The selected restore point is no longer available.',
           });
           setPendingAction(null);
           return;
@@ -444,8 +444,8 @@ export default function App() {
           kind: 'success',
           message:
             restoredLang === 'es'
-              ? `Snapshot restaurado: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos una copia previa.`
-              : `Snapshot restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous copy.`,
+              ? `Punto de guardado restaurado: "${restoredName}" (${nextState.transactions.length} movimientos). Guardamos una copia previa.`
+              : `Restore point restored: "${restoredName}" (${nextState.transactions.length} transactions). Saved a previous copy.`,
         });
         setPendingAction(null);
       }

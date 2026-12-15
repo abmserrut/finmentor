@@ -1,9 +1,18 @@
-import React, {useState} from 'react';
-import {AlertTriangle, Search, Send, ShieldCheck} from 'lucide-react';
+import React, {useEffect, useRef, useState} from 'react';
+import {AlertTriangle, ChevronDown, Search, Send, ShieldCheck} from 'lucide-react';
 import type {AppState, GlossaryEntry, MentorMode, MentorResponse} from '../types/finance';
 import {buildAnonymizedSummary} from '../services/financeService';
 import {OFFLINE_GLOSSARY} from '../services/i18nService';
-import {TUTOR_MODE_TABS, askFinMentor} from '../services/mentorService';
+import {
+  TUTOR_MODE_TABS,
+  askFinMentor,
+  getContextualTutorPrompts,
+} from '../services/mentorService';
+import {
+  getCountryPayrollPreset,
+  getEffectiveAnnualPayments,
+  getProfileCountryCode,
+} from '../services/payrollService';
 import {TutorCompassIcon} from './BrandLogo';
 
 interface TeacherViewProps {
@@ -11,32 +20,14 @@ interface TeacherViewProps {
   onNavigatePrivacy: () => void;
 }
 
-const STARTER_PROMPTS = [
-  {
-    mode: 'bank_offer' as MentorMode,
-    es: 'Evalúa un préstamo de auto a 72 meses con salario quincenal',
-    en: 'Evaluate a 72-month car loan on a bi-weekly salary',
-  },
-  {
-    mode: 'bank_offer' as MentorMode,
-    es: '¿Me conviene invertir o pagar primero mi tarjeta al 24%?',
-    en: 'Should I invest or pay my 24% credit card first?',
-  },
-  {
-    mode: 'concept_teacher' as MentorMode,
-    es: '¿Cómo funcionan las tandas y qué riesgo tienen?',
-    en: 'How do rotating savings circles (tandas) work and what are the risks?',
-  },
-  {
-    mode: 'concept_teacher' as MentorMode,
-    es: 'Explícame qué es un fondo del S&P 500 frente a uno del banco',
-    en: 'Explain an S&P 500 index fund vs. a retail bank fund',
-  },
-];
-
 export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivacy}) => {
   const {profile, transactions, debts, subscriptions} = state;
   const lang = profile.language;
+  const activeCountry = getProfileCountryCode(profile);
+  const countryPreset = getCountryPayrollPreset(activeCountry);
+  const annualPayments = profile.payroll
+    ? getEffectiveAnnualPayments(profile.payroll)
+    : countryPreset.defaultAnnualPayments;
 
   const [mentorMode, setMentorMode] = useState<MentorMode>('concept_teacher');
   const [question, setQuestion] = useState('');
@@ -45,6 +36,97 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
 
   const [glossarySearch, setGlossarySearch] = useState('');
   const [glossaryCat, setGlossaryCat] = useState<'all' | GlossaryEntry['category']>('all');
+  const [expandedGlossaryIds, setExpandedGlossaryIds] = useState<Set<string>>(() => new Set());
+  const [offerAmount, setOfferAmount] = useState('');
+  const [offerMonths, setOfferMonths] = useState('');
+  const [offerApr, setOfferApr] = useState('');
+  const [offerInstallment, setOfferInstallment] = useState('');
+  const [offerError, setOfferError] = useState('');
+  const responseRef = useRef<HTMLDivElement | null>(null);
+
+  const contextualPrompts = getContextualTutorPrompts(
+    'teacher',
+    activeCountry,
+    annualPayments,
+    mentorMode,
+  );
+  const habitAwareness = [
+    debts.length > 0
+      ? lang === 'es'
+        ? `revisar mis ${debts.length} deuda${debts.length === 1 ? '' : 's'}`
+        : `review my ${debts.length} debt${debts.length === 1 ? '' : 's'}`
+      : lang === 'es'
+        ? 'mantener mis deudas bajo control'
+        : 'keep my debts under control',
+    state.envelopes?.length
+      ? lang === 'es'
+        ? 'ajustar mis límites de gasto'
+        : 'adjust my spending limits'
+      : lang === 'es'
+        ? 'definir límites para mis gastos'
+        : 'set spending limits',
+    state.savingsGoals?.length
+      ? lang === 'es'
+        ? 'avanzar en mis metas de ahorro'
+        : 'make progress on my savings goals'
+      : lang === 'es'
+        ? 'elegir una meta de ahorro'
+        : 'choose a savings goal',
+    profile.liquidSavings > 0
+      ? lang === 'es'
+        ? 'fortalecer mi colchón de emergencia'
+        : 'build up my emergency buffer'
+      : lang === 'es'
+        ? 'empezar un colchón de emergencia'
+        : 'start an emergency buffer',
+  ].join(lang === 'es' ? ', ' : ', ');
+  const starterPrompts =
+    mentorMode === 'habit_coach'
+      ? contextualPrompts.map((prompt, index) =>
+          index === 0
+            ? {
+                ...prompt,
+                es: `Ayúdame a elegir mi siguiente paso. Prioriza ${habitAwareness} y considera mis ${annualPayments} pagos anuales en ${countryPreset.countryLabel.es}.`,
+                en: `Help me choose my next step. Prioritize ${habitAwareness} and consider my ${annualPayments} annual payments in ${countryPreset.countryLabel.en}.`,
+              }
+            : prompt,
+        )
+      : contextualPrompts;
+  const modeCopy = {
+    concept_teacher: {
+      caption: lang === 'es' ? 'Preguntas para aprender' : 'Questions to learn',
+      placeholder:
+        lang === 'es'
+          ? '¿Qué concepto financiero quieres entender?'
+          : 'Which financial concept would you like explained?',
+      helper:
+        lang === 'es'
+          ? 'Aprende con ejemplos sencillos y adaptados a tu país.'
+          : 'Learn with simple examples adapted to your country.',
+    },
+    bank_offer: {
+      caption: lang === 'es' ? 'Preguntas para revisar ofertas' : 'Questions to review offers',
+      placeholder:
+        lang === 'es'
+          ? 'Describe el monto, plazo o cuota de una oferta...'
+          : 'Describe an offer amount, term, or payment...',
+      helper:
+        lang === 'es'
+          ? 'Compara el costo total y revisa las condiciones antes de aceptar.'
+          : 'Compare total cost and check the terms before accepting.',
+    },
+    habit_coach: {
+      caption: lang === 'es' ? 'Ideas para tu siguiente paso' : 'Ideas for your next step',
+      placeholder:
+        lang === 'es'
+          ? '¿Qué acción pequeña puedo tomar esta semana?'
+          : 'What small action can I take this week?',
+      helper:
+        lang === 'es'
+          ? 'Elige una acción realista para tus deudas, gastos o metas.'
+          : 'Choose a realistic action for your debts, spending, or goals.',
+    },
+  }[mentorMode];
 
   const runPrompt = async (q: string, chosenMode: MentorMode) => {
     const trimmed = q.trim();
@@ -74,9 +156,88 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
     void runPrompt(question, mentorMode);
   };
 
+  useEffect(() => {
+    if (response && !loading) {
+      responseRef.current?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+  }, [response, loading]);
+
+  const handleOfferReview = (event: React.FormEvent) => {
+    event.preventDefault();
+    const amount = Number(offerAmount);
+    const months = Number(offerMonths);
+    const apr = offerApr ? Number(offerApr) : null;
+    const installment = offerInstallment ? Number(offerInstallment) : null;
+
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !Number.isInteger(months) ||
+      months <= 0 ||
+      (apr === null && installment === null) ||
+      (apr !== null && (!Number.isFinite(apr) || apr <= 0)) ||
+      (installment !== null && (!Number.isFinite(installment) || installment <= 0))
+    ) {
+      setOfferError(
+        lang === 'es'
+          ? 'Indica un monto, un plazo y una tasa anual o una cuota mensual válidos.'
+          : 'Enter a valid amount, term, and either an annual rate or monthly payment.',
+      );
+      return;
+    }
+
+    setOfferError('');
+    const offerDetails = [
+      `${lang === 'es' ? 'monto' : 'amount'} ${profile.currency} ${amount}`,
+      `${lang === 'es' ? 'plazo' : 'term'} ${months} ${lang === 'es' ? 'meses' : 'months'}`,
+      apr !== null
+        ? `${lang === 'es' ? 'tasa anual' : 'annual rate'} ${apr}%`
+        : '',
+      installment !== null
+        ? `${lang === 'es' ? 'cuota mensual' : 'monthly payment'} ${profile.currency} ${installment}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const prompt =
+      lang === 'es'
+        ? `Revisa esta oferta bancaria antes de firmar: ${offerDetails}. Calcula el costo total aproximado, señala los riesgos y dime qué debo confirmar.`
+        : `Review this bank offer before I sign: ${offerDetails}. Estimate the total cost, flag the risks, and tell me what to confirm.`;
+    void runPrompt(prompt, 'bank_offer');
+  };
+
+  const toggleGlossaryDetails = (id: string) => {
+    setExpandedGlossaryIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleAskAboutGlossary = (item: GlossaryEntry) => {
+    const chosenMode: MentorMode = item.category === 'debt' ? 'bank_offer' : 'concept_teacher';
+    const questionText =
+      lang === 'es'
+        ? `Explícame ${item.term.es}. Usa este ejemplo: ${item.realExample.es}${item.redFlag ? ` También explica esta alerta: ${item.redFlag.es}` : ''}`
+        : `Explain ${item.term.en}. Use this example: ${item.realExample.en}${item.redFlag ? ` Also explain this warning: ${item.redFlag.en}` : ''}`;
+    void runPrompt(questionText, chosenMode);
+  };
+
   const filteredGlossary = OFFLINE_GLOSSARY.filter((entry) => {
     const matchesCat = glossaryCat === 'all' || entry.category === glossaryCat;
-    const text = `${entry.term.es} ${entry.term.en} ${entry.plainExplanation.es} ${entry.plainExplanation.en}`.toLowerCase();
+    const text = [
+      entry.term.es,
+      entry.term.en,
+      entry.plainExplanation.es,
+      entry.plainExplanation.en,
+      entry.realExample.es,
+      entry.realExample.en,
+      entry.redFlag?.es ?? '',
+      entry.redFlag?.en ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
     return matchesCat && text.includes(glossarySearch.toLowerCase());
   });
 
@@ -120,13 +281,19 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
         </div>
 
         {/* Mode Tabs */}
-        <div className="mt-4 flex flex-wrap gap-1.5 rounded-xl bg-[var(--bg-subtle)] p-1">
+        <div
+          role="tablist"
+          aria-label={lang === 'es' ? 'Modo de ayuda del tutor' : 'Tutor help mode'}
+          className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl bg-[var(--bg-subtle)] p-1"
+        >
           {TUTOR_MODE_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={mentorMode === tab.id}
               onClick={() => setMentorMode(tab.id)}
-              className={`min-h-[38px] flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] min-w-0 rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors ${
                 mentorMode === tab.id
                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -137,17 +304,17 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
           ))}
         </div>
 
-        {/* Starter Question Buttons */}
+        {/* Mode-aware starter question buttons */}
         <div className="mt-4">
           <p className="text-xs font-medium text-[var(--text-muted)]">
-            {lang === 'es' ? 'Preguntas frecuentes en un toque:' : 'Popular starter questions:'}
+            {modeCopy.caption}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {STARTER_PROMPTS.map((sp) => (
+            {starterPrompts.map((sp) => (
               <button
-                key={sp.en}
+                key={sp.id}
                 type="button"
-                onClick={() => void runPrompt(sp[lang], sp.mode)}
+                onClick={() => void runPrompt(sp[lang], mentorMode)}
                 className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-left text-xs font-medium hover:border-[var(--accent-emerald)]"
               >
                 {sp[lang]}
@@ -155,6 +322,79 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
             ))}
           </div>
         </div>
+
+        {mentorMode === 'bank_offer' && (
+          <details className="mt-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+              {lang === 'es' ? 'Revisar una oferta en un toque' : 'Check an offer in one step'}
+            </summary>
+            <form onSubmit={handleOfferReview} className="mt-3 space-y-2.5">
+              <div className="grid min-w-0 grid-cols-2 gap-2">
+                <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                  {lang === 'es' ? `Monto (${profile.currency})` : `Amount (${profile.currency})`}
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    value={offerAmount}
+                    onChange={(event) => setOfferAmount(event.target.value)}
+                    className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                  />
+                </label>
+                <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                  {lang === 'es' ? 'Plazo (meses)' : 'Term (months)'}
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={offerMonths}
+                    onChange={(event) => setOfferMonths(event.target.value)}
+                    className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                  />
+                </label>
+                <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                  {lang === 'es' ? 'Tasa anual (%)' : 'Annual rate (%)'}
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    value={offerApr}
+                    onChange={(event) => setOfferApr(event.target.value)}
+                    className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                  />
+                </label>
+                <label className="min-w-0 text-[11px] text-[var(--text-secondary)]">
+                  {lang === 'es' ? `Cuota mensual (${profile.currency})` : `Monthly payment (${profile.currency})`}
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    value={offerInstallment}
+                    onChange={(event) => setOfferInstallment(event.target.value)}
+                    className="mt-1 min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 text-xs"
+                  />
+                </label>
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)]">
+                {lang === 'es'
+                  ? 'Completa la tasa anual o la cuota mensual.'
+                  : 'Enter either the annual rate or monthly payment.'}
+              </p>
+              {offerError && (
+                <p role="alert" className="text-[11px] text-[var(--accent-terracotta)]">
+                  {offerError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={loading}
+                className="fm-btn-secondary min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+              >
+                {lang === 'es' ? 'Analizar oferta' : 'Review offer'}
+              </button>
+            </form>
+          </details>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
           <label htmlFor="mentor-question" className="sr-only">
@@ -165,12 +405,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
             type="text"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder={
-              lang === 'es'
-                ? 'Ej. ¿Qué significa interés compuesto o cómo evitar pagos mínimos?'
-                : 'e.g. What is compound interest or should I take a 0% store financing plan?'
-            }
-            className="min-h-[44px] flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+            placeholder={modeCopy.placeholder}
+            className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
           />
           <button
             type="submit"
@@ -189,9 +425,14 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
             </span>
           </button>
         </form>
+        <p className="mt-2 text-xs text-[var(--text-muted)]">{modeCopy.helper}</p>
 
         {response && (
-          <div className="mt-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">
+          <div
+            ref={responseRef}
+            id="mentor-answer-card"
+            className="mt-5 scroll-mt-24 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
               <span className="font-medium text-[var(--accent-emerald)]">
                 {response.source === 'gemini_api'
@@ -235,7 +476,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
         id="glossary-section"
         className="scroll-mt-20 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
       >
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2.5">
             <TutorCompassIcon size={22} />
             <div>
@@ -252,8 +493,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex min-w-0 flex-col gap-2">
+            <div className="relative w-full md:w-auto">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
@@ -267,30 +508,69 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
                 value={glossarySearch}
                 onChange={(e) => setGlossarySearch(e.target.value)}
                 placeholder={lang === 'es' ? 'Buscar término...' : 'Search term...'}
-                className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs"
+                className="min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs md:w-56"
               />
             </div>
-
-            <select
-              aria-label={lang === 'es' ? 'Filtrar tema del glosario' : 'Filter glossary topic'}
-              value={glossaryCat}
-              onChange={(e) => setGlossaryCat(e.target.value as 'all' | GlossaryEntry['category'])}
-              className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
-            >
-              <option value="all">{lang === 'es' ? 'Todos los temas' : 'All topics'}</option>
-              <option value="informal">{lang === 'es' ? 'Día a día / Informal' : 'Everyday / Informal'}</option>
-              <option value="debt">{lang === 'es' ? 'Deudas y alertas' : 'Debt & warnings'}</option>
-              <option value="formal">{lang === 'es' ? 'Conceptos clave' : 'Core concepts'}</option>
-              <option value="investing">{lang === 'es' ? 'Inversión' : 'Investing'}</option>
-            </select>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={lang === 'es' ? 'Categorías del glosario' : 'Glossary categories'}>
+          {[
+            {id: 'all', es: 'Todos', en: 'All'},
+            {id: 'informal', es: 'Día a día', en: 'Everyday'},
+            {id: 'debt', es: 'Deudas y alertas', en: 'Debt & warnings'},
+            {id: 'formal', es: 'Conceptos clave', en: 'Core concepts'},
+            {id: 'investing', es: 'Inversión', en: 'Investing'},
+          ].map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              aria-pressed={glossaryCat === category.id}
+              onClick={() => setGlossaryCat(category.id as 'all' | GlossaryEntry['category'])}
+              className={`min-h-[36px] rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)] ${
+                glossaryCat === category.id
+                  ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--text-primary)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-emerald)]'
+              }`}
+            >
+              {category[lang]}
+            </button>
+          ))}
+        </div>
+
+        <p className="mt-3 text-xs text-[var(--text-muted)]" aria-live="polite">
+          {lang === 'es'
+            ? `${filteredGlossary.length} ${filteredGlossary.length === 1 ? 'resultado' : 'resultados'}`
+            : `${filteredGlossary.length} ${filteredGlossary.length === 1 ? 'result' : 'results'}`}
+        </p>
+
+        {filteredGlossary.length === 0 ? (
+          <div className="mt-4 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5 text-center">
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              {lang === 'es' ? 'No encontramos términos' : 'No terms found'}
+            </p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              {lang === 'es'
+                ? 'Prueba otra búsqueda o limpia los filtros.'
+                : 'Try another search or clear the filters.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setGlossarySearch('');
+                setGlossaryCat('all');
+              }}
+              className="fm-btn-secondary mt-3 min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              {lang === 'es' ? 'Limpiar filtros' : 'Clear filters'}
+            </button>
+          </div>
+        ) : (
+        <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2">
           {filteredGlossary.map((item) => (
             <article
               key={item.id}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+              className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
             >
               <p className="text-[11px] font-medium text-[var(--text-muted)]">
                 {item.category === 'informal'
@@ -313,18 +593,72 @@ export const TeacherView: React.FC<TeacherViewProps> = ({state, onNavigatePrivac
               <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                 {item.plainExplanation[lang]}
               </p>
-              <p className="mt-2 font-mono text-[11px] tabular-nums text-[var(--accent-emerald)]">
-                {item.realExample[lang]}
-              </p>
-              {item.redFlag && (
-                <p className="mt-2 flex items-start gap-1.5 text-[11px] font-medium text-[var(--accent-terracotta)]">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{item.redFlag[lang]}</span>
-                </p>
+              <button
+                type="button"
+                aria-expanded={expandedGlossaryIds.has(item.id)}
+                aria-controls={`glossary-details-${item.id}`}
+                onClick={() => toggleGlossaryDetails(item.id)}
+                className="mt-3 inline-flex min-h-[36px] items-center gap-1.5 text-left text-xs font-semibold text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+              >
+                <span>
+                  {expandedGlossaryIds.has(item.id)
+                    ? lang === 'es'
+                      ? 'Ocultar señales y ejemplo'
+                      : 'Hide warning signs and example'
+                    : lang === 'es'
+                      ? 'Revisar señales de alerta y ejemplo'
+                      : 'Check warning signs and example'}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform ${expandedGlossaryIds.has(item.id) ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {expandedGlossaryIds.has(item.id) && (
+                <div
+                  id={`glossary-details-${item.id}`}
+                  className="mt-2 space-y-2 rounded-lg bg-[var(--bg-surface)] p-3"
+                >
+                  {item.redFlag && (
+                    <p className="flex min-w-0 items-start gap-1.5 text-[11px] font-medium text-[var(--accent-terracotta)]">
+                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{item.redFlag[lang]}</span>
+                    </p>
+                  )}
+                  {!item.redFlag && (
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      {lang === 'es'
+                        ? 'Este concepto no tiene una señal de alerta específica.'
+                        : 'No specific warning sign is listed for this concept.'}
+                    </p>
+                  )}
+                  <div>
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      {lang === 'es' ? 'Ejemplo paso a paso' : 'Example step by step'}
+                    </p>
+                    <ol className="mt-1 list-decimal space-y-1 pl-4 font-mono text-[11px] leading-relaxed tabular-nums text-[var(--accent-emerald)]">
+                      {item.realExample[lang].split(/\s+=\s+/).map((step, index) => (
+                        <li key={`${item.id}-example-${index}`} className="break-words">
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
               )}
+              <button
+                type="button"
+                onClick={() => handleAskAboutGlossary(item)}
+                disabled={loading}
+                className="fm-btn-secondary mt-3 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                {lang === 'es' ? 'Preguntar al Tutor' : 'Ask Tutor about this'}
+              </button>
             </article>
           ))}
         </div>
+        )}
       </section>
     </div>
   );
