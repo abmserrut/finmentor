@@ -81,7 +81,7 @@ export const StorageAlertBanner: React.FC<StorageAlertBannerProps> = ({
           >
             <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
             <span>
-              {lang === 'es' ? 'Descargar respaldo JSON' : 'Download JSON backup'}
+              {lang === 'es' ? 'Descargar archivo de respaldo' : 'Download backup file'}
             </span>
           </button>
         )}
@@ -198,7 +198,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
               ? 'Vas a cargar un perfil de ejemplo sobre tu espacio actual.'
               : 'You are about to load an example profile over your current workspace.',
           confirmLabel:
-            lang === 'es' ? 'Guardar snapshot y cambiar' : 'Save snapshot & switch',
+            lang === 'es' ? 'Guardar punto de guardado y cambiar' : 'Save restore point and switch',
         };
       case 'start_blank':
         return {
@@ -211,7 +211,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
               ? 'Crear un perfil en blanco reemplazará tu espacio actual cuando completes el asistente.'
               : 'Creating a blank profile will replace your current workspace once you finish setup.',
           confirmLabel:
-            lang === 'es' ? 'Guardar snapshot y continuar' : 'Save snapshot & continue',
+            lang === 'es' ? 'Guardar punto de guardado y continuar' : 'Save restore point and continue',
         };
       case 'restore_json': {
         const targetName = getProfileDisplayName(action.nextState.profile, lang);
@@ -221,28 +221,28 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
         return {
           title:
             lang === 'es'
-              ? '¿Restaurar copia de seguridad JSON?'
-              : 'Restore JSON backup copy?',
+              ? '¿Restaurar archivo de respaldo?'
+              : 'Restore backup file?',
           lead:
             lang === 'es'
               ? `Se cargará "${targetName}" (${action.nextState.transactions.length} movimientos, ${action.nextState.profile.currency})${exportedNote ? ` · exportado el ${exportedNote}` : ''}.`
               : `This loads "${targetName}" (${action.nextState.transactions.length} transactions, ${action.nextState.profile.currency})${exportedNote ? ` · exported ${exportedNote}` : ''}.`,
           confirmLabel:
-            lang === 'es' ? 'Guardar snapshot y restaurar' : 'Save snapshot & restore',
+            lang === 'es' ? 'Guardar punto de guardado y restaurar' : 'Save restore point and restore',
         };
       }
       case 'restore_snapshot':
         return {
           title:
             lang === 'es'
-              ? '¿Restaurar instantánea local?'
-              : 'Restore local snapshot?',
+              ? '¿Restaurar punto de guardado local?'
+              : 'Restore local restore point?',
           lead:
             lang === 'es'
               ? `Volverás al estado "${action.snapshot.personaName}" (${action.snapshot.transactionCount} movimientos, ${action.snapshot.currency}) del ${formatSnapshotTimestamp(action.snapshot.createdAtIso, lang)}.`
               : `You will restore "${action.snapshot.personaName}" (${action.snapshot.transactionCount} transactions, ${action.snapshot.currency}) from ${formatSnapshotTimestamp(action.snapshot.createdAtIso, lang)}.`,
           confirmLabel:
-            lang === 'es' ? 'Guardar snapshot y restaurar' : 'Save snapshot & restore',
+            lang === 'es' ? 'Guardar punto de guardado y restaurar' : 'Save restore point and restore',
         };
     }
   };
@@ -313,8 +313,8 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
             <History className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {lang === 'es'
-                ? 'Antes de continuar guardaremos automáticamente un snapshot local de este espacio (hasta 5 recientes) en Privacidad y datos.'
-                : 'Before continuing, we will automatically save a local snapshot of this workspace (up to 5 recent) in Privacy & data.'}
+                ? 'Antes de continuar guardaremos automáticamente un punto de guardado local de este espacio (hasta 5 recientes) en Privacidad y datos.'
+                : 'Before continuing, we will automatically save a local restore point for this workspace (up to 5 recent) in Privacy & data.'}
             </span>
           </div>
         </div>
@@ -343,7 +343,7 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
               ) : (
                 <>
                   <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-                  <span>{lang === 'es' ? 'Descargar JSON' : 'Download JSON'}</span>
+                  <span>{lang === 'es' ? 'Descargar archivo de respaldo' : 'Download backup file'}</span>
                 </>
               )}
             </button>
@@ -368,8 +368,8 @@ export const WorkspaceConfirmModal: React.FC<WorkspaceConfirmModalProps> = ({
           >
             {busy
               ? lang === 'es'
-                ? 'Guardando snapshot...'
-                : 'Saving snapshot...'
+                ? 'Guardando punto de guardado...'
+                : 'Saving restore point...'
               : modalCopy.confirmLabel}
           </button>
         </div>

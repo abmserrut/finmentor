@@ -82,6 +82,54 @@ describe('mentorService — contextual prompts & offline guides (Phase 3)', () =
     }
   });
 
+  it('returns three screen-aware prompts for each active mode without Panama leakage', () => {
+    const nonPanama = COUNTRY_PRESET_ORDER.filter((country) => country !== 'PA');
+    const counts: AnnualPaymentsCount[] = [12, 13, 14];
+
+    for (const tab of ALL_TABS) {
+      for (const country of nonPanama) {
+        for (const count of counts) {
+          const promptsByMode = TUTOR_MODE_TABS.map(({id: mode}) =>
+            getContextualTutorPrompts(tab, country, count, mode),
+          );
+          const modeText = promptsByMode.map((prompts, index) => {
+            assert.equal(prompts.length, 3);
+            assert.ok(prompts.every((prompt) => prompt.mode === TUTOR_MODE_TABS[index].id));
+            const text = prompts.map((prompt) => `${prompt.es} ${prompt.en}`).join(' ');
+            assert.doesNotMatch(
+              text,
+              PANAMA_LEAK_PATTERN,
+              `Panama leakage in ${tab}/${country}/${count}/${TUTOR_MODE_TABS[index].id}`,
+            );
+            return text;
+          });
+
+          assert.equal(new Set(modeText).size, 3, `Modes should differ for ${tab}/${country}/${count}`);
+        }
+      }
+    }
+
+    const overview12 = getContextualTutorPrompts('overview', 'US', 12, 'concept_teacher');
+    const overview14 = getContextualTutorPrompts('overview', 'US', 14, 'concept_teacher');
+    assert.notEqual(overview12[0].es, overview14[0].es);
+
+    const overviewMx = getContextualTutorPrompts('overview', 'MX', 12, 'concept_teacher');
+    assert.notEqual(overview12[0].es, overviewMx[0].es);
+
+    const paPrompts = getContextualTutorPrompts('overview', 'PA', 13, 'concept_teacher');
+    assert.match(paPrompts.map((prompt) => prompt.es).join(' '), /décimo tercer mes/i);
+
+    const ledger = getContextualTutorPrompts('ledger', 'US', 12, 'concept_teacher');
+    const simulator = getContextualTutorPrompts('simulator', 'US', 12, 'concept_teacher');
+    assert.notEqual(ledger[0].es, simulator[0].es);
+  });
+
+  it('preserves mixed-mode prompts when the optional mode is omitted', () => {
+    const prompts = getContextualTutorPrompts('overview', 'US', 12);
+    assert.equal(prompts.length, 3);
+    assert.ok(new Set(prompts.map((prompt) => prompt.mode)).size > 1);
+  });
+
   it('adapts overview prompts to the active country and annual pay schedule', () => {
     const paEs = getContextualTutorPrompts('overview', 'PA', 13).map((p) => p.es).join(' ');
     assert.match(paEs, /CSS/i);

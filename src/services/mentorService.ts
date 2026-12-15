@@ -43,7 +43,7 @@ export const WORKSPACE_TAB_CONTEXT_LABELS: Record<WorkspaceTab, Record<LanguageC
  * Returns 3 short, context-aware starter prompts adapted to the active workspace screen
  * and selected country preset. Never emits Panama-specific payroll terms outside `PA`.
  */
-export function getContextualTutorPrompts(
+function getBaseContextualTutorPrompts(
   tab: WorkspaceTab,
   countryCode: CountryPresetCode,
   annualPayments?: AnnualPaymentsCount,
@@ -150,8 +150,8 @@ export function getContextualTutorPrompts(
       {
         id: 'led_excel_dupes',
         mode: 'concept_teacher',
-        es: '¿Cómo evitar duplicados al subir un archivo de Excel o CSV?',
-        en: 'How do I avoid duplicates when uploading an Excel or CSV file?',
+        es: '¿Cómo evitar duplicados al subir una hoja de movimientos o un archivo de Excel?',
+        en: 'How do I avoid duplicates when uploading a bank statement table or spreadsheet file?',
       },
       {
         id: 'led_micro_leaks',
@@ -259,6 +259,199 @@ export function getContextualTutorPrompts(
   ];
 }
 
+const TUTOR_SCREEN_TOPICS: Record<
+  WorkspaceTab,
+  Record<LanguageCode, {concept: string; offer: string; habit: string}>
+> = {
+  overview: {
+    es: {
+      concept: 'mi salario neto y presupuesto mensual',
+      offer: 'una oferta de crédito que pueda pagar con mi salario neto',
+      habit: 'mi presupuesto, gastos esenciales y ahorro',
+    },
+    en: {
+      concept: 'my take-home pay and monthly budget',
+      offer: 'a credit offer I can afford on my take-home pay',
+      habit: 'my budget, essential costs, and savings',
+    },
+  },
+  ledger: {
+    es: {
+      concept: 'mis movimientos, gastos pequeños y suscripciones',
+      offer: 'una compra financiada o un cargo recurrente en mis movimientos',
+      habit: 'mis gastos registrados y suscripciones',
+    },
+    en: {
+      concept: 'my activity, small purchases, and subscriptions',
+      offer: 'a financed purchase or recurring charge in my activity',
+      habit: 'my tracked spending and subscriptions',
+    },
+  },
+  simulator: {
+    es: {
+      concept: 'mis deudas y estrategias de pago',
+      offer: 'una oferta de préstamo comparada con mis deudas actuales',
+      habit: 'mis deudas y próximos pagos',
+    },
+    en: {
+      concept: 'my debts and repayment strategies',
+      offer: 'a loan offer compared with my current debts',
+      habit: 'my debts and upcoming payments',
+    },
+  },
+  teacher: {
+    es: {
+      concept: 'el concepto financiero que estoy estudiando',
+      offer: 'una oferta bancaria relacionada con el concepto que estudio',
+      habit: 'lo que estoy aprendiendo en el glosario',
+    },
+    en: {
+      concept: 'the financial concept I am learning',
+      offer: 'a bank offer related to the concept I am studying',
+      habit: 'what I am learning in the glossary',
+    },
+  },
+  hub: {
+    es: {
+      concept: 'los retos y recursos de educación financiera',
+      offer: 'una oferta que pueda comparar con los recursos de ayuda disponibles',
+      habit: 'mis retos y recursos para avanzar',
+    },
+    en: {
+      concept: 'the financial learning challenges and resources',
+      offer: 'an offer I can compare with the available support resources',
+      habit: 'my challenges and resources for making progress',
+    },
+  },
+  about: {
+    es: {
+      concept: 'cómo se protegen mis datos mientras aprendo finanzas',
+      offer: 'una oferta y la información que me pide compartir',
+      habit: 'mis prioridades financieras y de privacidad',
+    },
+    en: {
+      concept: 'how my data is protected while I learn about money',
+      offer: 'an offer and the information it asks me to share',
+      habit: 'my financial and privacy priorities',
+    },
+  },
+  privacy: {
+    es: {
+      concept: 'mis opciones de privacidad y seguridad financiera',
+      offer: 'una oferta sospechosa y sus posibles costos ocultos',
+      habit: 'mis ajustes de privacidad y seguridad financiera',
+    },
+    en: {
+      concept: 'my privacy options and financial safety',
+      offer: 'a suspicious offer and its possible hidden costs',
+      habit: 'my privacy settings and financial safety',
+    },
+  },
+};
+
+function getModeSpecificTutorPrompts(
+  tab: WorkspaceTab,
+  countryCode: CountryPresetCode,
+  annualPayments: AnnualPaymentsCount | undefined,
+  mode: MentorMode,
+): ContextualTutorPrompt[] {
+  const preset = getCountryPayrollPreset(countryCode);
+  const effectivePayments = annualPayments ?? preset.defaultAnnualPayments;
+  const topicEs = TUTOR_SCREEN_TOPICS[tab].es;
+  const topicEn = TUTOR_SCREEN_TOPICS[tab].en;
+  const scheduleEs =
+    countryCode === 'PA' && effectivePayments === 13
+      ? `13 pagos al año en ${preset.countryLabel.es}, incluido el décimo tercer mes`
+      : `${effectivePayments} pagos al año en ${preset.countryLabel.es}`;
+  const scheduleEn =
+    countryCode === 'PA' && effectivePayments === 13
+      ? `13 payments per year in ${preset.countryLabel.en}, including the 13th-month bonus`
+      : `${effectivePayments} payments per year in ${preset.countryLabel.en}`;
+  const idPrefix = `${tab}_${mode}`;
+
+  if (mode === 'concept_teacher') {
+    return [
+      {
+        id: `${idPrefix}_explain`,
+        mode,
+        es: `Explícame ${topicEs.concept} con un ejemplo sencillo, considerando ${scheduleEs}.`,
+        en: `Explain ${topicEn.concept} with a simple example, considering ${scheduleEn}.`,
+      },
+      {
+        id: `${idPrefix}_compare`,
+        mode,
+        es: `¿Qué conceptos debo comparar sobre ${topicEs.concept} para tomar una decisión informada con ${scheduleEs}?`,
+        en: `Which concepts should I compare about ${topicEn.concept} to make an informed decision with ${scheduleEn}?`,
+      },
+      {
+        id: `${idPrefix}_mistake`,
+        mode,
+        es: `¿Cuál es el error más común al entender ${topicEs.concept} y cómo lo evito con ${scheduleEs}?`,
+        en: `What is the most common mistake when understanding ${topicEn.concept}, and how can I avoid it with ${scheduleEn}?`,
+      },
+    ];
+  }
+
+  if (mode === 'bank_offer') {
+    return [
+      {
+        id: `${idPrefix}_total_cost`,
+        mode,
+        es: `¿Qué costo total y cuota serían razonables para ${topicEs.offer}, con ${scheduleEs}?`,
+        en: `What total cost and payment would be reasonable for ${topicEn.offer}, with ${scheduleEn}?`,
+      },
+      {
+        id: `${idPrefix}_fine_print`,
+        mode,
+        es: `¿Qué cargos, tasa anual o condiciones debo revisar antes de aceptar ${topicEs.offer}, considerando ${scheduleEs}?`,
+        en: `Which fees, annual rate, or terms should I check before accepting ${topicEn.offer}, considering ${scheduleEn}?`,
+      },
+      {
+        id: `${idPrefix}_affordability`,
+        mode,
+        es: `Ayúdame a detectar señales de alerta y comprobar si puedo pagar ${topicEs.offer} sin atrasarme con ${scheduleEs}.`,
+        en: `Help me spot warning signs and check whether I can afford ${topicEn.offer} without falling behind with ${scheduleEn}.`,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: `${idPrefix}_next_step`,
+      mode,
+      es: `¿Cuál es un paso pequeño y realista para mejorar ${topicEs.habit}, considerando ${scheduleEs}?`,
+      en: `What is one small, realistic step to improve ${topicEn.habit}, considering ${scheduleEn}?`,
+    },
+    {
+      id: `${idPrefix}_weekly_action`,
+      mode,
+      es: `Propón una acción para esta semana que me ayude a avanzar con ${topicEs.habit} y ${scheduleEs}.`,
+      en: `Suggest one action for this week to help me make progress with ${topicEn.habit} and ${scheduleEn}.`,
+    },
+    {
+      id: `${idPrefix}_measure_progress`,
+      mode,
+      es: `¿Qué puedo revisar sobre ${topicEs.habit} al próximo pago para saber si voy mejorando con ${scheduleEs}?`,
+      en: `What can I review about ${topicEn.habit} at my next payday to see whether I am improving with ${scheduleEn}?`,
+    },
+  ];
+}
+
+/**
+ * Returns 3 short, context-aware starter prompts for the active screen and mode.
+ * Omitting `mode` preserves the original mixed-mode prompts for existing callers.
+ */
+export function getContextualTutorPrompts(
+  tab: WorkspaceTab,
+  countryCode: CountryPresetCode,
+  annualPayments?: AnnualPaymentsCount,
+  mode?: MentorMode,
+): ContextualTutorPrompt[] {
+  return mode
+    ? getModeSpecificTutorPrompts(tab, countryCode, annualPayments, mode)
+    : getBaseContextualTutorPrompts(tab, countryCode, annualPayments);
+}
+
 export function generateOfflineMentorResponse(
   req: MentorRequest,
   languageOverride?: LanguageCode,
@@ -300,23 +493,23 @@ export function generateOfflineMentorResponse(
       source: 'offline_deterministic',
       mathHighlight:
         lang === 'es'
-          ? 'Lectura privada temporal · Compatible con .xlsx y .csv · Comparación por cantidad de compras iguales.'
-          : 'Temporary private reading · Supports .xlsx and .csv · Matches duplicate rows by count.',
+          ? 'Lectura privada temporal · Compatible con hojas de movimientos y archivos de Excel · Comparación por cantidad de compras iguales.'
+          : 'Temporary private reading · Supports bank statement tables and Excel files · Matches duplicate rows by count.',
       answer:
         lang === 'es'
-          ? 'Cuando subes un extracto en Excel (.xlsx) o CSV, FinMentor lo lee solo en tu navegador, oculta números de cuenta y descarta el archivo original al instante. Si compraste dos cafés iguales el mismo día dentro del mismo archivo, ambos se conservan; solo te avisamos de las filas que ya existían antes para que decidas si omitirlas.'
-          : 'When you upload an Excel (.xlsx) or CSV statement, FinMentor reads it strictly inside your browser, hides account numbers, and discards the original file right away. Two real identical purchases on the same day in the same file are kept; only rows already saved earlier are flagged for you to review.',
+          ? 'Cuando subes un extracto en Excel (.xlsx) o una hoja de movimientos, FinMentor lo lee solo en tu navegador, oculta números de cuenta y descarta el archivo original al instante. Si compraste dos cafés iguales el mismo día dentro del mismo archivo, ambos se conservan; solo te avisamos de las filas que ya existían antes para que decidas si omitirlas.'
+          : 'When you upload an Excel (.xlsx) or bank statement table, FinMentor reads it strictly inside your browser, hides account numbers, and discards the original file right away. Two real identical purchases on the same day in the same file are kept; only rows already saved earlier are flagged for you to review.',
       keyTakeaways:
         lang === 'es'
           ? [
               'Descarga tu extracto del mes siguiente sin miedo a superponer un par de días.',
               'Revisa la vista previa antes de confirmar para incluir o quitar cualquier coincidencia.',
-              'Al exportar tus registros a Excel o CSV, tus textos se limpian para abrirlos de forma segura.',
+              'Al exportar tus registros a Excel o una hoja de movimientos, tus textos se limpian para abrirlos de forma segura.',
             ]
           : [
               'Upload overlapping date ranges without duplicating rows already saved.',
               'Check the preview before importing so you decide what stays.',
-              'Exported Excel and CSV spreadsheets escape formula characters safely without altering negative amounts.',
+              'Exported spreadsheets escape formula characters safely without altering negative amounts.',
             ],
     };
   }
@@ -327,7 +520,7 @@ export function generateOfflineMentorResponse(
       mathHighlight:
         lang === 'es'
           ? 'Alerta rápida: un 10% o 20% mensual equivale a pagar entre 120% y 240% o más en un año.'
-          : 'Quick warning: 10% to 20% per month adds up to 120%–240%+ over a single year.',
+          : 'Quick warning: 10% to 20% per month adds up to 120% to 240% or more over a single year.',
       answer:
         lang === 'es'
           ? 'Desconfía de cualquier persona o aplicación que te pida dinero por adelantado para liberar un préstamo, exija acceso a tus contactos o fotos, prometa dinero inmediato sin explicar el costo total o te presione para firmar hoy mismo.'
@@ -361,7 +554,7 @@ export function generateOfflineMentorResponse(
       answer:
         lang === 'es'
           ? 'Tu perfil, salario, movimientos, deudas y ahorros se guardan únicamente en este dispositivo. Si dejas el tutor en línea apagado, nada sale de tu equipo. Si decides encenderlo, solo se envía tu pregunta y un resumen numérico redondeado (sin tu nombre, sin comercios y sin números de cuenta).'
-          : 'Your profile, salary, transactions, debts, and savings stay strictly on this device. With the online tutor off, nothing leaves your browser. If you turn it on, only your question and a rounded numeric summary are sent—never your name, merchants, or account numbers.',
+          : 'Your profile, salary, transactions, debts, and savings stay strictly on this device. With the online tutor off, nothing leaves your browser. If you turn it on, only your question and a rounded numeric summary are sent, never your name, merchants, or account numbers.',
       keyTakeaways:
         lang === 'es'
           ? [
@@ -387,7 +580,7 @@ export function generateOfflineMentorResponse(
       answer:
         lang === 'es'
           ? 'En lugar de pagar 3 o 4 plataformas de entretenimiento al mismo tiempo, deja activa solo 1 o 2 este mes y pausa las demás. El mes siguiente las alternas: sigues viendo todo lo que te gusta, pero reduces tu gasto mensual a menos de la mitad.'
-          : 'Instead of paying for 3 or 4 streaming services at once, keep just 1 or 2 active this month and pause the rest. Swap them next month—you still enjoy what you love while cutting recurring bills by more than half.',
+          : 'Instead of paying for 3 or 4 streaming services at once, keep just 1 or 2 active this month and pause the rest. Swap them next month, and you still enjoy what you love while cutting recurring bills by more than half.',
       keyTakeaways:
         lang === 'es'
           ? [
@@ -395,7 +588,7 @@ export function generateOfflineMentorResponse(
               'Dirige el dinero liberado directo a tu fondo de emergencia o a tu deuda más cara.',
             ]
           : [
-              'Pausing is not giving up—your profiles and watchlists usually stay saved.',
+              'Pausing is not giving up. Your profiles and watchlists usually stay saved.',
               'Send the freed amount straight to your safety cushion or highest-interest debt.',
             ],
     };
@@ -491,7 +684,7 @@ export function generateOfflineMentorResponse(
             : [
                 'Ask for the full payment schedule before signing.',
                 'Compare payment, full insurance, and fuel against your free cashflow.',
-                'Shortening to 36–48 months or choosing a reliable used car saves thousands.',
+                'Shortening to 36 to 48 months or choosing a reliable used car saves thousands.',
               ],
         warningFlag:
           lang === 'es'

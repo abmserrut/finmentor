@@ -413,8 +413,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
         kind: 'success',
         message:
           lang === 'es'
-            ? 'Se limpiaron todas las instantáneas locales.'
-            : 'All automatic local snapshots were cleared.',
+            ? 'Se limpiaron todos los puntos de guardado locales.'
+            : 'All automatic local restore points were cleared.',
       });
     }
   };
@@ -532,7 +532,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
           >
             <Upload className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
             <span>
-              {lang === 'es' ? 'Restaurar respaldo (.json)' : 'Restore backup (.json)'}
+              {lang === 'es' ? 'Restaurar archivo de respaldo' : 'Restore backup file'}
             </span>
           </button>
 
@@ -550,8 +550,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
           <FileJson className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {lang === 'es'
-              ? 'Validamos el esquema y tamaño (máx. 5 MB) de tu archivo .json en tu propio navegador antes de restaurar.'
-              : 'Your .json file schema and size (max 5 MB) are validated locally in your browser before restoring.'}
+              ? 'Verificamos la estructura y el tamaño (máx. 5 MB) del archivo en tu navegador antes de restaurarlo.'
+              : 'We check the file structure and size (max 5 MB) in your browser before restoring it.'}
           </span>
         </p>
 
@@ -603,7 +603,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
         </p>
       </section>
 
-      {/* Automatic Local Snapshots (max 5) */}
+      {/* Automatic local restore points (max 5) */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -618,8 +618,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             </div>
             <h2 className="mt-1 font-display text-lg font-bold">
               {lang === 'es'
-                ? 'Snapshots locales automáticos (máx. 5)'
-                : 'Automatic local snapshots (max 5)'}
+                ? 'Puntos de guardado locales automáticos (máx. 5)'
+                : 'Automatic local restore points (max 5)'}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
               {lang === 'es'
@@ -656,7 +656,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--accent-terracotta)] hover:text-[var(--accent-terracotta)]"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{lang === 'es' ? 'Limpiar snapshots' : 'Clear snapshots'}</span>
+                  <span>{lang === 'es' ? 'Limpiar puntos de guardado' : 'Clear restore points'}</span>
                 </button>
               )}
             </div>
@@ -665,13 +665,13 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
 
         {snapshotsLoading ? (
           <p className="mt-4 text-xs text-[var(--text-secondary)]">
-            {lang === 'es' ? 'Cargando instantáneas locales...' : 'Loading local snapshots...'}
+            {lang === 'es' ? 'Cargando puntos de guardado...' : 'Loading restore points...'}
           </p>
         ) : snapshots.length === 0 ? (
           <div className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs text-[var(--text-secondary)]">
             {lang === 'es'
-              ? 'Aún no hay snapshots automáticos guardados en este navegador. Se crearán cuando cambies de perfil, empieces desde cero o restaures una copia.'
-              : 'No automatic snapshots saved in this browser yet. One will be created whenever you switch profiles, start fresh, or restore a backup.'}
+              ? 'Aún no hay puntos de guardado automáticos en este navegador. Se crearán cuando cambies de perfil, empieces desde cero o restaures una copia.'
+              : 'No automatic restore points are saved in this browser yet. One will be created whenever you switch profiles, start fresh, or restore a backup.'}
           </div>
         ) : (
           <ul className="mt-4 space-y-3">
