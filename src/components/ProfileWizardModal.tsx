@@ -30,6 +30,7 @@ import {
   roundCents,
 } from '../services/payrollService';
 import {toLocalIsoDate} from '../services/dateService';
+import {ProfileAvatar, ProfileAvatarPicker} from './ProfileAvatar';
 
 type WizardModeChoice = ProfileMode | 'custom_other';
 
@@ -63,6 +64,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(undefined);
   const [countryCode, setCountryCode] = useState<CountryPresetCode>(initialCountry);
   const [currency, setCurrency] = useState<CurrencyCode>(
     getCountryPayrollPreset(initialCountry).defaultCurrency,
@@ -96,6 +98,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
     const initialPreset = getCountryPayrollPreset(initialCountry);
     setStep(1);
     setName('');
+    setAvatarDataUrl(undefined);
     setCountryCode(initialCountry);
     setCurrency(initialPreset.defaultCurrency);
     setModeChoice('salaried');
@@ -265,6 +268,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
       profile: {
         id: `custom_${stamp}`,
         name: finalName,
+        ...(avatarDataUrl ? {avatarDataUrl} : {}),
         roleLabel: defaultRole,
         language: lang,
         mode: resolvedMode,
@@ -429,6 +433,14 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
                 </div>
               </div>
             )}
+
+            <ProfileAvatarPicker
+              inputId="wiz-avatar"
+              name={name}
+              avatarDataUrl={avatarDataUrl}
+              lang={lang}
+              onChange={setAvatarDataUrl}
+            />
 
             <div>
               <p className="text-xs font-medium text-[var(--text-secondary)]">
@@ -862,6 +874,26 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
         {/* STEP 3: Optional Fixed Monthly Bills */}
         {step === 3 && (
           <div className="mt-5 space-y-4">
+            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+              <ProfileAvatar
+                name={name.trim() || (lang === 'es' ? 'Mi perfil personal' : 'My personal profile')}
+                avatarDataUrl={avatarDataUrl}
+                size="md"
+                alt={name.trim() || (lang === 'es' ? 'Mi perfil personal' : 'My personal profile')}
+              />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                  {name.trim() || (lang === 'es' ? 'Mi perfil personal' : 'My personal profile')}
+                </p>
+                <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                  {modeChoice === 'custom_other'
+                    ? customRole.trim() ||
+                      (lang === 'es' ? 'Perfil personalizado' : 'Custom profile')
+                    : PROFILE_MODE_LABELS[modeChoice][lang].title}
+                </p>
+              </div>
+            </div>
+
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               {lang === 'es'
                 ? 'Agrega montos aproximados al mes para empezar con tu presupuesto armado. Si prefieres cargar un archivo de Excel o registrarlos después, deja los campos vacíos.'

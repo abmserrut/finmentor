@@ -1,40 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="fm-icon-bg" x1="0" y1="64" x2="64" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F5A46" />
-      <stop offset="56%" stop-color="#146E56" />
-      <stop offset="100%" stop-color="#1E8C6E" />
-    </linearGradient>
-    <radialGradient id="fm-icon-coral" cx="90%" cy="12%" r="54%">
-      <stop offset="0%" stop-color="#F29C87" stop-opacity="0.24" />
-      <stop offset="100%" stop-color="#F29C87" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="fm-icon-arc" x1="10" y1="52" x2="52" y2="14" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="62%" stop-color="#E4FAF2" />
-      <stop offset="100%" stop-color="#FFE0D6" />
-    </linearGradient>
-    <linearGradient id="fm-icon-needle" x1="27" y1="39" x2="42" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="62%" stop-color="#E4FAF2" />
-      <stop offset="100%" stop-color="#FFE0D6" />
-    </linearGradient>
-    <radialGradient id="fm-icon-dot" cx="36%" cy="32%" r="72%">
-      <stop offset="0%" stop-color="#FFC4B5" />
-      <stop offset="100%" stop-color="#F29C87" />
-    </radialGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="url(#fm-icon-bg)" />
-  <rect width="64" height="64" rx="15" fill="url(#fm-icon-coral)" />
-  <g transform="translate(9.14 9.14) scale(0.7143)">
+  <rect width="64" height="64" rx="15" fill="#086C75" />
+  <g transform="translate(8.96 8.93) scale(0.72)">
     <path
-      d="M44 17 C37 10 27 10 20 16 C12 22 9 32 13 42 C16 51 25 55 34 52 C44 49 51 41 51 32"
-      stroke="url(#fm-icon-arc)"
-      stroke-width="4.8"
+      d="M10 37 C16 22 24 22 32 37"
+      stroke="#FFFFFF"
+      stroke-width="7"
       stroke-linecap="round"
       stroke-linejoin="round"
     />
-    <path d="M38 25 L27 39 L41 33 Z" fill="url(#fm-icon-needle)" />
-    <circle cx="51" cy="14" r="4.3" fill="url(#fm-icon-dot)" />
+    <path
+      d="M32 37 C40 22 48 22 54 37"
+      stroke="#FFFFFF"
+      stroke-width="7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="10" cy="37" r="5" fill="#FF8176" />
+    <circle cx="54" cy="37" r="5" fill="#FF8176" />
   </g>
 </svg>

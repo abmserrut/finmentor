@@ -615,6 +615,7 @@ export const UI_COPY = {
       hub: 'Retos y recursos',
       about: 'Misión y planes',
       privacy: 'Privacidad y datos',
+      profile: 'Mi perfil',
     },
     actions: {
       quickLog: 'Registrar gasto o ingreso',
@@ -623,7 +624,7 @@ export const UI_COPY = {
       exportBackup: 'Descargar copia de seguridad',
       wipeData: 'Borrar mis datos de este equipo',
       installApp: 'Instalar aplicación',
-      offlineMode: 'Sin conexión — tus cambios se guardan en este equipo',
+      offlineMode: 'Sin conexión · tus cambios se guardan en este equipo',
       lightThemeLabel: 'Cambiar a modo claro',
       darkThemeLabel: 'Cambiar a modo oscuro',
       languageGroupLabel: 'Elegir idioma',
@@ -642,6 +643,7 @@ export const UI_COPY = {
       hub: 'Challenges & guides',
       about: 'Mission & plans',
       privacy: 'Privacy & data',
+      profile: 'My profile',
     },
     actions: {
       quickLog: 'Log expense or income',
@@ -650,7 +652,7 @@ export const UI_COPY = {
       exportBackup: 'Download backup copy',
       wipeData: 'Erase my data from this device',
       installApp: 'Install app',
-      offlineMode: 'Offline — changes are saved safely on this device',
+      offlineMode: 'Offline · changes are saved safely on this device',
       lightThemeLabel: 'Switch to light theme',
       darkThemeLabel: 'Switch to dark theme',
       languageGroupLabel: 'Choose language',

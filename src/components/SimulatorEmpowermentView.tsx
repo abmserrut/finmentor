@@ -191,7 +191,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                 step={curr === 'MXN' ? 250 : 10}
                 value={extraMonthly}
                 onChange={(e) => setExtraMonthly(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[var(--accent-emerald)]"
+                className={`mt-1.5 w-full ${extraMonthly===0?"accent-[var(--fm-cautela)]":extraMonthly>=(curr==="MXN"?3000:180)?"accent-[var(--fm-positivo)]":"accent-[var(--fm-accion)]"}`}
               />
             </div>
 
@@ -210,7 +210,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                 step={10}
                 value={leakCutPct}
                 onChange={(e) => setLeakCutPct(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[var(--accent-emerald)]"
+                className={`mt-1.5 w-full ${leakCutPct<=20?"accent-[var(--fm-deuda)]":leakCutPct>=60?"accent-[var(--fm-positivo)]":"accent-[var(--fm-cautela)]"}`}
               />
             </div>
 
@@ -231,7 +231,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                 step={1}
                 value={yearsHorizon}
                 onChange={(e) => setYearsHorizon(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[var(--accent-emerald)]"
+                className={`mt-1.5 w-full ${yearsHorizon<7?"accent-[var(--fm-cautela)]":yearsHorizon>=15?"accent-[var(--fm-positivo)]":"accent-[var(--fm-accion)]"}`}
               />
             </div>
 
@@ -382,7 +382,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               step={curr === 'MXN' ? 250 : 20}
               value={extraDebtPayment}
               onChange={(e) => setExtraDebtPayment(Number(e.target.value))}
-              className="mt-3 w-full accent-[var(--accent-emerald)]"
+              className={`mt-3 w-full ${extraDebtPayment===0?"accent-[var(--fm-deuda)]":extraDebtPayment>=(curr==="MXN"?3000:200)?"accent-[var(--fm-positivo)]":"accent-[var(--fm-cautela)]"}`}
             />
             <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
               {strategyDiff > 1
@@ -660,11 +660,11 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               desc:
                 lang === 'es'
                   ? 'Baja primero tarjetas sobre 12% de interés anual antes de invertir con riesgo.'
-                  : 'Pay down debt above 12% yearly interest first—no safe option beats 24% interest.',
+                  : 'Pay down debt above 12% yearly interest first. No safe option beats 24% interest.',
             },
             {
               stage: 2,
-              title: lang === 'es' ? 'Paso 2: Fondo de 3 a 6 meses' : 'Step 2: 3–6 month emergency fund',
+              title: lang === 'es' ? 'Paso 2: Fondo de 3 a 6 meses' : 'Step 2: 3 to 6 month emergency fund',
               desc:
                 lang === 'es'
                   ? 'Cuenta de ahorro remunerada, cooperativa o bonos del Estado disponibles.'
@@ -680,7 +680,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
             },
             {
               stage: 4,
-              title: lang === 'es' ? 'Paso 4: Porción opcional (1% a 5%)' : 'Step 4: Optional slice (1%–5% cap)',
+              title: lang === 'es' ? 'Paso 4: Porción opcional (1% a 5%)' : 'Step 4: Optional slice (1% to 5% cap)',
               desc:
                 lang === 'es'
                   ? `Prueba de caída del 50% en Bitcoin: tope ${formatCurrency(ladder.btcSatelliteMaxAmount, curr, true)} (bajaría -${formatCurrency(ladder.btcStressTestLoss50Pct, curr, true)}).`

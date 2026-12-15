@@ -208,7 +208,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
           aria-label={lang === 'es' ? 'Abrir tutor FinMentor' : 'Open FinMentor tutor'}
           aria-expanded={isOpen}
           aria-controls="tutor-floating-drawer"
-          className={`fm-btn-secondary fixed bottom-[70px] right-3.5 z-30 h-12 w-12 items-center justify-center gap-2 rounded-2xl shadow-md transition-all duration-150 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] md:bottom-5 md:right-5 md:inline-flex md:h-11 md:w-auto md:px-4 ${
+          className={`fm-btn-secondary fm-gradient-border fixed bottom-[70px] right-3.5 z-30 inline-flex h-12 w-12 items-center justify-center gap-1.5 rounded-2xl shadow-md transition-all duration-150 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] md:bottom-5 md:right-5 md:h-11 md:w-auto md:px-4 ${
             activeTab === 'teacher' ? 'hidden' : 'inline-flex'
           }`}
         >

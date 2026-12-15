@@ -20,7 +20,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
   {
     id: 'ana-pa',
     badge: {es: 'Panamá · Asalariada', en: 'Panama · Salaried'},
-    name: {es: 'Ana — Asalariada quincenal', en: 'Ana — Semi-monthly earner'},
+    name: {es: 'Ana · Asalariada quincenal', en: 'Ana · Semi-monthly earner'},
     headline: {
       es: 'Cobro el 15 y 30, transporte en Metro más auto el fin de semana y tarjeta al 24% anual.',
       en: '15th & 30th paycheck, weekday Metro plus weekend car fuel, and a 24% annual-interest card.',
@@ -200,7 +200,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
   {
     id: 'carlos-latam',
     badge: {es: 'Latinoamérica · Independiente', en: 'LATAM · Self-employed'},
-    name: {es: 'Carlos — Independiente y conductor', en: 'Carlos — Freelancer & driver'},
+    name: {es: 'Carlos · Independiente y conductor', en: 'Carlos · Freelancer & driver'},
     headline: {
       es: 'Separa su dinero personal de los impuestos y calcula su ganancia real tras gasolina.',
       en: 'Separates personal money from tax savings and tracks true net profit after fuel.',
@@ -319,7 +319,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
   {
     id: 'familia-morales',
     badge: {es: 'Hogar (4 personas)', en: 'Family (4 members)'},
-    name: {es: 'Familia Morales — Hogar', en: 'Morales Family — Household'},
+    name: {es: 'Familia Morales · Hogar', en: 'Morales Family · Household'},
     headline: {
       es: 'Canasta básica para 4 personas, hipoteca, transporte escolar y fondo de emergencia.',
       en: '4-person grocery benchmark, mortgage, school transit, and emergency savings.',

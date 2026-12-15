@@ -19,20 +19,8 @@ interface PersonaLauncherProps {
   onToggleTheme: () => void;
   onSelectPersona: (preset: PersonaPreset) => void;
   onStartBlank: () => void;
+  onStartGuided: () => void;
   onOpenAbout: () => void;
-}
-
-function getFeaturedPersonaForCountry(country: CountryPresetCode): PersonaPreset {
-  if (country === 'US') {
-    return PERSONA_PRESETS.find((p) => p.id === 'sofia-us') ?? PERSONA_PRESETS[0];
-  }
-  if (country === 'ES' || country === 'EU') {
-    return PERSONA_PRESETS.find((p) => p.id === 'roberto-es') ?? PERSONA_PRESETS[0];
-  }
-  if (country === 'MX' || country === 'CO' || country === 'BR' || country === 'AR' || country === 'UY') {
-    return PERSONA_PRESETS.find((p) => p.id === 'carlos-latam') ?? PERSONA_PRESETS[0];
-  }
-  return PERSONA_PRESETS[0];
 }
 
 export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
@@ -44,11 +32,11 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
   onToggleTheme,
   onSelectPersona,
   onStartBlank,
+  onStartGuided,
   onOpenAbout,
 }) => {
   const lang = selectedLanguage;
   const copy = UI_COPY[lang];
-  const featuredPersona = getFeaturedPersonaForCountry(selectedCountry);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -62,7 +50,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
       <div className="mx-auto max-w-6xl px-3.5 pt-3.5 sm:px-6 sm:pt-4">
         <header className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 shadow-sm sm:gap-4 sm:px-4 sm:py-2.5">
           <FinMentorLockup
-            variant="badge"
+            variant="bare"
             iconSize={38}
             wordmarkClassName="text-[19px] sm:text-[20px] leading-none"
           />
@@ -237,7 +225,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
             <h1 className="text-balance mt-3 font-display text-[32px] font-bold leading-[40px] tracking-tight sm:text-[42px] sm:leading-[48px]">
               {lang === 'es'
                 ? 'Tu mentor financiero claro, humano y sin trampas bancarias.'
-                : 'Your plain-language money mentor—clear, human, and free of bank bias.'}
+                : 'Your plain-language money mentor, clear, human, and free of bank bias.'}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-6 text-[var(--text-secondary)]">
               {lang === 'es'
@@ -248,13 +236,13 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => onSelectPersona(featuredPersona)}
-                className="fm-btn-gradient inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
+                onClick={onStartGuided}
+                className="fm-btn-gradient fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
               >
                 <span>
                   {lang === 'es'
-                    ? 'Probar ejemplo rápido'
-                    : 'Try instant example'}
+                    ? 'Configurar con el Tutor'
+                    : 'Set up with the Tutor'}
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -262,11 +250,19 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
               <button
                 type="button"
                 onClick={onStartBlank}
-                className="fm-btn-secondary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap"
+                className="fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{lang === 'es' ? 'Empezar desde cero' : 'Start from scratch'}</span>
+                <span>{lang === 'es' ? 'Configurar manualmente' : 'Configure manually'}</span>
               </button>
+
+              <a
+                href="#personas"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-medium text-[var(--text-secondary)] underline decoration-[var(--border-control)] underline-offset-4 hover:text-[var(--text-primary)]"
+              >
+                <span>{lang === 'es' ? 'Explorar un perfil de ejemplo' : 'Explore a sample profile'}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
             </div>
           </div>
 
@@ -333,7 +329,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => onSelectPersona(preset)}
-                  className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] bg-clip-padding p-6 text-left transition-all hover:border-[var(--accent-emerald)] hover:shadow-md focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+                  className="fm-gradient-border group flex h-full flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] bg-clip-padding p-6 text-left transition-all hover:shadow-md focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
                 >
                   <div>
                     <p className="text-xs font-medium text-[var(--text-muted)]">

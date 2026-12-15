@@ -1,12 +1,14 @@
 import {describe, it, afterEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_AVATAR_DATA_URL_LENGTH,
   MAX_BACKUP_BYTES,
   MAX_SNAPSHOTS,
   StoragePersistenceError,
   migrateAppState,
   parseBackupJson,
   requestPersistentStorage,
+  sanitizeAvatarDataUrl,
   storageRepository,
 } from './storageService';
 import {PERSONA_PRESETS} from './personasData';
@@ -118,6 +120,57 @@ describe('storageService: hardening, backup & snapshots', () => {
     assert.equal('envelopes' in legacy, false);
     assert.equal('savingsGoals' in legacy, false);
     assert.equal('dismissedRecurringKeys' in legacy, false);
+  });
+
+  it('accepts only local raster avatar data URLs and strips unsafe variants', () => {
+    const validPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==';
+    const validJpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    const validWebp = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4T==';
+    assert.equal(sanitizeAvatarDataUrl(validPng), validPng);
+    assert.equal(sanitizeAvatarDataUrl(validJpeg), validJpeg);
+    assert.equal(sanitizeAvatarDataUrl(validWebp), validWebp);
+
+    const withAvatar = (avatarDataUrl: unknown): Record<string, unknown> => {
+      const raw = baseState() as unknown as Record<string, unknown>;
+      const profile = raw.profile as Record<string, unknown>;
+      profile.avatarDataUrl = avatarDataUrl;
+      return raw;
+    };
+
+    assert.equal(migrateAppState(withAvatar(validPng))?.profile.avatarDataUrl, validPng);
+    assert.equal(migrateAppState(withAvatar(validJpeg))?.profile.avatarDataUrl, validJpeg);
+    assert.equal(migrateAppState(withAvatar(validWebp))?.profile.avatarDataUrl, validWebp);
+
+    const unsafeValues = [
+      'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=',
+      'https://tracker.example.com/avatar.png',
+      'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==',
+      `data:image/png;base64,${'A'.repeat(MAX_AVATAR_DATA_URL_LENGTH)}`,
+    ];
+    for (const unsafe of unsafeValues) {
+      assert.equal(sanitizeAvatarDataUrl(unsafe), undefined);
+      assert.equal('avatarDataUrl' in migrateAppState(withAvatar(unsafe))!.profile, false);
+    }
+
+    const backup = parseBackupJson(JSON.stringify({schemaVersion: 3, data: withAvatar(validWebp)}));
+    assert.equal(backup.ok, true);
+    if (backup.ok) assert.equal(backup.state.profile.avatarDataUrl, validWebp);
+  });
+
+  it('drops unsafe avatar payloads before saving and exporting', async () => {
+    const store = fakeWindow();
+    const unsafeState = baseState() as unknown as AppState;
+    unsafeState.profile.avatarDataUrl = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
+    await storageRepository.saveState(unsafeState);
+    const persisted = JSON.parse(store.get('finmentor_state_v1') ?? '{}') as {
+      profile?: {avatarDataUrl?: string};
+    };
+    assert.equal(persisted.profile?.avatarDataUrl, undefined);
+
+    const exported = JSON.parse(storageRepository.exportJson(unsafeState)) as {
+      data?: {profile?: {avatarDataUrl?: string}};
+    };
+    assert.equal(exported.data?.profile?.avatarDataUrl, undefined);
   });
 
   it('preserves valid linked debt payments and strips malformed optional link metadata', () => {

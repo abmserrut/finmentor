@@ -1,12 +1,20 @@
-import React, {useId, useState} from 'react';
+import React, {useState} from 'react';
 import {Download, WifiOff} from 'lucide-react';
 import {useOnlineStatus, usePWAInstall} from '../hooks/usePWAInstall';
 
-// Exact 64x64 Brújula de claridad geometry from Figma Direction E (node 326:150)
-export const COMPASS_ARC_PATH =
-  'M44 17 C37 10 27 10 20 16 C12 22 9 32 13 42 C16 51 25 55 34 52 C44 49 51 41 51 32';
-export const COMPASS_NEEDLE_PATH = 'M38 25 L27 39 L41 33 Z';
-export const COMPASS_DOT = {cx: 51, cy: 14, r: 4.3};
+/**
+ * Official "Ritmo Compartido" bridge mark on a 64x64 canvas.
+ * Two connected arches read as an implied M in negative space, with two
+ * endpoint dots that keep the silhouette warm and human.
+ */
+export const BRIDGE_ARCH_LEFT_PATH = 'M10 37 C16 22 24 22 32 37';
+export const BRIDGE_ARCH_RIGHT_PATH = 'M32 37 C40 22 48 22 54 37';
+export const BRIDGE_DOT_LEFT = {cx: 10, cy: 37, r: 3.6};
+export const BRIDGE_DOT_RIGHT = {cx: 54, cy: 37, r: 3.6};
+
+function bridgeStrokeWidth(renderedSize: number): number {
+  return renderedSize <= 32 ? 6 : 7;
+}
 
 export const FinMentorLogo: React.FC<{
   size?: number;
@@ -17,20 +25,15 @@ export const FinMentorLogo: React.FC<{
   pulseDot?: boolean;
 }> = ({
   size = 42,
-  variant = 'badge',
+  variant = 'bare',
   monochrome = false,
-  nonScalingStroke = true,
+  nonScalingStroke = false,
   interactive = false,
   pulseDot = false,
 }) => {
-  const rawId = useId();
-  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const strokeWidth = bridgeStrokeWidth(size);
 
   if (variant === 'bare') {
-    const strokeGradId = `fm-bare-stroke-${uid}`;
-    const needleGradId = `fm-bare-needle-${uid}`;
-    const dotGradId = `fm-bare-dot-${uid}`;
-
     return (
       <svg
         width={size}
@@ -39,98 +42,70 @@ export const FinMentorLogo: React.FC<{
         fill="none"
         overflow="visible"
         aria-hidden="true"
-        className="shrink-0"
+        className="fm-logo-mark shrink-0"
       >
-        {!monochrome && (
-          <defs>
-            <linearGradient
-              id={strokeGradId}
-              x1="10"
-              y1="52"
-              x2="52"
-              y2="14"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--fm-svg-arc-1)" />
-              <stop offset="60%" stopColor="var(--fm-svg-arc-2)" />
-              <stop offset="100%" stopColor="var(--fm-svg-arc-3)" />
-            </linearGradient>
-            <linearGradient
-              id={needleGradId}
-              x1="27"
-              y1="39"
-              x2="42"
-              y2="24"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--fm-svg-arc-1)" />
-              <stop offset="62%" stopColor="var(--fm-svg-arc-2)" />
-              <stop offset="100%" stopColor="var(--fm-svg-arc-3)" />
-            </linearGradient>
-            <radialGradient id={dotGradId} cx="36%" cy="32%" r="72%">
-              <stop offset="0%" stopColor="var(--fm-dot-hi)" />
-              <stop offset="100%" stopColor="var(--fm-dot-bare)" />
-            </radialGradient>
-          </defs>
-        )}
         <path
-          d={COMPASS_ARC_PATH}
-          stroke={monochrome ? 'var(--fm-accion)' : `url(#${strokeGradId})`}
-          strokeWidth={4.8}
+          d={BRIDGE_ARCH_LEFT_PATH}
+          stroke={monochrome ? 'currentColor' : 'var(--fm-accion)'}
+          strokeWidth={strokeWidth}
           vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
-          d={COMPASS_NEEDLE_PATH}
-          fill={monochrome ? 'var(--fm-accion)' : `url(#${needleGradId})`}
-          className={interactive ? 'fm-compass-needle' : undefined}
+          d={BRIDGE_ARCH_RIGHT_PATH}
+          stroke={monochrome ? 'currentColor' : 'var(--fm-accion)'}
+          strokeWidth={strokeWidth}
+          vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
         {!monochrome && pulseDot && (
           <>
             <circle
-              cx={COMPASS_DOT.cx}
-              cy={COMPASS_DOT.cy}
-              r={COMPASS_DOT.r}
-              fill="var(--fm-dot-wave-bare)"
+              cx={BRIDGE_DOT_RIGHT.cx}
+              cy={BRIDGE_DOT_RIGHT.cy}
+              r={BRIDGE_DOT_RIGHT.r}
+              fill="var(--fm-coral)"
               className="fm-compass-dot-halo"
             />
             <circle
-              cx={COMPASS_DOT.cx}
-              cy={COMPASS_DOT.cy}
-              r={COMPASS_DOT.r}
+              cx={BRIDGE_DOT_RIGHT.cx}
+              cy={BRIDGE_DOT_RIGHT.cy}
+              r={BRIDGE_DOT_RIGHT.r}
               fill="none"
-              stroke="var(--fm-dot-wave-bare)"
+              stroke="var(--fm-coral)"
               strokeWidth={2.4}
               className="fm-compass-dot-wave"
             />
           </>
         )}
         <circle
-          cx={COMPASS_DOT.cx}
-          cy={COMPASS_DOT.cy}
-          r={COMPASS_DOT.r}
-          fill={monochrome ? 'var(--fm-accion)' : `url(#${dotGradId})`}
+          cx={BRIDGE_DOT_LEFT.cx}
+          cy={BRIDGE_DOT_LEFT.cy}
+          r={BRIDGE_DOT_LEFT.r}
+          fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
+        />
+        <circle
+          cx={BRIDGE_DOT_RIGHT.cx}
+          cy={BRIDGE_DOT_RIGHT.cy}
+          r={BRIDGE_DOT_RIGHT.r}
+          fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
           className={!monochrome && pulseDot ? 'fm-compass-dot-core' : undefined}
         />
       </svg>
     );
   }
 
-  // Exact Figma badge framing: 42px tile -> 30px symbol (6px inset), 40px tile -> 28px symbol (6px inset)
-  const inset = size === 40 || size === 42 ? 6 : Math.max(4, Math.round(size * (6 / 42)));
-  const innerSize = Math.max(16, size - inset * 2);
-  const rx = Number((size * (10 / 42)).toFixed(2));
-  const tileGradId = `fm-tile-grad-${uid}`;
-  const tileCoralId = `fm-tile-coral-${uid}`;
-  const arcInkId = `fm-tile-arc-${uid}`;
-  const needleInkId = `fm-tile-needle-${uid}`;
-  const dotGradId = `fm-tile-dot-${uid}`;
+  // Badge framing: a solid tile keeps the mark at a comfortable optical
+  // weight while leaving a clear safe area for maskable PWA cropping.
+  const inset = size <= 24 ? 3 : Math.max(4, Math.round(size * 0.14));
+  const innerSize = Math.max(12, size - inset * 2);
+  const innerStrokeWidth = bridgeStrokeWidth(innerSize);
+  const rx = Number((size * 0.24).toFixed(2));
 
   return (
-    <span
-      className={`inline-flex shrink-0 rounded-[24%] ${interactive ? 'fm-logo-tile' : ''}`}
-    >
+    <span className={`inline-flex shrink-0 rounded-[24%] ${interactive ? 'fm-logo-tile' : ''}`}>
       <svg
         width={size}
         height={size}
@@ -140,63 +115,12 @@ export const FinMentorLogo: React.FC<{
         aria-hidden="true"
         className="shrink-0"
       >
-        {!monochrome && (
-          <defs>
-            <linearGradient
-              id={tileGradId}
-              x1="0"
-              y1={size}
-              x2={size}
-              y2="0"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--fm-tile-1)" />
-              <stop offset="56%" stopColor="var(--fm-tile-2)" />
-              <stop offset="100%" stopColor="var(--fm-tile-3)" />
-            </linearGradient>
-            <radialGradient id={tileCoralId} cx="90%" cy="12%" r="54%">
-              <stop offset="0%" stopColor="var(--fm-coral)" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="var(--fm-coral)" stopOpacity="0" />
-            </radialGradient>
-            <linearGradient
-              id={arcInkId}
-              x1="10"
-              y1="52"
-              x2="52"
-              y2="14"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--fm-tile-ink-1)" />
-              <stop offset="62%" stopColor="var(--fm-tile-ink-2)" />
-              <stop offset="100%" stopColor="var(--fm-tile-ink-3)" />
-            </linearGradient>
-            <linearGradient
-              id={needleInkId}
-              x1="27"
-              y1="39"
-              x2="42"
-              y2="24"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stopColor="var(--fm-tile-ink-1)" />
-              <stop offset="62%" stopColor="var(--fm-tile-ink-2)" />
-              <stop offset="100%" stopColor="var(--fm-tile-ink-3)" />
-            </linearGradient>
-            <radialGradient id={dotGradId} cx="36%" cy="32%" r="72%">
-              <stop offset="0%" stopColor="var(--fm-dot-hi)" />
-              <stop offset="100%" stopColor="var(--fm-dot-lo)" />
-            </radialGradient>
-          </defs>
-        )}
         <rect
           width={size}
           height={size}
           rx={rx}
-          fill={monochrome ? 'var(--fm-accion)' : `url(#${tileGradId})`}
+          fill="var(--fm-accion)"
         />
-        {!monochrome && (
-          <rect width={size} height={size} rx={rx} fill={`url(#${tileCoralId})`} />
-        )}
         <svg
           x={inset}
           y={inset}
@@ -206,43 +130,52 @@ export const FinMentorLogo: React.FC<{
           overflow="visible"
         >
           <path
-            d={COMPASS_ARC_PATH}
-            stroke={monochrome ? 'var(--fm-tinta-accion)' : `url(#${arcInkId})`}
-            strokeWidth={4.8}
+            d={BRIDGE_ARCH_LEFT_PATH}
+            stroke={monochrome ? 'currentColor' : 'var(--fm-tinta-accion)'}
+            strokeWidth={innerStrokeWidth}
             vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <path
-            d={COMPASS_NEEDLE_PATH}
-            fill={monochrome ? 'var(--fm-tinta-accion)' : `url(#${needleInkId})`}
-            className={interactive ? 'fm-compass-needle' : undefined}
+            d={BRIDGE_ARCH_RIGHT_PATH}
+            stroke={monochrome ? 'currentColor' : 'var(--fm-tinta-accion)'}
+            strokeWidth={innerStrokeWidth}
+            vectorEffect={nonScalingStroke ? 'non-scaling-stroke' : undefined}
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
           {!monochrome && pulseDot && (
             <>
               <circle
-                cx={COMPASS_DOT.cx}
-                cy={COMPASS_DOT.cy}
-                r={COMPASS_DOT.r}
-                fill="var(--fm-dot-wave)"
+                cx={BRIDGE_DOT_RIGHT.cx}
+                cy={BRIDGE_DOT_RIGHT.cy}
+                r={BRIDGE_DOT_RIGHT.r}
+                fill="var(--fm-coral)"
                 className="fm-compass-dot-halo"
               />
               <circle
-                cx={COMPASS_DOT.cx}
-                cy={COMPASS_DOT.cy}
-                r={COMPASS_DOT.r}
+                cx={BRIDGE_DOT_RIGHT.cx}
+                cy={BRIDGE_DOT_RIGHT.cy}
+                r={BRIDGE_DOT_RIGHT.r}
                 fill="none"
-                stroke="var(--fm-dot-wave)"
+                stroke="var(--fm-coral)"
                 strokeWidth={2.4}
                 className="fm-compass-dot-wave"
               />
             </>
           )}
           <circle
-            cx={COMPASS_DOT.cx}
-            cy={COMPASS_DOT.cy}
-            r={COMPASS_DOT.r}
-            fill={monochrome ? 'var(--fm-tinta-accion)' : `url(#${dotGradId})`}
+            cx={BRIDGE_DOT_LEFT.cx}
+            cy={BRIDGE_DOT_LEFT.cy}
+            r={BRIDGE_DOT_LEFT.r}
+            fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
+          />
+          <circle
+            cx={BRIDGE_DOT_RIGHT.cx}
+            cy={BRIDGE_DOT_RIGHT.cy}
+            r={BRIDGE_DOT_RIGHT.r}
+            fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
             className={!monochrome && pulseDot ? 'fm-compass-dot-core' : undefined}
           />
         </svg>
@@ -260,16 +193,14 @@ export const FinMentorLockup: React.FC<{
   interactive?: boolean;
   pulseDot?: boolean;
 }> = ({
-  variant = 'badge',
+  variant = 'bare',
   iconSize = 40,
   className = '',
   wordmarkClassName = 'text-[20px] leading-none',
   interactive = true,
-  pulseDot = true,
+  pulseDot = false,
 }) => (
-  <span
-    className={`group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}
-  >
+  <span className={`group inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
     <FinMentorLogo
       size={iconSize}
       variant={variant}
@@ -284,74 +215,51 @@ export const FinMentorLockup: React.FC<{
   </span>
 );
 
+/**
+ * Crisp single-color bridge mark used by the Tutor surfaces.
+ * Keeps the same call signature as the previous compass icon.
+ */
 export const TutorCompassIcon: React.FC<{
   size?: number;
   monochrome?: boolean;
   className?: string;
 }> = ({size = 22, monochrome = false, className = 'text-[var(--fm-accion)]'}) => {
-  const rawId = useId();
-  const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const strokeGradId = `fm-tutor-stroke-${uid}`;
-  const needleGradId = `fm-tutor-needle-${uid}`;
-  const dotGradId = `fm-tutor-dot-${uid}`;
+  const strokeWidth = bridgeStrokeWidth(size);
 
   return (
     <svg
       width={size}
-      height={size}
-      viewBox="0 0 64 64"
+      height={Math.round((size*30)/56)}
+      viewBox="4 17 56 30"
       fill="none"
       aria-hidden="true"
-      className={`shrink-0 ${className}`}
+      className={`fm-logo-mark shrink-0 ${className}`}
     >
-      {!monochrome && (
-        <defs>
-          <linearGradient
-            id={strokeGradId}
-            x1="10"
-            y1="52"
-            x2="52"
-            y2="14"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="var(--fm-svg-arc-1)" />
-            <stop offset="60%" stopColor="var(--fm-svg-arc-2)" />
-            <stop offset="100%" stopColor="var(--fm-svg-arc-3)" />
-          </linearGradient>
-          <linearGradient
-            id={needleGradId}
-            x1="27"
-            y1="39"
-            x2="42"
-            y2="24"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="var(--fm-svg-arc-1)" />
-            <stop offset="62%" stopColor="var(--fm-svg-arc-2)" />
-            <stop offset="100%" stopColor="var(--fm-svg-arc-3)" />
-          </linearGradient>
-          <radialGradient id={dotGradId} cx="36%" cy="32%" r="72%">
-            <stop offset="0%" stopColor="var(--fm-dot-hi)" />
-            <stop offset="100%" stopColor="var(--fm-dot-bare)" />
-          </radialGradient>
-        </defs>
-      )}
       <path
-        d={COMPASS_ARC_PATH}
-        stroke={monochrome ? 'currentColor' : `url(#${strokeGradId})`}
-        strokeWidth={4.8}
+        d={BRIDGE_ARCH_LEFT_PATH}
+        stroke={monochrome ? 'currentColor' : 'var(--fm-accion)'}
+        strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d={COMPASS_NEEDLE_PATH}
-        fill={monochrome ? 'currentColor' : `url(#${needleGradId})`}
+        d={BRIDGE_ARCH_RIGHT_PATH}
+        stroke={monochrome ? 'currentColor' : 'var(--fm-accion)'}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <circle
-        cx={COMPASS_DOT.cx}
-        cy={COMPASS_DOT.cy}
-        r={COMPASS_DOT.r}
-        fill={monochrome ? 'currentColor' : `url(#${dotGradId})`}
+        cx={BRIDGE_DOT_LEFT.cx}
+        cy={BRIDGE_DOT_LEFT.cy}
+        r={BRIDGE_DOT_LEFT.r}
+        fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
+      />
+      <circle
+        cx={BRIDGE_DOT_RIGHT.cx}
+        cy={BRIDGE_DOT_RIGHT.cy}
+        r={BRIDGE_DOT_RIGHT.r}
+        fill={monochrome ? 'currentColor' : 'var(--fm-coral)'}
       />
     </svg>
   );
@@ -368,7 +276,7 @@ export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({
       <button
         type="button"
         onClick={install}
-        className="fm-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+        className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
       >
         <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
         <span>{label}</span>
@@ -382,7 +290,7 @@ export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="fm-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0"
+          className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0"
         >
           <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
           <span>{lang === 'es' ? 'Instalar iOS' : 'Install iOS'}</span>
@@ -407,7 +315,7 @@ export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="fm-btn-gradient mt-4 min-h-[44px] w-full rounded-lg px-4 py-2.5 text-sm font-semibold"
+                className="fm-btn-gradient fm-gradient-border mt-4 min-h-[44px] w-full rounded-lg px-4 py-2.5 text-sm font-semibold"
               >
                 {lang === 'es' ? 'Entendido' : 'Got it'}
               </button>
