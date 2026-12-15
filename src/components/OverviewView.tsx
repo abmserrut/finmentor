@@ -30,7 +30,7 @@ import {
   computeSavingsGoalProgress,
   getDefaultBudgetPeriod,
 } from '../services/financeService';
-import {formatLocalizedDate} from '../services/dateService';
+import {formatLocalizedDate, getDateLocale} from '../services/dateService';
 import {
   CATEGORY_LABELS,
   PAY_CYCLE_LABELS,
@@ -157,6 +157,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     subscriptions,
     activePeriod,
   );
+  const leakAndSubscriptionTotal = Math.max(
+    0,
+    Math.round((summary.microLeaks + summary.activeSubscriptionsMonthly + Number.EPSILON) * 100) / 100,
+  );
+  const leakAndSubscriptionClear = leakAndSubscriptionTotal === 0;
+  const leakAndSubscriptionNeedsAlert =
+    !leakAndSubscriptionClear &&
+    (summary.monthlyIncome <= 0 || leakAndSubscriptionTotal >= summary.monthlyIncome * 0.12);
+  const netAvailableHasNoIncome = summary.netMonthlyCashflow === 0 && summary.monthlyIncome <= 0;
   const envelopeAlerts = computeEnvelopeAlerts(transactions, state.envelopes ?? [], activePeriod);
   const gigNet = computeGigNetEarnings(profile.gigInputs);
   const ladder = computeInvestmentLadder(profile, debts, summary.essentialsTotal);
@@ -445,7 +454,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               />
             </div>
             <div className="min-w-0">
-              <label htmlFor="savings-goal-target" className="sr-only">
+              <label htmlFor="savings-goal-target" className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                 {lang === 'es' ? 'Monto objetivo' : 'Target amount'}
               </label>
               <input
@@ -462,16 +471,26 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               />
             </div>
             <div className="min-w-0">
-              <label htmlFor="savings-goal-deadline" className="sr-only">
-                {lang === 'es' ? 'Fecha objetivo (opcional)' : 'Deadline (optional)'}
+              <label
+                htmlFor="savings-goal-deadline"
+                className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]"
+              >
+                {lang === 'es' ? 'Fecha objetivo (opcional)' : 'Target date (optional)'}
               </label>
               <input
                 id="savings-goal-deadline"
                 type="date"
+                lang={getDateLocale(profile.region, lang)}
                 value={goalDeadline}
                 onChange={(event) => setGoalDeadline(event.target.value)}
                 className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
               />
+              {goalDeadline && (
+                <p className="mt-1 break-words text-[11px] text-[var(--text-muted)]">
+                  {lang === 'es' ? 'Fecha seleccionada:' : 'Selected date:'}{' '}
+                  {formatLocalizedDate(goalDeadline, profile.region, lang)}
+                </p>
+              )}
             </div>
             <button
               type="submit"
@@ -759,14 +778,22 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         : 'Gross − Deductions'
                       : PAY_CYCLE_LABELS[profile.payCycle][lang]}
                   </span>
-                  <span className="rounded-md bg-[var(--accent-emerald-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-positive)]">
-                    {summary.netMonthlyCashflow >= 0
-                      ? lang === 'es'
-                        ? 'Saldo positivo'
-                        : 'Positive balance'
-                      : lang === 'es'
-                        ? 'Atención: saldo negativo'
-                        : 'Alert: negative cashflow'}
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                      summary.netMonthlyCashflow > 0
+                        ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                        : summary.netMonthlyCashflow < 0
+                          ? 'bg-[var(--accent-terracotta-soft)] text-[var(--accent-terracotta)]'
+                          : 'bg-[var(--bg-canvas)] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {summary.netMonthlyCashflow > 0
+                      ? lang === 'es' ? 'Saldo positivo' : 'Positive balance'
+                      : summary.netMonthlyCashflow < 0
+                        ? lang === 'es' ? 'Atención: saldo negativo' : 'Alert: negative cashflow'
+                        : netAvailableHasNoIncome
+                          ? lang === 'es' ? 'Sin configurar' : 'Not set'
+                          : lang === 'es' ? 'Saldo neutro' : 'Neutral'}
                   </span>
                 </div>
 
@@ -886,16 +913,40 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   <p className="text-xs leading-4 font-medium text-[var(--text-muted)]">
                     {lang === 'es' ? 'Fugas + suscripciones' : 'Micro-leaks + active subs'}
                   </p>
-                  <span className="shrink-0 text-[11px] font-semibold text-[var(--accent-terracotta)]">
-                    {lang === 'es' ? 'Alerta' : 'Review'}
+                  <span
+                    className={`shrink-0 text-[11px] font-semibold ${
+                      leakAndSubscriptionClear
+                        ? 'text-[var(--text-muted)]'
+                        : leakAndSubscriptionNeedsAlert
+                          ? 'text-[var(--accent-terracotta)]'
+                          : 'text-[var(--fm-cautela)]'
+                    }`}
+                  >
+                    {leakAndSubscriptionClear
+                      ? lang === 'es' ? 'Sin alertas' : 'Clear'
+                      : leakAndSubscriptionNeedsAlert
+                        ? lang === 'es' ? 'Alerta' : 'Review'
+                        : lang === 'es' ? 'Revisar' : 'Watch'}
                   </span>
                 </div>
-                <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--accent-terracotta)]">
-                  {formatCurrency(summary.microLeaks + summary.activeSubscriptionsMonthly, curr, true)}
+                <p
+                  className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
+                    leakAndSubscriptionClear
+                      ? 'text-[var(--text-primary)]'
+                      : leakAndSubscriptionNeedsAlert
+                        ? 'text-[var(--accent-terracotta)]'
+                        : 'text-[var(--fm-cautela)]'
+                  }`}
+                >
+                  {formatCurrency(leakAndSubscriptionTotal, curr, true)}
                 </p>
               </div>
               <p className="mt-3 text-xs text-[var(--text-secondary)]">
-                {summary.reclaimedSubscriptionsAnnual > 0
+                {leakAndSubscriptionClear
+                  ? lang === 'es'
+                    ? 'No hay fugas ni suscripciones activas registradas.'
+                    : 'No micro-leaks or active subscriptions are recorded.'
+                  : summary.reclaimedSubscriptionsAnnual > 0
                   ? lang === 'es'
                     ? `Ya recuperas ${formatCurrency(summary.reclaimedSubscriptionsAnnual, curr, true)} al año pausando`
                     : `Saving ${formatCurrency(summary.reclaimedSubscriptionsAnnual, curr, true)}/yr by rotating`

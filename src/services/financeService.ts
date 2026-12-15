@@ -609,8 +609,9 @@ export function buildAnonymizedSummary(
   transactions: Transaction[],
   debts: DebtAccount[],
   subscriptions: SubscriptionItem[],
+  period?: string,
 ): AnonymizedSummary {
-  const summary = computeBudgetSummary(profile, transactions, subscriptions);
+  const summary = computeBudgetSummary(profile, transactions, subscriptions, period);
   const totalDebt = debts.reduce((sum, d) => sum + d.balance, 0);
   const highestApr = debts.reduce((max, d) => Math.max(max, d.apr), 0);
   return {

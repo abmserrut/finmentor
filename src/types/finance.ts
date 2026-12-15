@@ -35,6 +35,7 @@ export type WorkspaceTab =
   | 'ledger'
   | 'simulator'
   | 'teacher'
+  | 'learn'
   | 'hub'
   | 'about'
   | 'profile'

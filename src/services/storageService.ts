@@ -26,6 +26,8 @@ import {
 } from './payrollService';
 import {PERSONA_PRESETS} from './personasData';
 import {normalizeDateInput, toLocalIsoDate} from './dateService';
+import {clearTutorSession} from './tutorSessionService';
+import {clearFeedbackNotes} from './feedbackService';
 
 const DB_NAME = 'finmentor_offline_db';
 const DB_VERSION = 1;
@@ -632,6 +634,7 @@ export interface FinanceStorageRepository {
   loadState(): Promise<AppState | null>;
   loadStateWithStatus(): Promise<StorageLoadResult>;
   saveState(state: AppState): Promise<void>;
+  clearAll(): Promise<void>;
   wipeAll(): Promise<void>;
   exportJson(state: AppState): string;
   queueOfflineTransaction(state: AppState, tx: Transaction): Promise<AppState>;
@@ -701,7 +704,13 @@ export const storageRepository: FinanceStorageRepository = {
         window.localStorage.removeItem('finmentor_language');
       }
     } catch { failed = true; }
+    clearTutorSession();
+    clearFeedbackNotes();
     if (failed) throw new StoragePersistenceError('wipe_failed', 'Failed to wipe local storage.');
+  },
+
+  async clearAll(): Promise<void> {
+    await this.wipeAll();
   },
 
   exportJson(state: AppState): string {

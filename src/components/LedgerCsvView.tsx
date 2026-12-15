@@ -43,6 +43,7 @@ import {
   previewCsvMapping,
 } from '../services/importerService';
 import {normalizeDateInput, type DateOrderHint} from '../services/dateService';
+import {BankPortabilityPanel} from './BankPortabilityPanel';
 import {
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
@@ -548,6 +549,12 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
           </div>
         </section>
       )}
+
+      <BankPortabilityPanel
+        state={state}
+        onSelectImport={() => fileInputRef.current?.click()}
+        onOpenQuickLog={onOpenQuickLog}
+      />
 
       {/* Private spreadsheet importer */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">

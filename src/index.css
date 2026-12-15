@@ -79,6 +79,7 @@
     drop-shadow(0 4px 12px rgba(8, 108, 117, 0.22))
     drop-shadow(0 0 9px rgba(224, 109, 83, 0.16));
   --fm-dialog-scrollbar-thumb: rgba(8, 108, 117, 0.28);
+  --fm-select-chevron: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27%3E%3Cpath d=%27M4 6l4 4 4-4%27 stroke=%27%2318343B%27 stroke-opacity=%270.72%27 stroke-width=%271.75%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E");
 }
 
 .dark,
@@ -159,6 +160,22 @@
     drop-shadow(0 0 12px rgba(86, 212, 195, 0.35))
     drop-shadow(0 0 8px rgba(255, 129, 118, 0.22));
   --fm-dialog-scrollbar-thumb: rgba(178, 198, 200, 0.28);
+  --fm-select-chevron: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27 fill=%27none%27%3E%3Cpath d=%27M4 6l4 4 4-4%27 stroke=%27%23B2C6C8%27 stroke-opacity=%270.9%27 stroke-width=%271.75%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E");
+}
+
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: var(--fm-select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+  padding-right: 2.25rem;
+  text-overflow: ellipsis;
+}
+select:not([multiple]):not([size]):focus-visible {
+  outline: 2px solid var(--fm-accion);
+  outline-offset: 1px;
 }
 
 .fm-dialog-scroll-area {
@@ -306,6 +323,9 @@
     opacity: 1;
   }
   .fm-gradient-border:is(:hover,:focus-visible,:focus-within){border-color:transparent}
+
+  .fm-gradient-divider { position: relative; }
+  .fm-gradient-divider::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1.5px; border-radius: 9999px; background: var(--fm-grad-perimeter); opacity: 0.85; pointer-events: none; }
 
   /* Initials avatar uses the Ritmo Compartido teal and mint range */
   .fm-avatar-initials {
@@ -479,6 +499,13 @@ progress.fm-meter{-webkit-appearance:none;appearance:none;border-radius:9999px;o
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+.py-2.pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)); }
+.py-3.pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); }
+.p-4.pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
+.p-5.pb-safe { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
+.p-6.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 640px) { .sm\:p-6.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); } }
+@media (min-width: 768px) { .md\:pb-0.pb-safe { padding-bottom: 0; } }
 
 .fm-safe-top {
   padding-top: calc(env(safe-area-inset-top, 0px) + 0.625rem);

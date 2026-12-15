@@ -6,7 +6,7 @@ import {
   Info,
   LayoutDashboard,
   LineChart,
-  Menu,
+  MessageSquareText,
   Moon,
   ReceiptText,
   Shield,
@@ -76,9 +76,11 @@ import {NotificationBell} from './components/NotificationBell';
 import {LedgerCsvView} from './components/LedgerCsvView';
 import {SimulatorEmpowermentView} from './components/SimulatorEmpowermentView';
 import {TeacherView} from './components/TeacherView';
+import {LearnView} from './components/LearnView';
 import {TutorDrawer} from './components/TutorDrawer';
 import {PWAUpdateBanner} from './components/PWAUpdateBanner';
 import {useDialog} from './hooks/useDialog';
+import {useTutorSession} from './hooks/useTutorSession';
 import {
   StorageAlertBanner,
   WorkspaceConfirmModal,
@@ -103,6 +105,9 @@ function getWorkspaceTabFromPath(pathname: string): WorkspaceTab {
     case '/tutor':
     case '/teacher':
       return 'teacher';
+    case '/learn':
+    case '/glossary':
+      return 'learn';
     case '/privacy':
       return 'privacy';
     case '/profile':
@@ -124,6 +129,8 @@ function getPathForWorkspaceTab(tab: WorkspaceTab): string {
       return '/simulator';
     case 'teacher':
       return '/tutor';
+    case 'learn':
+      return '/learn';
     case 'privacy':
       return '/privacy';
     case 'profile':
@@ -189,6 +196,7 @@ export default function App() {
     offerPayrollPreset: boolean;
   } | null>(null);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showDesktopProfileMenu, setShowDesktopProfileMenu] = useState(false);
   const [storageAlert, setStorageAlert] = useState<StorageAlert | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingOverwriteAction | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -196,15 +204,38 @@ export default function App() {
   const [snapshotsLoading, setSnapshotsLoading] = useState(false);
   const [restoreNotice, setRestoreNotice] = useState<VaultNotice | null>(null);
   const [transactionUndo, setTransactionUndo] = useState<TransactionUndoSnapshot | null>(null);
+  const tutorSession = useTutorSession();
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const floatingTutorToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tutorPrefillNonceRef = useRef(0);
   const mobileMenuDialogRef = useRef<HTMLDivElement | null>(null);
+  const desktopProfileMenuRef = useRef<HTMLDivElement | null>(null);
+  const desktopProfileTriggerRef = useRef<HTMLButtonElement | null>(null);
   useDialog({
     dialogRef: mobileMenuDialogRef,
     isOpen: showMobileMenu,
     onClose: () => setShowMobileMenu(false),
   });
+
+  useEffect(() => {
+    if (!showDesktopProfileMenu) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!desktopProfileMenuRef.current?.contains(event.target as Node)) {
+        setShowDesktopProfileMenu(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setShowDesktopProfileMenu(false);
+      desktopProfileTriggerRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [showDesktopProfileMenu]);
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('finmentor_theme') === 'dark';
@@ -497,6 +528,7 @@ export default function App() {
     clearTransactionUndo();
     try {
       await storageRepository.wipeAll();
+      tutorSession.clearSession();
       setStorageAlert(null);
       setRestoreNotice(null);
       setSnapshots([]);
@@ -938,6 +970,15 @@ export default function App() {
     persistState({...appState, savingsGoals: [...(appState.savingsGoals ?? []), goal]});
   };
 
+  const handleCreateSavingsGoalFromTutor = (title: string, targetAmount: number) => {
+    handleAddSavingsGoal({
+      id: crypto.randomUUID(),
+      title,
+      targetAmount,
+      currentAmount: 0,
+    });
+  };
+
   const handleUpdateSavingsGoalAmount = (id: string, currentAmount: number) => {
     persistState({
       ...appState,
@@ -1093,20 +1134,8 @@ export default function App() {
   };
 
   const handleOpenGlossaryFromDrawer = () => {
-    setActiveTab('teacher');
-    if (typeof window !== 'undefined') {
-      if (window.innerWidth < 768) {
-        setShowTutorDrawer(false);
-      }
-      window.setTimeout(() => {
-        const el = document.getElementById('glossary-section');
-        if (el) {
-          el.scrollIntoView({behavior: 'smooth', block: 'start'});
-        } else {
-          window.scrollTo({top: 0, behavior: 'smooth'});
-        }
-      }, 60);
-    }
+    setShowTutorDrawer(false);
+    setActiveTab('learn');
   };
 
   const handleOpenPrivacyFromDrawer = () => {
@@ -1123,7 +1152,8 @@ export default function App() {
     {id: 'overview', label: copy.nav.overview, icon: <LayoutDashboard className="h-4 w-4" />},
     {id: 'ledger', label: copy.nav.ledger, icon: <ReceiptText className="h-4 w-4" />},
     {id: 'simulator', label: copy.nav.simulator, icon: <LineChart className="h-4 w-4" />},
-    {id: 'teacher', label: copy.nav.teacher, icon: <BookOpenCheck className="h-4 w-4" />},
+    {id: 'teacher', label: copy.nav.teacher, icon: <MessageSquareText className="h-4 w-4" />},
+    {id: 'learn', label: copy.nav.learn, icon: <BookOpenCheck className="h-4 w-4" />},
     {id: 'hub', label: copy.nav.hub, icon: <Target className="h-4 w-4" />},
     {id: 'about', label: copy.nav.about, icon: <Info className="h-4 w-4" />},
     {id: 'privacy', label: copy.nav.privacy, icon: <Shield className="h-4 w-4" />},
@@ -1236,19 +1266,19 @@ export default function App() {
 
         {/* Main Viewport */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Compact Sticky Rounded Brand Bar: mobile = Brand + ES|EN + Menu; desktop = tab + full controls */}
+          {/* Compact top bar: app mark on mobile and active page title on desktop. */}
           <div className="fm-safe-top sticky top-0 z-30 pointer-events-none px-3 pb-1 sm:px-6">
             <header className="pointer-events-auto flex h-14 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-3 shadow-sm backdrop-blur-md sm:gap-3 sm:px-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleReturnToLauncher}
+                  onClick={() => setActiveTab('overview')}
                   className="inline-flex min-w-0 items-center rounded-xl py-1 text-left md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+                  aria-label={lang === 'es' ? 'Ir a Inicio' : 'Go to overview'}
                 >
                   <FinMentorLockup
                     variant="bare"
-                    iconSize={38}
-                    wordmarkClassName="text-[19px] leading-none"
+                    iconSize={34}
                   />
                 </button>
                 <span className="hidden truncate font-display text-base font-bold tracking-tight md:inline">
@@ -1256,95 +1286,150 @@ export default function App() {
                 </span>
               </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <NotificationBell
-                state={appState}
-                onUpdateSettings={(notificationSettings) => handleUpdateProfile({notificationSettings})}
-                onNavigate={setActiveTab}
-                onAskTutor={handleAskTutor}
-              />
-              <div
-                role="group"
-                aria-label={copy.actions.languageGroupLabel}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] p-0.5"
-              >
-                {(['es', 'en'] as const).map((code) => {
-                  const active = lang === code;
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      onClick={() => handleChangeWorkspaceLanguage(code)}
-                      aria-pressed={active}
-                      className={`min-h-[28px] rounded-md px-2 text-[11px] font-semibold uppercase transition-colors sm:px-2.5 sm:text-xs ${
-                        active
-                          ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
-                          : 'border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <NotificationBell
+                  state={appState}
+                  onUpdateSettings={(notificationSettings) => handleUpdateProfile({notificationSettings})}
+                  onNavigate={setActiveTab}
+                  onAskTutor={handleAskTutor}
+                />
+
+                <div className="hidden md:block">
+                  <PWAInstallButton label={copy.actions.installApp} lang={lang} />
+                </div>
+
+                <div className="relative hidden md:block" ref={desktopProfileMenuRef}>
+                  <button
+                    ref={desktopProfileTriggerRef}
+                    type="button"
+                    onClick={() => setShowDesktopProfileMenu((open) => !open)}
+                    aria-label={lang === 'es' ? 'Abrir opciones de perfil' : 'Open profile options'}
+                    aria-expanded={showDesktopProfileMenu}
+                    aria-controls="desktop-profile-menu"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-transparent hover:border-[var(--border-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                  >
+                    <ProfileAvatar
+                      name={getProfileDisplayName(profile, lang)}
+                      avatarDataUrl={profile.avatarDataUrl}
+                      size="sm"
+                      alt={getProfileDisplayName(profile, lang)}
+                    />
+                  </button>
+
+                  {showDesktopProfileMenu && (
+                    <div
+                      id="desktop-profile-menu"
+                      role="region"
+                      aria-label={lang === 'es' ? 'Opciones rápidas' : 'Quick options'}
+                      className="absolute right-0 top-[calc(100%+0.65rem)] z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 shadow-xl"
                     >
-                      {code.toUpperCase()}
-                    </button>
-                  );
-                })}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('profile');
+                          setShowDesktopProfileMenu(false);
+                        }}
+                        className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-[var(--bg-canvas)]"
+                      >
+                        <ProfileAvatar
+                          name={getProfileDisplayName(profile, lang)}
+                          avatarDataUrl={profile.avatarDataUrl}
+                          size="sm"
+                          alt={getProfileDisplayName(profile, lang)}
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
+                            {lang === 'es' ? 'Mi perfil y ajustes' : 'My profile and settings'}
+                          </span>
+                          <span className="block truncate text-[11px] text-[var(--text-secondary)]">
+                            {getRoleDisplayLabel(profile, lang)}
+                          </span>
+                        </span>
+                      </button>
+
+                      <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
+                        <p className="px-2 text-[11px] font-semibold text-[var(--text-secondary)]">
+                          {copy.actions.languageGroupLabel}
+                        </p>
+                        <div className="mt-1 grid grid-cols-2 gap-1">
+                          {(['es', 'en'] as const).map((code) => (
+                            <button
+                              key={code}
+                              type="button"
+                              onClick={() => handleChangeWorkspaceLanguage(code)}
+                              aria-pressed={lang === code}
+                              className={`min-h-[36px] rounded-lg text-xs font-semibold ${lang === code ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]'}`}
+                            >
+                              {code.toUpperCase()}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsDark((dark) => !dark)}
+                        className="mt-2 flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                      >
+                        {isDark ? <Sun className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" /> : <Moon className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />}
+                        {isDark
+                          ? lang === 'es' ? 'Claro' : 'Light'
+                          : lang === 'es' ? 'Oscuro' : 'Dark'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDesktopProfileMenu(false);
+                          setShowTour(true);
+                        }}
+                        className="mt-1 flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                      >
+                        <HelpCircle className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                        {copy.actions.tour}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('privacy');
+                          setShowDesktopProfileMenu(false);
+                        }}
+                        className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                      >
+                        <Shield className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                        {lang === 'es' ? 'Privacidad y datos' : 'Privacy and data'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDesktopProfileMenu(false);
+                          handleReturnToLauncher();
+                        }}
+                        className="mt-1 flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                      >
+                        <Users className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                        {lang === 'es' ? 'Cambiar de espacio' : 'Switch workspace'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMobileMenu(true)}
+                  aria-label={lang === 'es' ? 'Abrir opciones de perfil' : 'Open profile options'}
+                  aria-expanded={showMobileMenu}
+                  aria-controls="mobile-profile-menu"
+                  aria-haspopup="dialog"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-transparent hover:border-[var(--border-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] md:hidden"
+                >
+                  <ProfileAvatar
+                    name={getProfileDisplayName(profile, lang)}
+                    avatarDataUrl={profile.avatarDataUrl}
+                    size="sm"
+                    alt={getProfileDisplayName(profile, lang)}
+                  />
+                </button>
               </div>
-
-              {/* Mobile-only compact Menu button (reduces mobile top bar to Brand + ES|EN + Menu) */}
-              <button
-                type="button"
-                onClick={() => setShowMobileMenu(true)}
-                aria-label={lang === 'es' ? 'Abrir menú de opciones' : 'Open options menu'}
-                aria-expanded={showMobileMenu}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-emerald)] md:hidden"
-              >
-                <Menu className="h-4 w-4" aria-hidden="true" />
-                <span>{lang === 'es' ? 'Menú' : 'Menu'}</span>
-              </button>
-
-              {/* Desktop-only region, tour, theme, install */}
-              <label htmlFor="ws-region" className="sr-only">
-                {copy.actions.countryLabel}
-              </label>
-              <select
-                id="ws-region"
-                value={activeCountry}
-                onChange={(e) => handleChangeCountry(e.target.value as CountryPresetCode)}
-                className="hidden min-h-[36px] max-w-[176px] truncate rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium md:inline-flex"
-              >
-                {COUNTRY_PRESET_ORDER.map((code) => {
-                  const item = COUNTRY_PAYROLL_PRESETS[code];
-                  return (
-                    <option key={code} value={code}>
-                      {item.allowCustomCurrency
-                        ? `${item.shortLabel[lang]} · ${profile.currency}`
-                        : `${item.shortLabel[lang]} · ${item.defaultCurrency}`}
-                    </option>
-                  );
-                })}
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setShowTour(true)}
-                aria-label={copy.actions.tour}
-                className="hidden min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-xs font-medium hover:border-[var(--accent-emerald)] whitespace-nowrap md:inline-flex"
-              >
-                <HelpCircle className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-                <span>{copy.actions.tour}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsDark((d) => !d)}
-                aria-label={isDark ? copy.actions.lightThemeLabel : copy.actions.darkThemeLabel}
-                className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] hover:border-[var(--accent-emerald)] md:inline-flex"
-              >
-                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-
-              <div className="hidden md:block">
-                <PWAInstallButton label={copy.actions.installApp} lang={lang} />
-              </div>
-            </div>
           </header>
           </div>
 
@@ -1352,6 +1437,7 @@ export default function App() {
           {showMobileMenu && createPortal((
             <div
               ref={mobileMenuDialogRef}
+              id="mobile-profile-menu"
               className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 md:hidden"
               role="dialog"
               aria-modal="true"
@@ -1407,29 +1493,59 @@ export default function App() {
 
                 <div className="mt-4 space-y-4">
                   <div>
+                    <p className="text-xs font-medium text-[var(--text-secondary)]">
+                      {copy.actions.languageGroupLabel}
+                    </p>
+                    <div role="group" aria-label={copy.actions.languageGroupLabel} className="mt-1.5 grid grid-cols-2 gap-2">
+                      {(['es', 'en'] as const).map((code) => (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => handleChangeWorkspaceLanguage(code)}
+                          aria-pressed={lang === code}
+                          className={`min-h-[40px] rounded-xl border text-xs font-semibold ${lang === code ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]' : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}
+                        >
+                          {code.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
                     <label
                       htmlFor="mobile-ws-region"
-                      className="block text-xs font-medium text-[var(--text-secondary)]"
+                      className="block min-w-0 text-xs font-medium text-[var(--text-secondary)]"
                     >
                       {copy.actions.countryLabel}
+                      <select
+                        id="mobile-ws-region"
+                        value={activeCountry}
+                        onChange={(e) => handleChangeCountry(e.target.value as CountryPresetCode)}
+                        className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2 text-xs font-medium"
+                      >
+                        {COUNTRY_PRESET_ORDER.map((code) => {
+                          const item = COUNTRY_PAYROLL_PRESETS[code];
+                          return (
+                            <option key={code} value={code}>
+                              {item.shortLabel[lang]}
+                            </option>
+                          );
+                        })}
+                      </select>
                     </label>
-                    <select
-                      id="mobile-ws-region"
-                      value={activeCountry}
-                      onChange={(e) => handleChangeCountry(e.target.value as CountryPresetCode)}
-                      className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-sm font-medium"
-                    >
-                      {COUNTRY_PRESET_ORDER.map((code) => {
-                        const item = COUNTRY_PAYROLL_PRESETS[code];
-                        return (
-                          <option key={code} value={code}>
-                            {item.allowCustomCurrency
-                              ? `${item.shortLabel[lang]} · ${profile.currency}`
-                              : `${item.shortLabel[lang]} · ${item.defaultCurrency}`}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    <label htmlFor="mobile-ws-currency" className="block min-w-0 text-xs font-medium text-[var(--text-secondary)]">
+                      {lang === 'es' ? 'Moneda' : 'Currency'}
+                      <select
+                        id="mobile-ws-currency"
+                        value={profile.currency}
+                        onChange={(event) => handleUpdateProfile({currency: event.target.value as CurrencyCode})}
+                        className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2 text-xs font-medium"
+                      >
+                        {SUPPORTED_CURRENCIES.map((option) => (
+                          <option key={option.code} value={option.code}>{option.code}</option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
@@ -1468,9 +1584,11 @@ export default function App() {
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
-                        {id: 'hub', label: lang === 'es' ? 'Retos' : 'Guides'},
-                        {id: 'about', label: lang === 'es' ? 'Misión' : 'Mission'},
+                        {id: 'simulator', label: lang === 'es' ? 'Simulador' : 'Simulator'},
+                        {id: 'hub', label: lang === 'es' ? 'Retos' : 'Challenges'},
                         {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
+                        {id: 'about', label: lang === 'es' ? 'Acerca de' : 'About'},
+                        {id: 'learn', label: lang === 'es' ? 'Aprende' : 'Learn'},
                       ] as const
                     ).map((sub) => (
                       <button
@@ -1480,6 +1598,7 @@ export default function App() {
                           setActiveTab(sub.id);
                           setShowMobileMenu(false);
                         }}
+                        aria-current={activeTab === sub.id ? 'page' : undefined}
                         className={`min-h-[40px] rounded-xl px-2 text-xs font-semibold ${
                           activeTab === sub.id
                             ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
@@ -1501,7 +1620,7 @@ export default function App() {
                       className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold"
                     >
                       <Users className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
-                      <span>{copy.actions.switchPersona}</span>
+                      <span>{lang === 'es' ? 'Cambiar de espacio' : 'Switch workspace'}</span>
                     </button>
                     <PWAInstallButton label={copy.actions.installApp} lang={lang} />
                   </div>
@@ -1516,7 +1635,7 @@ export default function App() {
               {(
                 [
                   {id: 'hub', label: lang === 'es' ? 'Retos' : 'Guides'},
-                  {id: 'about', label: lang === 'es' ? 'Misión' : 'Mission'},
+                  {id: 'about', label: lang === 'es' ? 'Acerca de' : 'About'},
                   {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
                   {id: 'profile', label: lang === 'es' ? 'Perfil' : 'Profile'},
                 ] as const
@@ -1525,6 +1644,7 @@ export default function App() {
                   key={sub.id}
                   type="button"
                   onClick={() => setActiveTab(sub.id)}
+                  aria-current={activeTab === sub.id ? 'page' : undefined}
                   className={`min-h-[34px] flex-1 rounded-lg text-xs font-semibold ${
                     activeTab === sub.id
                       ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
@@ -1704,9 +1824,28 @@ export default function App() {
             {activeTab === 'teacher' && (
               <TeacherView
                 state={appState}
+                exchanges={tutorSession.session.exchanges}
+                activeMode={tutorSession.session.activeMode}
+                prefilledQuestion={tutorQuestionPrefill}
+                notes={tutorSession.session.notes}
+                onSetActiveMode={tutorSession.setActiveMode}
+                onAddExchange={tutorSession.addExchange}
+                onClearHistory={tutorSession.clearHistory}
+                onSaveNote={tutorSession.saveNote}
+                onDeleteNote={tutorSession.deleteNote}
+                onCreateSavingsGoal={handleCreateSavingsGoalFromTutor}
                 onNavigatePrivacy={() => setActiveTab('privacy')}
+                onNavigateLearn={() => setActiveTab('learn')}
+                onNavigateSimulator={() => setActiveTab('simulator')}
                 showFloatingTutor={profile.showFloatingTutor !== false}
                 onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
+              />
+            )}
+
+            {activeTab === 'learn' && (
+              <LearnView
+                state={appState}
+                onAskTutor={handleAskTutor}
               />
             )}
 
@@ -1785,6 +1924,9 @@ export default function App() {
                   setShowWizard(false);
                   setShowGuidedWizard(true);
                 }}
+                isDark={isDark}
+                onToggleTheme={() => setIsDark((dark) => !dark)}
+                onChangeLanguage={handleChangeWorkspaceLanguage}
               />
             )}
 
@@ -1798,24 +1940,22 @@ export default function App() {
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label={lang === 'es' ? 'Navegación móvil' : 'Mobile navigation'}
-        className="fixed bottom-0 left-0 right-0 z-40 grid h-14 grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 pb-safe backdrop-blur-md md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 grid min-h-[56px] grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
       >
         {[
           {id: 'overview' as const, label: lang === 'es' ? 'Inicio' : 'Home', icon: <LayoutDashboard className="h-4 w-4" />},
           {id: 'ledger' as const, label: lang === 'es' ? 'Gastos' : 'Activity', icon: <ReceiptText className="h-4 w-4" />},
-          {id: 'simulator' as const, label: lang === 'es' ? 'Simular' : 'Sim', icon: <LineChart className="h-4 w-4" />},
-          {id: 'teacher' as const, label: lang === 'es' ? 'Tutor' : 'Tutor', icon: <BookOpenCheck className="h-4 w-4" />},
-          {id: 'hub' as const, label: lang === 'es' ? 'Más' : 'More', icon: <Target className="h-4 w-4" />},
+          {id: 'teacher' as const, label: lang === 'es' ? 'Tutor' : 'Tutor', icon: <MessageSquareText className="h-4 w-4" />},
+          {id: 'learn' as const, label: lang === 'es' ? 'Aprende' : 'Learn', icon: <BookOpenCheck className="h-4 w-4" />},
+          {id: 'profile' as const, label: lang === 'es' ? 'Perfil' : 'Profile', icon: <UserRound className="h-4 w-4" />},
         ].map((tab) => {
-          const isMoreGroup =
-            tab.id === 'hub' &&
-            (activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy');
-          const active = activeTab === tab.id || isMoreGroup;
+          const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
+              aria-current={active ? 'page' : undefined}
               className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
                 active ? 'text-[var(--accent-emerald)]' : 'text-[var(--text-secondary)]'
               }`}
@@ -1944,6 +2084,10 @@ export default function App() {
         isOpen={showTutorDrawer && !hasBlockingModal}
         hideTrigger={hasBlockingModal}
         prefilledQuestion={tutorQuestionPrefill}
+        exchanges={tutorSession.session.exchanges}
+        activeMode={tutorSession.session.activeMode}
+        onSetActiveMode={tutorSession.setActiveMode}
+        onAddExchange={tutorSession.addExchange}
         floatingTutorVisible={profile.showFloatingTutor !== false}
         onOpen={() => setShowTutorDrawer(true)}
         onClose={() => {
@@ -1952,6 +2096,12 @@ export default function App() {
         }}
         onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
         onOpenGlossary={handleOpenGlossaryFromDrawer}
+        onOpenWorkspace={(draftQuestion) => {
+          const text = draftQuestion?.trim();
+          setTutorQuestionPrefill(text ? {text, nonce: ++tutorPrefillNonceRef.current} : null);
+          setShowTutorDrawer(false);
+          setActiveTab('teacher');
+        }}
         onOpenPrivacy={handleOpenPrivacyFromDrawer}
       />
 

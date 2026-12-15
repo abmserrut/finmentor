@@ -24,6 +24,7 @@ const ALL_TABS: WorkspaceTab[] = [
   'ledger',
   'simulator',
   'teacher',
+  'learn',
   'hub',
   'about',
   'privacy',
@@ -60,6 +61,15 @@ describe('mentorService: contextual prompts & offline guides (Phase 3)', () => {
     assert.equal(TUTOR_MODE_TABS[0].es, 'Explicar concepto');
     assert.equal(TUTOR_MODE_TABS[1].es, 'Revisar oferta bancaria');
     assert.equal(TUTOR_MODE_TABS[2].es, 'Siguiente paso');
+  });
+
+  it('provides Learn prompts and context in both languages', () => {
+    const spanish = getContextualTutorPrompts('learn', 'PA', 13);
+    const english = getContextualTutorPrompts('learn', 'US', 12, 'habit_coach');
+    assert.equal(spanish.length, 3);
+    assert.ok(spanish.every((prompt) => prompt.es && prompt.en));
+    assert.match(spanish[0].es, /concepto financiero/i);
+    assert.match(english[2].en, /practical tips/i);
   });
 
   it('never leaks Panama payroll terminology in contextual prompts outside PA', () => {
