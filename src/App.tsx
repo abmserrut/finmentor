@@ -19,11 +19,14 @@ import type {
   AppState,
   CountryPresetCode,
   CurrencyCode,
+  CategoryEnvelope,
   DebtAccount,
   GigInputs,
   LanguageCode,
+  SavingsGoal,
   SubscriptionItem,
   Transaction,
+  TransactionCategory,
   WorkspaceTab,
 } from './types/finance';
 import {UI_COPY, getProfileDisplayName} from './services/i18nService';
@@ -38,7 +41,11 @@ import {
   getEffectiveAnnualPayments,
   getProfileCountryCode,
 } from './services/payrollService';
-import {reconcileLinkedDebtPayment} from './services/financeService';
+import {
+  reconcileLinkedDebtPayment,
+  type RecurringCandidate,
+} from './services/financeService';
+import {categorizeMerchant} from './services/importerService';
 import {
   StoragePersistenceError,
   storageRepository,
@@ -727,6 +734,85 @@ export default function App() {
     });
   };
 
+  const handleUpsertEnvelope = (category: TransactionCategory, monthlyLimit: number) => {
+    persistState({
+      ...appState,
+      envelopes: [
+        ...(appState.envelopes ?? []).filter((envelope) => envelope.category !== category),
+        {category, monthlyLimit},
+      ],
+    });
+  };
+
+  const handleRemoveEnvelope = (category: TransactionCategory) => {
+    persistState({
+      ...appState,
+      envelopes: (appState.envelopes ?? []).filter((envelope) => envelope.category !== category),
+    });
+  };
+
+  const handleAddSavingsGoal = (goal: SavingsGoal) => {
+    persistState({...appState, savingsGoals: [...(appState.savingsGoals ?? []), goal]});
+  };
+
+  const handleUpdateSavingsGoalAmount = (id: string, currentAmount: number) => {
+    persistState({
+      ...appState,
+      savingsGoals: (appState.savingsGoals ?? []).map((goal) =>
+        goal.id === id ? {...goal, currentAmount} : goal,
+      ),
+    });
+  };
+
+  const handleDeleteSavingsGoal = (id: string) => {
+    persistState({
+      ...appState,
+      savingsGoals: (appState.savingsGoals ?? []).filter((goal) => goal.id !== id),
+    });
+  };
+
+  const handleConfirmRecurringCandidate = (candidate: RecurringCandidate) => {
+    const normalizedName = candidate.description.trim().toLowerCase().replace(/\s+/g, ' ');
+    const alreadyTracked = appState.subscriptions.some(
+      (subscription) =>
+        subscription.name.trim().toLowerCase().replace(/\s+/g, ' ') === normalizedName,
+    );
+    const subscriptionCategory =
+      categorizeMerchant(candidate.description, candidate.estimatedMonthlyAmount, profile.currency)
+        .subCategory ?? 'streaming';
+    const dismissedRecurringKeys = Array.from(
+      new Set([...(appState.dismissedRecurringKeys ?? []), candidate.key]),
+    );
+
+    persistState({
+      ...appState,
+      subscriptions: alreadyTracked
+        ? appState.subscriptions
+        : [
+            ...appState.subscriptions,
+            {
+              id: crypto.randomUUID(),
+              name: candidate.description,
+              monthlyCost: candidate.estimatedMonthlyAmount,
+              category: subscriptionCategory,
+              activeInRotation: true,
+            },
+          ],
+      dismissedRecurringKeys,
+    });
+  };
+
+  const handleDismissRecurringCandidate = (key: string) => {
+    const dismissedRecurringKeys = appState.dismissedRecurringKeys ?? [];
+    if (dismissedRecurringKeys.some((dismissedKey) => dismissedKey.toLowerCase() === key.toLowerCase())) {
+      return;
+    }
+    persistState({
+      ...appState,
+      dismissedRecurringKeys: [...dismissedRecurringKeys, key],
+    });
+  };
+
   const handleEditTx = (updatedTransaction: Transaction) => {
     const previousTransaction = appState.transactions.find(
       (transaction) => transaction.id === updatedTransaction.id,
@@ -1325,6 +1411,11 @@ export default function App() {
                 onOpenTutor={() => setShowTutorDrawer(true)}
                 onOpenTour={() => setShowTour(true)}
                 onNavigate={setActiveTab}
+                onUpsertEnvelope={handleUpsertEnvelope}
+                onRemoveEnvelope={handleRemoveEnvelope}
+                onAddSavingsGoal={handleAddSavingsGoal}
+                onUpdateSavingsGoalAmount={handleUpdateSavingsGoalAmount}
+                onDeleteSavingsGoal={handleDeleteSavingsGoal}
               />
             )}
 
@@ -1335,6 +1426,8 @@ export default function App() {
                 onDeleteTransaction={handleDeleteTx}
                 onEditTransaction={handleEditTx}
                 onToggleSubscriptionRotation={handleToggleSubRotation}
+                onConfirmRecurringCandidate={handleConfirmRecurringCandidate}
+                onDismissRecurringCandidate={handleDismissRecurringCandidate}
                 debts={appState.debts}
                 onOpenQuickLog={() => setShowQuickLog(true)}
               />

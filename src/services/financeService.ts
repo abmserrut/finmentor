@@ -1,16 +1,18 @@
 import type {
   AnonymizedSummary,
+  CategoryEnvelope,
   CurrencyCode,
   DebtAccount,
   GigInputs,
   PayCycle,
   ProfileMode,
+  SavingsGoal,
   SubscriptionItem,
   Transaction,
   UserProfile,
 } from '../types/finance';
 import {getCountryPayrollPreset, getProfileCountryCode, roundCents} from './payrollService';
-import {getCurrentLocalPeriod} from './dateService';
+import {getCurrentLocalPeriod, normalizeDateInput, normalizeDescriptionKey} from './dateService';
 
 export function normalizeToMonthly(amount: number, payCycle: PayCycle): number {
   const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0;
@@ -632,4 +634,166 @@ export function getModeLabel(mode: ProfileMode, lang: 'es' | 'en'): string {
     launchpad: {es: 'Sin ingresos / Reimpulso', en: 'Zero-Income / Fresh Start'},
   };
   return map[mode][lang];
+}
+
+export interface EnvelopeAlert extends CategoryEnvelope {
+  spent: number;
+  remaining: number;
+  pctUsed: number;
+  alertLevel: 'ok' | 'warning_80' | 'exceeded_100';
+}
+
+export function computeEnvelopeAlerts(
+  transactions: Transaction[],
+  envelopes: CategoryEnvelope[],
+  period: string,
+): EnvelopeAlert[] {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) return [];
+
+  return envelopes.map((envelope) => {
+    const spent = roundCents(
+      transactions
+        .filter((transaction) => {
+          if (transaction.type !== 'expense' || transaction.category !== envelope.category) {
+            return false;
+          }
+          return normalizeDateInput(transaction.date)?.slice(0, 7) === period;
+        })
+        .reduce(
+          (sum, transaction) =>
+            sum + (Number.isFinite(transaction.amount) ? Math.abs(transaction.amount) : 0),
+          0,
+        ),
+    );
+    const limit = Number.isFinite(envelope.monthlyLimit)
+      ? Math.max(0, roundCents(envelope.monthlyLimit))
+      : 0;
+    const remaining = roundCents(Math.max(0, limit - spent));
+    const rawPctUsed =
+      limit > 0 ? (spent / limit) * 100 : spent > 0 ? Number.POSITIVE_INFINITY : 0;
+    const pctUsed = Number.isFinite(rawPctUsed) ? Math.round(rawPctUsed * 100) / 100 : 100;
+
+    return {
+      ...envelope,
+      spent,
+      remaining,
+      pctUsed,
+      alertLevel:
+        rawPctUsed >= 100 ? 'exceeded_100' : rawPctUsed >= 80 ? 'warning_80' : 'ok',
+    };
+  });
+}
+
+export interface SavingsGoalProgress {
+  pctComplete: number;
+  remaining: number;
+  completed: boolean;
+}
+
+export function computeSavingsGoalProgress(goal: SavingsGoal): SavingsGoalProgress {
+  const targetAmount = Number.isFinite(goal.targetAmount) ? Math.max(0, goal.targetAmount) : 0;
+  const currentAmount = Number.isFinite(goal.currentAmount) ? Math.max(0, goal.currentAmount) : 0;
+  return {
+    pctComplete:
+      targetAmount > 0
+        ? Math.min(100, Math.round((currentAmount / targetAmount) * 1000) / 10)
+        : 0,
+    remaining: roundCents(Math.max(0, targetAmount - currentAmount)),
+    completed: currentAmount >= targetAmount,
+  };
+}
+
+export interface RecurringCandidate {
+  key: string;
+  description: string;
+  category: Transaction['category'];
+  estimatedMonthlyAmount: number;
+  occurrences: number;
+  lastDate: string;
+}
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[middle - 1] + sorted[middle]) / 2
+    : sorted[middle];
+}
+
+export function detectRecurringCandidates(
+  transactions: Transaction[],
+  existingSubscriptions: SubscriptionItem[],
+  dismissedKeys: string[],
+): RecurringCandidate[] {
+  const trackedNames = new Set(
+    existingSubscriptions.map((subscription) => normalizeDescriptionKey(subscription.name)),
+  );
+  const dismissed = new Set(dismissedKeys.map((key) => key.trim().toLowerCase()));
+  const groups = new Map<
+    string,
+    {description: string; category: Transaction['category']; byDate: Map<string, number[]>}
+  >();
+
+  for (const transaction of transactions) {
+    if (
+      transaction.type !== 'expense' ||
+      !Number.isFinite(transaction.amount) ||
+      transaction.amount <= 0
+    ) {
+      continue;
+    }
+    const date = normalizeDateInput(transaction.date);
+    const normalizedDescription = normalizeDescriptionKey(transaction.description);
+    if (!date || !normalizedDescription || trackedNames.has(normalizedDescription)) continue;
+
+    const key = `${normalizedDescription}|${transaction.category}`;
+    if (dismissed.has(key)) continue;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        description: transaction.description.trim().replace(/\s+/g, ' '),
+        category: transaction.category,
+        byDate: new Map(),
+      };
+      groups.set(key, group);
+    } else {
+      const description = transaction.description.trim().replace(/\s+/g, ' ');
+      if (description < group.description) group.description = description;
+    }
+    const amounts = group.byDate.get(date) ?? [];
+    amounts.push(transaction.amount);
+    group.byDate.set(date, amounts);
+  }
+
+  return Array.from(groups, ([key, group]) => {
+    const datedAmounts = Array.from(group.byDate, ([date, amounts]) => ({
+      date,
+      amount: median(amounts),
+    })).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    if (datedAmounts.length < 2) return null;
+
+    const typicalAmount = median(datedAmounts.map(({amount}) => amount));
+    const isConsistent = datedAmounts.every(({amount}) =>
+      typicalAmount === 0
+        ? amount === 0
+        : Math.abs(amount - typicalAmount) <= typicalAmount * 0.15,
+    );
+    if (!isConsistent) return null;
+
+    return {
+      key,
+      description: group.description,
+      category: group.category,
+      estimatedMonthlyAmount: roundCents(typicalAmount),
+      occurrences: datedAmounts.length,
+      lastDate: datedAmounts[datedAmounts.length - 1].date,
+    };
+  })
+    .filter((candidate): candidate is RecurringCandidate => candidate !== null)
+    .sort(
+      (a, b) =>
+        (a.description < b.description ? -1 : a.description > b.description ? 1 : 0) ||
+        (a.category < b.category ? -1 : a.category > b.category ? 1 : 0) ||
+        (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
+    );
 }

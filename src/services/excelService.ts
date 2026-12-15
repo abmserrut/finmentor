@@ -3,19 +3,48 @@ import writeXlsxFile from 'write-excel-file/browser';
 import type {CurrencyCode, LanguageCode, Transaction} from '../types/finance';
 import {
   type CsvImportResult,
+  type ImportErrorCode,
   type ImportParseOptions,
+  type SpreadsheetMappingPreview,
   type SpreadsheetRawCell,
   buildTransactionsXlsxRows,
   exportTransactionsToCsv,
+  inspectZipExpansionSafety,
   parseEphemeralCsv,
   parseTabularRows,
+  previewCsvMapping,
+  previewTabularMapping,
   validateSpreadsheetFile,
 } from './importerService';
 import {toLocalIsoDate} from './dateService';
 
+export {inspectZipExpansionSafety} from './importerService';
+
+export async function previewUploadedSpreadsheetMapping(
+  file: File,
+): Promise<SpreadsheetMappingPreview | {ok: false; errorCode: ImportErrorCode}> {
+  const check = validateSpreadsheetFile(file.name, file.size);
+  if (!check.ok) return {ok: false, errorCode: check.errorCode};
+
+  try {
+    if (check.format === 'csv') {
+      return previewCsvMapping(await file.text());
+    }
+
+    const zipSafety = inspectZipExpansionSafety(await file.arrayBuffer());
+    if (!zipSafety.ok) return zipSafety;
+
+    const sheetRows = await readSheet(file);
+    return previewTabularMapping(sheetRows as SpreadsheetRawCell[][]);
+  } catch {
+    return {ok: false, errorCode: 'PARSE_ERROR'};
+  }
+}
+
 /**
  * Reads an uploaded .xlsx or .csv file strictly inside the browser (never uploaded to any server),
- * enforcing format safety (no legacy .xls), 5 MB file limit, and 5,000 row limit.
+ * enforcing format safety (no legacy .xls), 5 MB file limit, 5,000 row limit, and
+ * ZIP expansion limits before reading workbook contents.
  */
 export async function parseUploadedSpreadsheetFile(
   file: File,
@@ -39,6 +68,19 @@ export async function parseUploadedSpreadsheetFile(
     if (check.format === 'csv') {
       const text = await file.text();
       return parseEphemeralCsv(text, currency, options);
+    }
+
+    const zipSafety = inspectZipExpansionSafety(await file.arrayBuffer());
+    if (!zipSafety.ok) {
+      return {
+        transactions: [],
+        detectedSubscriptions: [],
+        piiRedactedCount: 0,
+        microLeakCount: 0,
+        microLeakTotal: 0,
+        rawDiscarded: true,
+        errorCode: zipSafety.errorCode,
+      };
     }
 
     // .xlsx parsed via read-excel-file/browser (first worksheet)

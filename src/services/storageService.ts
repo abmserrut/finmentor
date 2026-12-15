@@ -1,5 +1,6 @@
 import type {
   AppState,
+  CategoryEnvelope,
   CountryPresetCode,
   CurrencyCode,
   LanguageCode,
@@ -8,6 +9,7 @@ import type {
   PayCycle,
   ProfileMode,
   RegionCode,
+  SavingsGoal,
   SubscriptionItem,
   Transaction,
   TransactionCategory,
@@ -135,6 +137,57 @@ function sanitizeSub(raw: unknown): SubscriptionItem | null {
   if (typeof o.id !== 'string' || !o.id || typeof o.name !== 'string') return null;
   const cat = VALID_SUB_CATS.find((c) => c === o.category) ?? 'streaming';
   return {...o, id: o.id, name: o.name, category: cat, monthlyCost: nonNeg(o.monthlyCost), activeInRotation: Boolean(o.activeInRotation)};
+}
+function sanitizeEnvelope(raw: unknown): CategoryEnvelope | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<CategoryEnvelope>;
+  if (
+    !VALID_TX_CATS.includes(o.category as TransactionCategory) ||
+    typeof o.monthlyLimit !== 'number' ||
+    !Number.isFinite(o.monthlyLimit) ||
+    o.monthlyLimit < 0
+  ) {
+    return null;
+  }
+  return {category: o.category as TransactionCategory, monthlyLimit: o.monthlyLimit};
+}
+function sanitizeSavingsGoal(raw: unknown): SavingsGoal | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Partial<SavingsGoal>;
+  const id = typeof o.id === 'string' ? o.id.trim().slice(0, 120) : '';
+  const title = typeof o.title === 'string' ? o.title.trim().slice(0, 120) : '';
+  if (
+    !id ||
+    !title ||
+    typeof o.targetAmount !== 'number' ||
+    !Number.isFinite(o.targetAmount) ||
+    o.targetAmount < 0 ||
+    typeof o.currentAmount !== 'number' ||
+    !Number.isFinite(o.currentAmount) ||
+    o.currentAmount < 0
+  ) {
+    return null;
+  }
+  const deadline =
+    typeof o.deadline === 'string' ? normalizeDateInput(o.deadline) ?? undefined : undefined;
+  return {
+    id,
+    title,
+    targetAmount: o.targetAmount,
+    currentAmount: o.currentAmount,
+    ...(deadline ? {deadline} : {}),
+  };
+}
+function sanitizeDismissedRecurringKeys(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return Array.from(
+    new Set(
+      raw
+        .filter((key): key is string => typeof key === 'string')
+        .map((key) => key.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 256))
+        .filter((key) => key.length > 0),
+    ),
+  );
 }
 
 /**
@@ -264,6 +317,23 @@ export function migrateAppState(raw: unknown): AppState | null {
     transactions: migratedTxs,
     debts: migratedDebts,
     subscriptions: migratedSubs,
+    ...(Array.isArray(record.envelopes)
+      ? {
+          envelopes: record.envelopes
+            .map(sanitizeEnvelope)
+            .filter((envelope): envelope is CategoryEnvelope => envelope !== null),
+        }
+      : {}),
+    ...(Array.isArray(record.savingsGoals)
+      ? {
+          savingsGoals: record.savingsGoals
+            .map(sanitizeSavingsGoal)
+            .filter((goal): goal is SavingsGoal => goal !== null),
+        }
+      : {}),
+    ...(Array.isArray(record.dismissedRecurringKeys)
+      ? {dismissedRecurringKeys: sanitizeDismissedRecurringKeys(record.dismissedRecurringKeys)}
+      : {}),
     challengeProgress:
       record.challengeProgress &&
       typeof record.challengeProgress === 'object' &&

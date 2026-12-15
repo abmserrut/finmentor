@@ -21,6 +21,8 @@ import type {
   Transaction,
   TransactionCategory,
 } from '../types/finance';
+import type {RecurringCandidate} from '../services/financeService';
+import {detectRecurringCandidates} from '../services/financeService';
 import {
   CATEGORY_LABELS,
   formatCurrency,
@@ -31,16 +33,20 @@ import {
   type CsvImportResult,
   type DuplicateMatch,
   type NumericAmountFormat,
+  type SpreadsheetColumnMapping,
+  type SpreadsheetMappingPreview,
   getImportErrorMessage,
   getSampleCsvForRegion,
   parseEphemeralCsv,
   partitionImportDuplicates,
+  previewCsvMapping,
 } from '../services/importerService';
 import {normalizeDateInput, type DateOrderHint} from '../services/dateService';
 import {
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
   parseUploadedSpreadsheetFile,
+  previewUploadedSpreadsheetMapping,
 } from '../services/excelService';
 
 interface LedgerCsvViewProps {
@@ -49,6 +55,8 @@ interface LedgerCsvViewProps {
   onDeleteTransaction: (id: string) => void;
   onEditTransaction: (transaction: Transaction) => void;
   onToggleSubscriptionRotation: (id: string) => void;
+  onConfirmRecurringCandidate: (candidate: RecurringCandidate) => void;
+  onDismissRecurringCandidate: (key: string) => void;
   debts: DebtAccount[];
   onOpenQuickLog: () => void;
 }
@@ -71,12 +79,21 @@ interface PendingImportReview {
   piiRedactedCount: number;
 }
 
+interface PendingMappingPreview {
+  file: File | null;
+  csvText: string | null;
+  preview: SpreadsheetMappingPreview;
+  mapping: SpreadsheetColumnMapping;
+}
+
 export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   state,
   onImportTransactions,
   onDeleteTransaction,
   onEditTransaction,
   onToggleSubscriptionRotation,
+  onConfirmRecurringCandidate,
+  onDismissRecurringCandidate,
   debts,
   onOpenQuickLog,
 }) => {
@@ -96,6 +113,9 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     null,
   );
   const [pendingReview, setPendingReview] = useState<PendingImportReview | null>(null);
+  const [pendingMappingPreview, setPendingMappingPreview] =
+    useState<PendingMappingPreview | null>(null);
+  const [pastedCsv, setPastedCsv] = useState('');
   const [isReading, setIsReading] = useState(false);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
   const [transactionDraft, setTransactionDraft] = useState<TransactionDraft | null>(null);
@@ -214,7 +234,15 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   const processParsedResult = (parsed: CsvImportResult) => {
     if (parsed.errorCode) {
       setPendingReview(null);
-      setImportNotice({tone: 'error', text: getImportErrorMessage(parsed.errorCode, lang)});
+      setImportNotice({
+        tone: 'error',
+        text:
+          parsed.errorCode === 'ARCHIVE_EXPANSION_LIMIT'
+            ? lang === 'es'
+              ? 'Bloqueamos este Excel porque su contenido comprimido excede los límites de seguridad. Prueba con un archivo más pequeño.'
+              : 'This workbook was blocked because its expanded contents exceed safety limits. Try a smaller file.'
+            : getImportErrorMessage(parsed.errorCode, lang),
+      });
       return;
     }
 
@@ -258,11 +286,105 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     if (!file) return;
     setIsReading(true);
     try {
-      const parsed = await parseUploadedSpreadsheetFile(file, curr, {amountFormat, dateOrder});
+      setPendingMappingPreview(null);
+      setImportNotice(null);
+      const preview = await previewUploadedSpreadsheetMapping(file);
+      if ('ok' in preview) {
+        setImportNotice({
+          tone: 'error',
+          text:
+            preview.errorCode === 'ARCHIVE_EXPANSION_LIMIT'
+              ? lang === 'es'
+                ? 'Bloqueamos este Excel porque su contenido comprimido excede los límites de seguridad. Prueba con un archivo más pequeño.'
+                : 'This workbook was blocked because its expanded contents exceed safety limits. Try a smaller file.'
+              : getImportErrorMessage(preview.errorCode, lang),
+        });
+        return;
+      }
+      setPendingMappingPreview({
+        file,
+        csvText: null,
+        preview,
+        mapping:
+          preview.detectedMapping ?? {
+            dateCol: 0,
+            descriptionCol: Math.min(1, Math.max(0, preview.headers.length - 1)),
+            amountCol: Math.min(2, Math.max(0, preview.headers.length - 1)),
+          },
+      });
+    } finally {
+      setIsReading(false);
+    }
+  };
+
+  const handlePreviewPastedCsv = () => {
+    if (!pastedCsv.trim()) {
+      setImportNotice({
+        tone: 'error',
+        text:
+          lang === 'es'
+            ? 'Pega primero el contenido CSV para generar la vista previa.'
+            : 'Paste CSV content first to generate a preview.',
+      });
+      return;
+    }
+    const preview = previewCsvMapping(pastedCsv);
+    setImportNotice(null);
+    setPendingMappingPreview({
+      file: null,
+      csvText: pastedCsv,
+      preview,
+      mapping:
+        preview.detectedMapping ?? {
+          dateCol: 0,
+          descriptionCol: Math.min(1, Math.max(0, preview.headers.length - 1)),
+          amountCol: Math.min(2, Math.max(0, preview.headers.length - 1)),
+        },
+    });
+  };
+
+  const handleImportWithMapping = async () => {
+    if (!pendingMappingPreview) return;
+    const {mapping, preview} = pendingMappingPreview;
+    const isValidIndex = (index: number) => Number.isInteger(index) && index >= 0 && index < preview.headers.length;
+    if (
+      !isValidIndex(mapping.dateCol) ||
+      !isValidIndex(mapping.descriptionCol) ||
+      !(isValidIndex(mapping.amountCol) || isValidIndex(mapping.debitCol ?? -1) || isValidIndex(mapping.creditCol ?? -1))
+    ) {
+      setImportNotice({
+        tone: 'error',
+        text:
+          lang === 'es'
+            ? 'Selecciona columnas válidas para fecha, concepto y monto (o débito/crédito).'
+            : 'Choose valid columns for date, description, and amount (or debit/credit).',
+      });
+      return;
+    }
+
+    setIsReading(true);
+    setPendingMappingPreview(null);
+    try {
+      const options = {amountFormat, dateOrder, columnMapping: mapping};
+      const parsed = pendingMappingPreview.file
+        ? await parseUploadedSpreadsheetFile(pendingMappingPreview.file, curr, options)
+        : parseEphemeralCsv(pendingMappingPreview.csvText ?? '', curr, options);
       processParsedResult(parsed);
     } finally {
       setIsReading(false);
     }
+  };
+
+  const updateMappingColumn = (field: keyof SpreadsheetColumnMapping, value: string) => {
+    if (value === '') return;
+    setPendingMappingPreview((current) =>
+      current
+        ? {
+            ...current,
+            mapping: {...current.mapping, [field]: Number(value)},
+          }
+        : null,
+    );
   };
 
   const handleLoadSample = () => {
@@ -327,6 +449,11 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   const reclaimedAnnual = pausedSubsMonthly * 12;
 
   const categories = Object.keys(CATEGORY_LABELS) as TransactionCategory[];
+  const recurringCandidates = detectRecurringCandidates(
+    transactions,
+    subscriptions,
+    state.dismissedRecurringKeys ?? [],
+  );
   const perMonthSuffix = lang === 'es' ? '/mes' : '/mo';
   const perYearSuffix = lang === 'es' ? '/año' : '/yr';
 
@@ -334,8 +461,93 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     ? pendingReview.duplicates.filter((d) => pendingReview.includeDuplicateIds[d.incoming.id]).length
     : 0;
 
+  const renderMappingSelect = (
+    field: keyof SpreadsheetColumnMapping,
+    label: string,
+    includeNone = false,
+  ) => (
+    <div key={field} className="min-w-0">
+      <label
+        htmlFor={`mapping-${field}`}
+        className="block text-[11px] font-medium text-[var(--text-secondary)]"
+      >
+        {label}
+      </label>
+      <select
+        id={`mapping-${field}`}
+        value={pendingMappingPreview?.mapping[field] ?? (includeNone ? -1 : '')}
+        onChange={(event) => updateMappingColumn(field, event.target.value)}
+        className="mt-1 min-h-[40px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 text-xs"
+      >
+        {includeNone && (
+          <option value={-1}>{lang === 'es' ? 'Ninguna' : 'None'}</option>
+        )}
+        {pendingMappingPreview?.preview.headers.map((header, index) => (
+          <option key={`${field}-${index}`} value={index}>
+            {index + 1}. {header || (lang === 'es' ? 'Sin título' : 'Untitled')}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
+      {recurringCandidates.length > 0 && (
+        <section
+          aria-label={lang === 'es' ? 'Revisión de cargos recurrentes' : 'Recurring charge review'}
+          className="rounded-2xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60 p-4 sm:p-5"
+        >
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-ochre)]" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-sm font-semibold">
+                {lang === 'es' ? 'Cargos recurrentes por revisar' : 'Recurring charges to review'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {lang === 'es'
+                  ? 'Confirma los que quieras seguir como suscripciones o descarta los que no correspondan.'
+                  : 'Confirm charges you want to track as subscriptions, or dismiss ones that should not be tracked.'}
+              </p>
+              <div className="mt-3 space-y-2">
+                {recurringCandidates.map((candidate) => (
+                  <div
+                    key={candidate.key}
+                    className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-semibold">{candidate.description}</p>
+                      <p className="mt-1 break-words text-[11px] text-[var(--text-secondary)]">
+                        {formatCurrency(candidate.estimatedMonthlyAmount, curr)}
+                        {perMonthSuffix} · {candidate.occurrences}{' '}
+                        {lang === 'es' ? 'cargos' : 'charges'} ·{' '}
+                        {CATEGORY_LABELS[candidate.category][lang]}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onConfirmRecurringCandidate(candidate)}
+                        className="fm-btn-gradient min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      >
+                        {lang === 'es' ? 'Confirmar' : 'Confirm'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDismissRecurringCandidate(candidate.key)}
+                        className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-terracotta)]"
+                      >
+                        {lang === 'es' ? 'Descartar' : 'Dismiss'}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Private Excel (.xlsx) & CSV Importer */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -439,6 +651,136 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             <span>{lang === 'es' ? 'Probar ejemplo' : 'Load sample'}</span>
           </button>
         </div>
+
+        <details className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+          <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+            {lang === 'es' ? 'Pegar contenido CSV' : 'Paste CSV content'}
+          </summary>
+          <label htmlFor="ledger-pasted-csv" className="sr-only">
+            {lang === 'es' ? 'Contenido CSV' : 'CSV content'}
+          </label>
+          <textarea
+            id="ledger-pasted-csv"
+            rows={4}
+            value={pastedCsv}
+            onChange={(event) => setPastedCsv(event.target.value)}
+            placeholder={lang === 'es' ? 'Fecha,Concepto,Monto…' : 'Date,Description,Amount…'}
+            className="mt-3 min-h-[96px] w-full min-w-0 resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-xs"
+          />
+          <button
+            type="button"
+            onClick={handlePreviewPastedCsv}
+            className="fm-btn-secondary mt-2 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
+          >
+            {lang === 'es' ? 'Vista previa' : 'Preview'}
+          </button>
+        </details>
+
+        {pendingMappingPreview && (
+          <div
+            role="region"
+            aria-label={
+              lang === 'es'
+                ? 'Vista previa del mapeo de columnas'
+                : 'Column Mapping Preview'
+            }
+            className="mt-4 min-w-0 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--bg-canvas)] p-3 sm:p-4"
+          >
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold">
+                  {lang === 'es' ? 'Vista previa del mapeo de columnas' : 'Column Mapping Preview'}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                  {lang === 'es'
+                    ? 'Los ejemplos ocultan automáticamente números de cuenta y tarjeta.'
+                    : 'Sample values automatically redact account and card numbers.'}
+                </p>
+              </div>
+            </div>
+
+            {pendingMappingPreview.preview.headers.length === 0 ? (
+              <p className="mt-3 rounded-lg border border-[var(--accent-terracotta)]/35 bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">
+                {lang === 'es' ? 'No encontramos encabezados en estos datos.' : 'No headers were found in this data.'}
+              </p>
+            ) : (
+              <>
+                <div className="mt-3 flex min-w-0 flex-wrap gap-1.5" aria-label={lang === 'es' ? 'Encabezados' : 'Headers'}>
+                  {pendingMappingPreview.preview.headers.map((header, index) => (
+                    <span
+                      key={`header-${index}`}
+                      className="max-w-full break-words rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-secondary)]"
+                    >
+                      {index + 1}. {header || (lang === 'es' ? 'Sin título' : 'Untitled')}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {renderMappingSelect('dateCol', lang === 'es' ? 'Fecha' : 'Date')}
+                  {renderMappingSelect('descriptionCol', lang === 'es' ? 'Concepto' : 'Description')}
+                  {renderMappingSelect('amountCol', lang === 'es' ? 'Monto' : 'Amount', true)}
+                  {renderMappingSelect('debitCol', lang === 'es' ? 'Débito (opcional)' : 'Debit (optional)', true)}
+                  {renderMappingSelect('creditCol', lang === 'es' ? 'Crédito (opcional)' : 'Credit (optional)', true)}
+                  {renderMappingSelect('typeCol', lang === 'es' ? 'Tipo (opcional)' : 'Type (optional)', true)}
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  <h3 className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                    {lang === 'es' ? 'Filas de ejemplo (datos protegidos)' : 'Sample rows (redacted)'}
+                  </h3>
+                  {pendingMappingPreview.preview.sampleRows.length === 0 ? (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {lang === 'es' ? 'No hay filas de ejemplo disponibles.' : 'No sample rows available.'}
+                    </p>
+                  ) : (
+                    pendingMappingPreview.preview.sampleRows.map((row, rowIndex) => (
+                      <div
+                        key={`sample-${rowIndex}`}
+                        className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 sm:grid-cols-2"
+                      >
+                        {pendingMappingPreview.preview.headers.map((header, columnIndex) => (
+                          <div key={`sample-${rowIndex}-column-${columnIndex}`} className="min-w-0">
+                            <p className="break-words text-[10px] font-medium text-[var(--text-muted)]">
+                              {header || (lang === 'es' ? `Columna ${columnIndex + 1}` : `Column ${columnIndex + 1}`)}
+                            </p>
+                            <p className="break-words text-xs text-[var(--text-primary)]">
+                              {row[columnIndex] ?? ''}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={isReading || pendingMappingPreview.preview.headers.length === 0}
+                onClick={() => void handleImportWithMapping()}
+                className="fm-btn-gradient min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+              >
+                {isReading
+                  ? lang === 'es'
+                    ? 'Importando...'
+                    : 'Importing...'
+                  : lang === 'es'
+                    ? 'Importar con mapeo'
+                    : 'Import with mapping'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingMappingPreview(null)}
+                className="min-h-[40px] rounded-lg border border-[var(--border-hairline)] px-3 py-2 text-xs font-medium"
+              >
+                {lang === 'es' ? 'Cancelar' : 'Cancel'}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Duplicate Preview Panel (only when matching already-saved entries) */}
         {pendingReview && (

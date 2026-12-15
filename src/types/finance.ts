@@ -159,6 +159,19 @@ export interface SubscriptionItem {
   activeInRotation: boolean;
 }
 
+export interface CategoryEnvelope {
+  category: TransactionCategory;
+  monthlyLimit: number;
+}
+
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string;
+}
+
 export interface ChallengeItem {
   id: string;
   title: LocalizedText;
@@ -231,6 +244,9 @@ export interface AppState {
   transactions: Transaction[];
   debts: DebtAccount[];
   subscriptions: SubscriptionItem[];
+  envelopes?: CategoryEnvelope[];
+  savingsGoals?: SavingsGoal[];
+  dismissedRecurringKeys?: string[];
   challengeProgress: Record<string, number>;
   completedMicroMissions: string[];
   lastUpdatedIso: string;

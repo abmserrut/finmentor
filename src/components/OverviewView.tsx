@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   Sparkles,
   Square,
+  Trash2,
   Wallet,
 } from 'lucide-react';
 import type {
@@ -18,14 +19,19 @@ import type {
   GigInputs,
   PayCycle,
   ProfileMode,
+  SavingsGoal,
+  TransactionCategory,
 } from '../types/finance';
 import {
+  computeEnvelopeAlerts,
   computeBudgetSummary,
   computeGigNetEarnings,
   computeInvestmentLadder,
+  computeSavingsGoalProgress,
   getDefaultBudgetPeriod,
 } from '../services/financeService';
 import {
+  CATEGORY_LABELS,
   PAY_CYCLE_LABELS,
   PROFILE_MODE_LABELS,
   formatCurrency,
@@ -51,6 +57,11 @@ interface OverviewViewProps {
   onOpenTutor: () => void;
   onOpenTour: () => void;
   onNavigate: (tab: 'overview' | 'ledger' | 'simulator' | 'teacher' | 'hub' | 'about' | 'privacy') => void;
+  onUpsertEnvelope: (category: TransactionCategory, monthlyLimit: number) => void;
+  onRemoveEnvelope: (category: TransactionCategory) => void;
+  onAddSavingsGoal: (goal: SavingsGoal) => void;
+  onUpdateSavingsGoalAmount: (id: string, currentAmount: number) => void;
+  onDeleteSavingsGoal: (id: string) => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -63,18 +74,37 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onOpenTutor,
   onOpenTour,
   onNavigate,
+  onUpsertEnvelope,
+  onRemoveEnvelope,
+  onAddSavingsGoal,
+  onUpdateSavingsGoalAmount,
+  onDeleteSavingsGoal,
 }) => {
   const {profile, transactions, debts, subscriptions, completedMicroMissions} = state;
   const lang = profile.language;
   const curr = profile.currency;
+  const categories = Object.keys(CATEGORY_LABELS) as TransactionCategory[];
+  const activePeriod = getDefaultBudgetPeriod(transactions);
+  const [envelopeCategory, setEnvelopeCategory] = useState<TransactionCategory>(
+    state.envelopes?.[0]?.category ?? 'housing_utilities',
+  );
+  const [envelopeLimit, setEnvelopeLimit] = useState(() => {
+    const initialEnvelope = state.envelopes?.[0];
+    return initialEnvelope ? String(initialEnvelope.monthlyLimit) : '';
+  });
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalTarget, setGoalTarget] = useState('');
+  const [goalDeadline, setGoalDeadline] = useState('');
+  const [goalAmountDrafts, setGoalAmountDrafts] = useState<Record<string, string>>({});
   const displayName = getProfileDisplayName(profile, lang);
   const displayRole = getRoleDisplayLabel(profile, lang);
   const summary = computeBudgetSummary(
     profile,
     transactions,
     subscriptions,
-    getDefaultBudgetPeriod(transactions),
+    activePeriod,
   );
+  const envelopeAlerts = computeEnvelopeAlerts(transactions, state.envelopes ?? [], activePeriod);
   const gigNet = computeGigNetEarnings(profile.gigInputs);
   const ladder = computeInvestmentLadder(profile, debts, summary.essentialsTotal);
   const activeCountryPreset = getCountryPayrollPreset(
@@ -86,6 +116,30 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const modes = Object.keys(PROFILE_MODE_LABELS) as ProfileMode[];
   const cycles = Object.keys(PAY_CYCLE_LABELS) as PayCycle[];
+
+  const handleSaveEnvelope = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const monthlyLimit = Number(envelopeLimit);
+    if (!Number.isFinite(monthlyLimit) || monthlyLimit < 0) return;
+    onUpsertEnvelope(envelopeCategory, monthlyLimit);
+    setEnvelopeLimit('');
+  };
+
+  const handleAddGoal = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const targetAmount = Number(goalTarget);
+    if (!goalTitle.trim() || !Number.isFinite(targetAmount) || targetAmount <= 0) return;
+    onAddSavingsGoal({
+      id: crypto.randomUUID(),
+      title: goalTitle.trim(),
+      targetAmount,
+      currentAmount: 0,
+      ...(goalDeadline ? {deadline: goalDeadline} : {}),
+    });
+    setGoalTitle('');
+    setGoalTarget('');
+    setGoalDeadline('');
+  };
 
   return (
     <div className="space-y-6">
@@ -173,6 +227,298 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         )}
       </section>
+
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <section className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-display text-base font-semibold">
+                {lang === 'es' ? 'Límites por categoría' : 'Category envelopes'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {lang === 'es'
+                  ? `Gastos del periodo ${activePeriod}`
+                  : `Spending for ${activePeriod}`}
+              </p>
+            </div>
+            <Wallet className="h-5 w-5 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+          </div>
+
+          <form onSubmit={handleSaveEnvelope} className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_auto]">
+            <div className="min-w-0">
+              <label htmlFor="envelope-category" className="sr-only">
+                {lang === 'es' ? 'Categoría' : 'Category'}
+              </label>
+              <select
+                id="envelope-category"
+                value={envelopeCategory}
+                onChange={(event) => {
+                  const category = event.target.value as TransactionCategory;
+                  setEnvelopeCategory(category);
+                  const existing = state.envelopes?.find((envelope) => envelope.category === category);
+                  setEnvelopeLimit(existing ? String(existing.monthlyLimit) : '');
+                }}
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+              >
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {CATEGORY_LABELS[category][lang]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="envelope-limit" className="sr-only">
+                {lang === 'es' ? 'Límite mensual' : 'Monthly limit'}
+              </label>
+              <input
+                id="envelope-limit"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={envelopeLimit}
+                onChange={(event) => setEnvelopeLimit(event.target.value)}
+                placeholder={lang === 'es' ? 'Límite mensual' : 'Monthly limit'}
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 font-mono text-xs tabular-nums"
+              />
+            </div>
+            <button
+              type="submit"
+              className="fm-btn-gradient inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {lang === 'es' ? 'Guardar' : 'Save'}
+            </button>
+          </form>
+
+          <div className="mt-4 space-y-3">
+            {envelopeAlerts.length === 0 ? (
+              <p className="rounded-lg bg-[var(--bg-canvas)] p-3 text-xs text-[var(--text-muted)]">
+                {lang === 'es'
+                  ? 'Aún no tienes límites. Elige una categoría y define su monto mensual.'
+                  : 'No limits yet. Choose a category and set its monthly amount.'}
+              </p>
+            ) : (
+              envelopeAlerts.map((envelope) => (
+                <div key={envelope.category} className="min-w-0 rounded-lg bg-[var(--bg-canvas)] p-3">
+                  <div className="flex min-w-0 items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-xs font-semibold">
+                        {CATEGORY_LABELS[envelope.category][lang]}
+                      </p>
+                      <p className="mt-1 break-words font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                        {formatCurrency(envelope.spent, curr)} / {formatCurrency(envelope.monthlyLimit, curr)}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {envelope.alertLevel !== 'ok' && (
+                        <span
+                          className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                            envelope.alertLevel === 'exceeded_100'
+                              ? 'bg-[var(--accent-terracotta)] text-white'
+                              : 'bg-[var(--accent-ochre)] text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {envelope.alertLevel === 'exceeded_100'
+                            ? lang === 'es'
+                              ? 'Superado'
+                              : 'Exceeded'
+                            : lang === 'es'
+                              ? 'Aviso 80%'
+                              : '80% warning'}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onRemoveEnvelope(envelope.category)}
+                        aria-label={
+                          lang === 'es'
+                            ? `Eliminar límite de ${CATEGORY_LABELS[envelope.category].es}`
+                            : `Remove ${CATEGORY_LABELS[envelope.category].en} limit`
+                        }
+                        className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)]"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <progress
+                    className="mt-2 h-2 w-full accent-[var(--accent-emerald)]"
+                    value={Math.min(100, envelope.pctUsed)}
+                    max={100}
+                    aria-label={
+                      lang === 'es'
+                        ? `Uso del límite: ${envelope.pctUsed}%`
+                        : `Limit used: ${envelope.pctUsed}%`
+                    }
+                  />
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-display text-base font-semibold">
+                {lang === 'es' ? 'Metas de ahorro' : 'Savings goals'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                {lang === 'es'
+                  ? 'Define una meta y actualiza cuánto llevas ahorrado.'
+                  : 'Set a target and update how much you have saved.'}
+              </p>
+            </div>
+            <Sparkles className="h-5 w-5 shrink-0 text-[var(--accent-ochre)]" aria-hidden="true" />
+          </div>
+
+          <form onSubmit={handleAddGoal} className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="min-w-0 sm:col-span-2">
+              <label htmlFor="savings-goal-title" className="sr-only">
+                {lang === 'es' ? 'Nombre de la meta' : 'Goal title'}
+              </label>
+              <input
+                id="savings-goal-title"
+                type="text"
+                required
+                maxLength={120}
+                value={goalTitle}
+                onChange={(event) => setGoalTitle(event.target.value)}
+                placeholder={lang === 'es' ? 'Nombre de la meta' : 'Goal title'}
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="savings-goal-target" className="sr-only">
+                {lang === 'es' ? 'Monto objetivo' : 'Target amount'}
+              </label>
+              <input
+                id="savings-goal-target"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value={goalTarget}
+                onChange={(event) => setGoalTarget(event.target.value)}
+                placeholder={lang === 'es' ? 'Monto objetivo' : 'Target amount'}
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 font-mono text-xs tabular-nums"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="savings-goal-deadline" className="sr-only">
+                {lang === 'es' ? 'Fecha objetivo (opcional)' : 'Deadline (optional)'}
+              </label>
+              <input
+                id="savings-goal-deadline"
+                type="date"
+                value={goalDeadline}
+                onChange={(event) => setGoalDeadline(event.target.value)}
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              className="fm-btn-gradient inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold sm:col-span-2"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {lang === 'es' ? 'Crear meta' : 'Create goal'}
+            </button>
+          </form>
+
+          <div className="mt-4 space-y-3">
+            {(state.savingsGoals ?? []).length === 0 ? (
+              <p className="rounded-lg bg-[var(--bg-canvas)] p-3 text-xs text-[var(--text-muted)]">
+                {lang === 'es' ? 'Tus metas aparecerán aquí.' : 'Your goals will appear here.'}
+              </p>
+            ) : (
+              (state.savingsGoals ?? []).map((goal) => {
+                const progress = computeSavingsGoalProgress(goal);
+                return (
+                  <div key={goal.id} className="min-w-0 rounded-lg bg-[var(--bg-canvas)] p-3">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words text-xs font-semibold">{goal.title}</p>
+                        <p className="mt-1 break-words text-[11px] text-[var(--text-secondary)]">
+                          {formatCurrency(goal.currentAmount, curr)} / {formatCurrency(goal.targetAmount, curr)}
+                          {goal.deadline
+                            ? ` · ${lang === 'es' ? 'Fecha' : 'Due'} ${goal.deadline}`
+                            : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSavingsGoal(goal.id)}
+                        aria-label={
+                          lang === 'es' ? `Eliminar meta ${goal.title}` : `Delete ${goal.title} goal`
+                        }
+                        className="inline-flex min-h-[34px] min-w-[34px] shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)]"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <progress
+                      className="mt-2 h-2 w-full accent-[var(--accent-emerald)]"
+                      value={progress.pctComplete}
+                      max={100}
+                      aria-label={
+                        lang === 'es'
+                          ? `Progreso de la meta: ${progress.pctComplete}%`
+                          : `Goal progress: ${progress.pctComplete}%`
+                      }
+                    />
+                    <div className="mt-2 flex min-w-0 flex-wrap items-end gap-2">
+                      <div className="min-w-[120px] flex-1">
+                        <label htmlFor={`goal-current-${goal.id}`} className="sr-only">
+                          {lang === 'es' ? 'Monto ahorrado' : 'Saved amount'}
+                        </label>
+                        <input
+                          id={`goal-current-${goal.id}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={goalAmountDrafts[goal.id] ?? String(goal.currentAmount)}
+                          onChange={(event) =>
+                            setGoalAmountDrafts((drafts) => ({
+                              ...drafts,
+                              [goal.id]: event.target.value,
+                            }))
+                          }
+                          className="min-h-[38px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 font-mono text-xs tabular-nums"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const currentAmount = Number(
+                            goalAmountDrafts[goal.id] ?? String(goal.currentAmount),
+                          );
+                          if (Number.isFinite(currentAmount) && currentAmount >= 0) {
+                            onUpdateSavingsGoalAmount(goal.id, currentAmount);
+                          }
+                        }}
+                        className="fm-btn-secondary min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      >
+                        {lang === 'es' ? 'Actualizar' : 'Update'}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                      {progress.completed
+                        ? lang === 'es'
+                          ? 'Meta completada'
+                          : 'Goal completed'
+                        : lang === 'es'
+                          ? `Faltan ${formatCurrency(progress.remaining, curr)}`
+                          : `${formatCurrency(progress.remaining, curr)} remaining`}
+                    </p>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      </div>
 
       {/* ZERO-INCOME / FRESH START MODE VIEW */}
       {profile.mode === 'launchpad' ? (
@@ -522,13 +868,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   {
                     label: lang === 'es' ? 'Vivienda y servicios (alquiler, luz, internet)' : 'Housing & utilities (rent, power, internet)',
                     amount: summary.housingUtilities,
-                    color: 'bg-[var(--text-primary)]',
                     note: lang === 'es' ? 'Base fija protegida' : 'Fixed core bills',
                   },
                   {
                     label: lang === 'es' ? 'Canasta básica / supermercado' : 'Groceries / essential food',
                     amount: summary.groceries,
-                    color: 'bg-[var(--accent-emerald)]',
                     note:
                       summary.groceryRatio > 1.25
                         ? lang === 'es'
@@ -541,7 +885,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   {
                     label: lang === 'es' ? 'Transporte esencial (público + gasolina ocasional)' : 'Essential commute (transit + occasional fuel)',
                     amount: summary.essentialCommute,
-                    color: 'bg-[var(--accent-emerald)]',
                     note:
                       summary.onDemandMobility > 0
                         ? lang === 'es'
@@ -554,19 +897,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   {
                     label: lang === 'es' ? 'Salud, ejercicio y bienestar' : 'Health & wellness',
                     amount: summary.healthWellness,
-                    color: 'bg-[var(--accent-emerald)]',
                     note: lang === 'es' ? 'Cuidado esencial' : 'Essential upkeep',
                   },
                   {
                     label: lang === 'es' ? 'Fondo de ocio sin culpa' : 'Guilt-free fun fund',
                     amount: summary.funFund,
-                    color: 'bg-[var(--accent-ochre)]',
                     note: lang === 'es' ? 'Disfrute sostenible' : 'Sustainable leisure',
                   },
                   {
                     label: lang === 'es' ? 'Gastos hormiga + entregas + suscripciones' : 'Micro-leaks + delivery + subscriptions',
                     amount: summary.microLeaks + summary.onDemandMobility + summary.activeSubscriptionsMonthly,
-                    color: 'bg-[var(--accent-terracotta)]',
                     note: lang === 'es' ? 'Donde más rápido puedes recuperar dinero' : 'Fastest area to free up cash',
                   },
                 ].map((row) => {
@@ -582,12 +922,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                           {formatCurrency(row.amount, curr)} ({pct}%)
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                        <div
-                          className={`h-full rounded-full ${row.color}`}
-                          style={{width: `${Math.max(pct > 0 ? 4 : 0, pct)}%`}}
-                        />
-                      </div>
+                      <progress
+                        className="h-2 w-full accent-[var(--accent-emerald)]"
+                        value={pct}
+                        max={100}
+                        aria-label={`${row.label}: ${pct}%`}
+                      />
                       <p className="text-[11px] text-[var(--text-muted)]">{row.note}</p>
                     </div>
                   );

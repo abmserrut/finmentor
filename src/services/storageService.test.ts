@@ -66,6 +66,60 @@ describe('storageService: hardening, backup & snapshots', () => {
     assert.deepEqual(m.completedMicroMissions, ['m1']);
   });
 
+  it('sanitizes optional envelopes, savings goals, and dismissed recurring keys', () => {
+    const raw = baseState() as unknown as Record<string, unknown>;
+    raw.envelopes = [
+      {category: 'fun_fund', monthlyLimit: 120},
+      {category: 'not-a-category', monthlyLimit: 20},
+      {category: 'micro_leak', monthlyLimit: -1},
+      {category: 'subscriptions', monthlyLimit: Number.POSITIVE_INFINITY},
+    ];
+    raw.savingsGoals = [
+      {
+        id: '  goal-1  ',
+        title: '  Emergency fund  ',
+        targetAmount: 1000,
+        currentAmount: 250,
+        deadline: '2026-12-31',
+      },
+      {id: 'bad-amount', title: 'Bad amount', targetAmount: Number.NaN, currentAmount: 0},
+      {id: 'missing-title', title: ' ', targetAmount: 100, currentAmount: 0},
+      {id: 'bad-deadline', title: 'Valid goal', targetAmount: 50, currentAmount: 5, deadline: 'not a date'},
+    ];
+    raw.dismissedRecurringKeys = [
+      '  NETFLIX  |  SUBSCRIPTIONS ',
+      'netflix | subscriptions',
+      '',
+      42,
+      'x'.repeat(300),
+    ];
+
+    const migrated = migrateAppState(raw)!;
+    assert.deepEqual(migrated.envelopes, [{category: 'fun_fund', monthlyLimit: 120}]);
+    assert.deepEqual(migrated.savingsGoals, [
+      {
+        id: 'goal-1',
+        title: 'Emergency fund',
+        targetAmount: 1000,
+        currentAmount: 250,
+        deadline: '2026-12-31',
+      },
+      {id: 'bad-deadline', title: 'Valid goal', targetAmount: 50, currentAmount: 5},
+    ]);
+    assert.deepEqual(migrated.dismissedRecurringKeys, [
+      'netflix | subscriptions',
+      'x'.repeat(256),
+    ]);
+    const backup = parseBackupJson(JSON.stringify({schemaVersion: 3, data: raw}));
+    assert.equal(backup.ok, true);
+    if (backup.ok) assert.deepEqual(backup.state.envelopes, migrated.envelopes);
+
+    const legacy = migrateAppState(baseState())!;
+    assert.equal('envelopes' in legacy, false);
+    assert.equal('savingsGoals' in legacy, false);
+    assert.equal('dismissedRecurringKeys' in legacy, false);
+  });
+
   it('preserves valid linked debt payments and strips malformed optional link metadata', () => {
     const raw = baseState() as unknown as Record<string, unknown>;
     raw.transactions = [
