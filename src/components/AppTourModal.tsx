@@ -1,6 +1,8 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {CheckCircle2, ChevronLeft, ChevronRight, X} from 'lucide-react';
 import type {LanguageCode} from '../types/finance';
+import {useDialog} from '../hooks/useDialog';
 
 interface AppTourModalProps {
   isOpen: boolean;
@@ -53,19 +55,22 @@ const TOUR_STEPS = [
 
 export const AppTourModal: React.FC<AppTourModalProps> = ({isOpen, lang, onClose}) => {
   const [stepIndex, setStepIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({dialogRef, isOpen, onClose});
   if (!isOpen) return null;
 
   const step = TOUR_STEPS[stepIndex];
   const isLast = stepIndex === TOUR_STEPS.length - 1;
 
-  return (
+  return createPortal((
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tour-modal-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-[var(--accent-emerald)]">
@@ -155,5 +160,5 @@ export const AppTourModal: React.FC<AppTourModalProps> = ({isOpen, lang, onClose
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 };

@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -9,7 +9,6 @@ import {
   MessageSquareText,
   Plus,
   ShieldAlert,
-  Sparkles,
   Square,
   Trash2,
   Wallet,
@@ -31,6 +30,7 @@ import {
   computeSavingsGoalProgress,
   getDefaultBudgetPeriod,
 } from '../services/financeService';
+import {formatLocalizedDate} from '../services/dateService';
 import {
   CATEGORY_LABELS,
   PAY_CYCLE_LABELS,
@@ -47,6 +47,58 @@ import {
 import {LAUNCHPAD_MICRO_MISSIONS} from '../services/connectorRegistry';
 
 import {TutorCompassIcon} from './BrandLogo';
+
+const AmbientSparkles: React.FC<{className?: string}> = ({className = ''}) => {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+
+    let isInView = false;
+    const updateVisibility = () => {
+      setShouldAnimate(isInView && document.visibilityState === 'visible');
+    };
+    const observer = typeof IntersectionObserver === 'undefined'
+      ? null
+      : new IntersectionObserver(([entry]) => {
+          isInView = Boolean(entry?.isIntersecting);
+          updateVisibility();
+        }, {threshold: 0.1});
+
+    if (observer) observer.observe(svg);
+    else {
+      isInView = true;
+      updateVisibility();
+    }
+
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', updateVisibility);
+    };
+  }, []);
+
+  return (
+    <svg
+      ref={svgRef}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={`fm-dynamic-sparkles shrink-0 ${shouldAnimate ? 'fm-dynamic-sparkles-active' : ''} ${className}`}
+    >
+      <path
+        d="M12 1.5 14.2 9.8 22.5 12l-8.3 2.2L12 22.5l-2.2-8.3L1.5 12l8.3-2.2L12 1.5Z"
+        className="fm-dynamic-sparkle-a"
+      />
+      <path
+        d="m19 1 .8 3.2L23 5l-3.2.8L19 9l-.8-3.2L15 5l3.2-.8L19 1Z"
+        className="fm-dynamic-sparkle-b"
+      />
+    </svg>
+  );
+};
 
 interface OverviewViewProps {
   state: AppState;
@@ -275,6 +327,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <input
                 id="envelope-limit"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.01"
                 required
@@ -372,7 +425,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   : 'Set a target and update how much you have saved.'}
               </p>
             </div>
-            <Sparkles className="h-5 w-5 shrink-0 text-[var(--accent-ochre)]" aria-hidden="true" />
+            <AmbientSparkles className="h-5 w-5 text-[var(--accent-ochre)]" />
           </div>
 
           <form onSubmit={handleAddGoal} className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
@@ -398,6 +451,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <input
                 id="savings-goal-target"
                 type="number"
+                inputMode="decimal"
                 min="0.01"
                 step="0.01"
                 required
@@ -444,7 +498,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         <p className="mt-1 break-words text-[11px] text-[var(--text-secondary)]">
                           {formatCurrency(goal.currentAmount, curr)} / {formatCurrency(goal.targetAmount, curr)}
                           {goal.deadline
-                            ? ` · ${lang === 'es' ? 'Fecha' : 'Due'} ${goal.deadline}`
+                            ? ` · ${lang === 'es' ? 'Fecha' : 'Due'} ${formatLocalizedDate(goal.deadline, profile.region, lang)}`
                             : ''}
                         </p>
                       </div>
@@ -477,6 +531,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         <input
                           id={`goal-current-${goal.id}`}
                           type="number"
+                          inputMode="decimal"
                           min="0"
                           step="0.01"
                           value={goalAmountDrafts[goal.id] ?? String(goal.currentAmount)}
@@ -663,6 +718,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <input
                 id="launchpad-buffer"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="10"
                 value={profile.liquidSavings}
@@ -962,6 +1018,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     <input
                       id="ov-income"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       value={profile.incomePerCycle}
                       onChange={(e) =>
@@ -1083,6 +1140,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       <input
                         id="gig-gross"
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         value={profile.gigInputs.grossMonthly}
                         onChange={(e) =>
@@ -1098,6 +1156,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       <input
                         id="gig-fee"
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         max="80"
                         value={profile.gigInputs.platformFeePct}
@@ -1116,6 +1175,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       <input
                         id="gig-fuel"
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         value={profile.gigInputs.fuelMonthly}
                         onChange={(e) =>
@@ -1131,6 +1191,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       <input
                         id="gig-maint"
                         type="number"
+                        inputMode="decimal"
                         min="0"
                         value={profile.gigInputs.maintenanceMonthly}
                         onChange={(e) =>
@@ -1174,7 +1235,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       {lang === 'es' ? 'Siguiente paso sugerido' : 'Suggested next step'}
                     </span>
                   </div>
-                  <Sparkles className="h-4 w-4 text-[var(--accent-ochre)]" aria-hidden="true" />
+                  <AmbientSparkles className="h-4 w-4 text-[var(--accent-ochre)]" />
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                   {debts.some((d) => d.apr >= 15)

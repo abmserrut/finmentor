@@ -34,8 +34,56 @@ const STATE_KEY = 'primary_state';
 const FALLBACK_LS_KEY = 'finmentor_state_v1';
 const SNAPSHOT_KEY = 'snapshots_v1';
 const FALLBACK_SNAP_KEY = 'finmentor_snapshots_v1';
+const SETUP_DRAFT_KEYS = {
+  manual: 'finmentor_setup_manual_draft_v1',
+  guided: 'finmentor_setup_guided_draft_v1',
+} as const;
 export const MAX_SNAPSHOTS = 5;
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+
+export type SetupDraftKind = keyof typeof SETUP_DRAFT_KEYS;
+
+export function readSetupDraft(kind: SetupDraftKind): Record<string, unknown> | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(SETUP_DRAFT_KEYS[kind]);
+    if (!raw || raw.length > 256_000) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function hasSetupDraft(kind: SetupDraftKind): boolean {
+  try {
+    return typeof window !== 'undefined' && Boolean(window.localStorage?.getItem(SETUP_DRAFT_KEYS[kind]));
+  } catch {
+    return false;
+  }
+}
+
+export function saveSetupDraft(kind: SetupDraftKind, draft: Record<string, unknown>): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(SETUP_DRAFT_KEYS[kind], JSON.stringify(draft));
+    }
+  } catch {
+    // Draft saving is best effort so setup remains usable when local storage is unavailable.
+  }
+}
+
+export function clearSetupDraft(kind: SetupDraftKind): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(SETUP_DRAFT_KEYS[kind]);
+    }
+  } catch {
+    // Ignore unavailable local storage.
+  }
+}
 
 const VALID_REGIONS: RegionCode[] = ['es-PA', 'es-419', 'en-US', 'es-ES', 'en-EU'];
 const VALID_PRIORITIES: MonthlyPriority[] = [
@@ -357,7 +405,19 @@ export function migrateAppState(raw: unknown): AppState | null {
         aiEnabled: record.profile.privacySettings?.aiEnabled ?? true,
       },
       tourCompleted: Boolean(record.profile.tourCompleted),
-      ...(record.profile.notificationSettings && typeof record.profile.notificationSettings === 'object' ? {notificationSettings: {budgetLimitsEnabled: record.profile.notificationSettings.budgetLimitsEnabled !== false, riskySpendEnabled: record.profile.notificationSettings.riskySpendEnabled !== false, tipsEnabled: record.profile.notificationSettings.tipsEnabled !== false, soundEnabled: Boolean(record.profile.notificationSettings.soundEnabled), vibrationEnabled: Boolean(record.profile.notificationSettings.vibrationEnabled), browserNotificationsEnabled: Boolean(record.profile.notificationSettings.browserNotificationsEnabled)}} : {}),
+      showFloatingTutor: record.profile.showFloatingTutor !== false,
+      ...(record.profile.notificationSettings && typeof record.profile.notificationSettings === 'object'
+        ? {
+            notificationSettings: {
+              budgetLimitsEnabled: record.profile.notificationSettings.budgetLimitsEnabled !== false,
+              riskySpendEnabled: record.profile.notificationSettings.riskySpendEnabled !== false,
+              tipsEnabled: record.profile.notificationSettings.tipsEnabled !== false,
+              soundEnabled: Boolean(record.profile.notificationSettings.soundEnabled),
+              vibrationEnabled: Boolean(record.profile.notificationSettings.vibrationEnabled),
+              browserNotificationsEnabled: Boolean(record.profile.notificationSettings.browserNotificationsEnabled),
+            },
+          }
+        : {}),
     },
     transactions: migratedTxs,
     debts: migratedDebts,
@@ -608,7 +668,10 @@ export const storageRepository: FinanceStorageRepository = {
     const nextState: AppState = {
       ...state,
       schemaVersion: 3,
-      profile: withSanitizedAvatar(state.profile),
+      profile: {
+        ...withSanitizedAvatar(state.profile),
+        showFloatingTutor: state.profile.showFloatingTutor !== false,
+      },
       lastUpdatedIso: new Date().toISOString(),
     };
     if (hasIndexedDb()) {
@@ -632,6 +695,8 @@ export const storageRepository: FinanceStorageRepository = {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(FALLBACK_LS_KEY);
         window.localStorage.removeItem(FALLBACK_SNAP_KEY);
+        window.localStorage.removeItem(SETUP_DRAFT_KEYS.manual);
+        window.localStorage.removeItem(SETUP_DRAFT_KEYS.guided);
         window.localStorage.removeItem('finmentor_theme');
         window.localStorage.removeItem('finmentor_language');
       }

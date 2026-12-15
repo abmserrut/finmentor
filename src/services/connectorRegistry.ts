@@ -4,8 +4,8 @@ export const CONNECTOR_REGISTRY: ConnectorItem[] = [
   {
     id: 'conn_smv_pa',
     name: {
-      es: 'SMV Panamá — Educación al Inversionista',
-      en: 'SMV Panama — Investor Education',
+      es: 'SMV Panamá: Educación al Inversionista',
+      en: 'SMV Panama: Investor Education',
     },
     providerType: 'regulator',
     regions: ['es-PA', 'es-419'],
@@ -28,8 +28,8 @@ export const CONNECTOR_REGISTRY: ConnectorItem[] = [
   {
     id: 'conn_inadeh_pa',
     name: {
-      es: 'INADEH y Mitradel Panamá — Formación gratuita',
-      en: 'INADEH & Mitradel Panama — Free training',
+      es: 'INADEH y Mitradel Panamá: Formación gratuita',
+      en: 'INADEH & Mitradel Panama: Free training',
     },
     providerType: 'launchpad_jobs',
     regions: ['es-PA', 'es-419'],
@@ -52,8 +52,8 @@ export const CONNECTOR_REGISTRY: ConnectorItem[] = [
   {
     id: 'conn_coursera_ngo',
     name: {
-      es: 'Khan Academy — Finanzas personales',
-      en: 'Khan Academy — Personal finance',
+      es: 'Khan Academy: Finanzas personales',
+      en: 'Khan Academy: Personal finance',
     },
     providerType: 'micro_course',
     regions: ['es-PA', 'es-419', 'en-US', 'es-ES', 'en-EU'],
@@ -159,7 +159,7 @@ export const CONNECTOR_REGISTRY: ConnectorItem[] = [
     },
     summary: {
       es: 'Cooperativas locales y universidades apoyan el acceso gratuito para escuelas y familias sin recibir jamás datos personales.',
-      en: 'Local credit unions and universities help fund free access for schools and families—zero personal data is ever shared or sold.',
+      en: 'Local credit unions and universities help fund free access for schools and families. No personal data is ever shared or sold.',
     },
     durationLabel: {es: 'Transparencia', en: 'Transparency'},
     freeForever: true,
@@ -195,7 +195,7 @@ export const CHALLENGES_CATALOG: ChallengeItem[] = [
     },
     description: {
       es: 'Deja 1 o 2 plataformas activas este mes, disfruta lo que ves de verdad y pausa las que no usas.',
-      en: 'Keep 1–2 streaming apps active this month, watch what you love, and pause the idle ones.',
+      en: 'Keep 1 to 2 streaming apps active this month, watch what you love, and pause the idle ones.',
     },
     durationDays: 30,
     estimatedImpactMonthly: 32,
@@ -235,7 +235,7 @@ export const LAUNCHPAD_MICRO_MISSIONS: LaunchpadMission[] = [
     },
     action: {
       es: 'Electrónica olvidada, libros o ropa en buen estado pueden darte 1 o 2 semanas extra de comida sin pedir prestado.',
-      en: 'Unused electronics, books, or gear can add 1–2 extra weeks of grocery buffer without debt.',
+      en: 'Unused electronics, books, or gear can add 1 to 2 extra weeks of grocery buffer without debt.',
     },
     capitalRequired: 0,
   },
@@ -259,7 +259,7 @@ export const LAUNCHPAD_MICRO_MISSIONS: LaunchpadMission[] = [
     },
     action: {
       es: 'Ofrece tutorías, mandados, traducción o ayuda técnica a conocidos evitando préstamos informales caros.',
-      en: 'Offer one clear skill to neighbors or trusted local boards—staying clear of costly cash advances.',
+      en: 'Offer one clear skill to neighbors or trusted local boards, avoiding costly cash advances.',
     },
     capitalRequired: 0,
   },

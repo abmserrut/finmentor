@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,9 +27,11 @@ import {
 } from '../services/storageService';
 import {
   formatSnapshotTimestamp,
+  getSnapshotTransactionCountLabel,
   getBackupErrorMessage,
   getSnapshotReasonLabel,
 } from '../services/storageDiagnostics';
+import {useDialog} from '../hooks/useDialog';
 
 /* 1. CHALLENGES & FREE LEARNING RESOURCES */
 interface HubViewProps {
@@ -351,18 +354,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
   const [clearingSnaps, setClearingSnaps] = useState(false);
   const [localFileFeedback, setLocalFileFeedback] = useState<VaultNotice | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (!confirmWipe) return undefined;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setConfirmWipe(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [confirmWipe]);
+  const wipeDialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({dialogRef: wipeDialogRef, isOpen: confirmWipe, onClose: () => setConfirmWipe(false)});
 
   useEffect(() => {
     setConfirmClearSnaps(false);
@@ -693,11 +686,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
                     </span>
                   </div>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    <span className="font-mono tabular-nums">
-                      {snap.transactionCount}{' '}
-                      {lang === 'es' ? 'movimientos' : 'transactions'}
-                    </span>{' '}
-                    · <span>{formatSnapshotTimestamp(snap.createdAtIso, lang)}</span>
+                    <span>{getSnapshotTransactionCountLabel(snap.transactionCount, lang)}</span>{' '}
+                    · <span>{formatSnapshotTimestamp(snap.createdAtIso, lang, profile.region)}</span>
                   </p>
                 </div>
 
@@ -719,8 +709,9 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
         )}
       </section>
 
-      {confirmWipe && (
+      {confirmWipe && createPortal((
         <div
+          ref={wipeDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           role="dialog"
           aria-modal="true"
@@ -731,7 +722,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             }
           }}
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-2xl">
             <h2 id="wipe-confirm-title" className="font-display text-lg font-semibold">
               {lang === 'es' ? '¿Borrar tus datos de este equipo?' : 'Erase your data from this device?'}
             </h2>
@@ -761,7 +752,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             </div>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 };

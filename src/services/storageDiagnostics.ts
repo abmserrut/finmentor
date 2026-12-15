@@ -1,4 +1,5 @@
-import type {AppState, LanguageCode} from '../types/finance';
+import type {AppState, LanguageCode, RegionCode} from '../types/finance';
+import {formatLocalizedDate} from './dateService';
 import type {
   BackupErrorCode,
   SnapshotReason,
@@ -185,21 +186,27 @@ export function getSnapshotReasonLabel(reason: SnapshotReason, lang: LanguageCod
 }
 
 /**
- * Formats an ISO timestamp using the active UI language without throwing on invalid input.
+ * Formats an ISO timestamp using the active UI language and region without throwing on invalid input.
  */
-export function formatSnapshotTimestamp(iso: string, lang: LanguageCode): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) {
-    return iso;
+export function formatSnapshotTimestamp(
+  iso: string,
+  lang: LanguageCode,
+  region: RegionCode = lang === 'es' ? 'es-PA' : 'en-US',
+): string {
+  return formatLocalizedDate(iso, region, lang, {dateStyle: 'medium', timeStyle: 'short'});
+}
+
+export function getSnapshotTransactionCountLabel(count: number, lang: LanguageCode): string {
+  const safeCount = Math.max(0, Math.trunc(Number.isFinite(count) ? count : 0));
+  if (safeCount === 0) {
+    return lang === 'es' ? 'Sin movimientos guardados' : 'No saved entries';
   }
-  try {
-    return new Intl.DateTimeFormat(lang === 'es' ? 'es-PA' : 'en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(parsed);
-  } catch {
-    return parsed.toISOString().slice(0, 16).replace('T', ' ');
+  if (safeCount === 1) {
+    return lang === 'es' ? '1 movimiento guardado' : '1 saved entry';
   }
+  return lang === 'es'
+    ? `${safeCount} movimientos guardados`
+    : `${safeCount} saved entries`;
 }
 
 /**

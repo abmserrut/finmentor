@@ -51,7 +51,7 @@ function makeRequest(
   };
 }
 
-describe('mentorService — contextual prompts & offline guides (Phase 3)', () => {
+describe('mentorService: contextual prompts & offline guides (Phase 3)', () => {
   it('exposes the 3 concise bilingual Tutor mode tabs', () => {
     assert.deepEqual(
       TUTOR_MODE_TABS.map((t) => t.id),
@@ -217,7 +217,24 @@ describe('mentorService — contextual prompts & offline guides (Phase 3)', () =
     }
   });
 
-  it('enforces localOnly=true by blocking network fetch and redacts PII before sending online', async () => {
+  it('blocks every fetch request when localOnly is enabled', async () => {
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return new Response('{}', {status: 200});
+    }) as typeof fetch;
+
+    try {
+      const result = await askFinMentor(makeRequest('Explain my next step'), true, 'es', true);
+      assert.equal(calls, 0);
+      assert.equal(result.source, 'offline_deterministic');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('redacts PII before sending a question online', async () => {
     const originalFetch = globalThis.fetch;
     let calls = 0;
     let sentBody = '';
@@ -237,10 +254,6 @@ describe('mentorService — contextual prompts & offline guides (Phase 3)', () =
 
     try {
       const piiPrompt = 'Mi correo es ana@test.com, tel +507 6123-4567 y cuenta pa12abcd1234567890';
-      const localRes = await askFinMentor(makeRequest(piiPrompt), true, 'es', true);
-      assert.equal(calls, 0);
-      assert.equal(localRes.source, 'offline_deterministic');
-
       const onlineRes = await askFinMentor(makeRequest(piiPrompt), true, 'es', false);
       assert.equal(calls, 1);
       assert.equal(onlineRes.source, 'gemini_api');

@@ -20,6 +20,9 @@ interface PersonaLauncherProps {
   onSelectPersona: (preset: PersonaPreset) => void;
   onStartBlank: () => void;
   onStartGuided: () => void;
+  hasManualSetupDraft: boolean;
+  hasGuidedSetupDraft: boolean;
+  onEnterDashboard: () => void;
   onOpenAbout: () => void;
 }
 
@@ -33,6 +36,9 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
   onSelectPersona,
   onStartBlank,
   onStartGuided,
+  hasManualSetupDraft,
+  hasGuidedSetupDraft,
+  onEnterDashboard,
   onOpenAbout,
 }) => {
   const lang = selectedLanguage;
@@ -40,7 +46,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="relative min-h-screen min-h-[100dvh] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <div
         aria-hidden="true"
         className="fm-canvas-atmosphere pointer-events-none fixed inset-0 z-0"
@@ -213,7 +219,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
         {/* Hero */}
         <section className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-7">
@@ -240,9 +246,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
                 className="fm-btn-gradient fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap"
               >
                 <span>
-                  {lang === 'es'
-                    ? 'Configurar con el Tutor'
-                    : 'Set up with the Tutor'}
+                  {hasGuidedSetupDraft ? copy.setup.resumeGuided : copy.setup.guided}
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -253,7 +257,16 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
                 className="fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{lang === 'es' ? 'Configurar manualmente' : 'Configure manually'}</span>
+                <span>{hasManualSetupDraft ? copy.setup.resumeManual : copy.setup.manual}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onEnterDashboard}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl px-2 text-sm font-medium text-[var(--text-secondary)] underline decoration-[var(--border-control)] underline-offset-4 hover:text-[var(--text-primary)]"
+              >
+                <span>{copy.setup.directOverview}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
 
               <a

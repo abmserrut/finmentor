@@ -134,6 +134,7 @@ export interface UserProfile {
   gigInputs: GigInputs;
   privacySettings: PrivacySettings;
   notificationSettings?: NotificationSettings;
+  showFloatingTutor?: boolean;
   tourCompleted: boolean;
 }
 

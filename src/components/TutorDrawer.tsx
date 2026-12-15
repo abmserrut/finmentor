@@ -1,6 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {AlertTriangle, ArrowUpRight, BookOpen, Send, X} from 'lucide-react';
 import type {AppState, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
+import {UI_COPY} from '../services/i18nService';
 import {buildAnonymizedSummary} from '../services/financeService';
 import {
   TUTOR_MODE_TABS,
@@ -14,14 +16,18 @@ import {
   getProfileCountryCode,
 } from '../services/payrollService';
 import {TutorCompassIcon} from './BrandLogo';
+import {useDialog} from '../hooks/useDialog';
 
 interface TutorDrawerProps {
   state: AppState;
   activeTab: WorkspaceTab;
   isOpen: boolean;
   hideTrigger?: boolean;
+  prefilledQuestion?: {text: string; nonce: number} | null;
+  floatingTutorVisible: boolean;
   onOpen: () => void;
   onClose: () => void;
+  onSetFloatingTutorVisible: (visible: boolean) => void;
   onOpenGlossary: () => void;
   onOpenPrivacy: () => void;
 }
@@ -31,13 +37,17 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   activeTab,
   isOpen,
   hideTrigger = false,
+  prefilledQuestion,
+  floatingTutorVisible,
   onOpen,
   onClose,
+  onSetFloatingTutorVisible,
   onOpenGlossary,
   onOpenPrivacy,
 }) => {
   const {profile, transactions, debts, subscriptions} = state;
   const lang = profile.language;
+  const copy = UI_COPY[lang];
   const activeCountry = getProfileCountryCode(profile);
   const countryPreset = getCountryPayrollPreset(activeCountry);
   const annualPayments = profile.payroll
@@ -55,9 +65,18 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   const [offerInstallment, setOfferInstallment] = useState('');
   const [offerError, setOfferError] = useState('');
 
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const wasOpenRef = useRef(false);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialog({dialogRef, isOpen, onClose, initialFocusRef: inputRef});
+
+  useEffect(() => {
+    const trimmed = prefilledQuestion?.text.trim();
+    if (!trimmed) return;
+    setQuestion(trimmed);
+    setMode('concept_teacher');
+    setResponse(null);
+    setLastAsked('');
+  }, [prefilledQuestion?.text, prefilledQuestion?.nonce]);
 
   const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments, mode);
   const contextLabel = WORKSPACE_TAB_CONTEXT_LABELS[activeTab][lang];
@@ -141,32 +160,6 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     void runPrompt(prompt, 'bank_offer');
   };
 
-  useEffect(() => {
-    if (isOpen) {
-      wasOpenRef.current = true;
-      const timer = window.setTimeout(() => {
-        inputRef.current?.focus();
-      }, 60);
-      return () => window.clearTimeout(timer);
-    } else if (wasOpenRef.current) {
-      wasOpenRef.current = false;
-      triggerRef.current?.focus();
-    }
-    return undefined;
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
   const runPrompt = async (promptText: string, chosenMode: MentorMode) => {
     const trimmed = promptText.trim();
     if (!trimmed) return;
@@ -199,44 +192,55 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   return (
     <>
       {/* Calm floating trigger with no bounce or pulsing effects */}
-      {!isOpen && !hideTrigger && (
-        <button
-          ref={triggerRef}
-          type="button"
-          id="tutor-floating-trigger"
-          onClick={onOpen}
-          aria-label={lang === 'es' ? 'Abrir tutor FinMentor' : 'Open FinMentor tutor'}
-          aria-expanded={isOpen}
-          aria-controls="tutor-floating-drawer"
-          className={`fm-btn-secondary fm-gradient-border fixed bottom-[70px] right-3.5 z-30 inline-flex h-12 w-12 items-center justify-center gap-1.5 rounded-2xl shadow-md transition-all duration-150 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] md:bottom-5 md:right-5 md:h-11 md:w-auto md:px-4 ${
-            activeTab === 'teacher' ? 'hidden' : 'inline-flex'
-          }`}
-        >
-          <TutorCompassIcon size={21} />
-          <span className="hidden text-xs font-semibold tracking-tight whitespace-nowrap md:inline">
-            {lang === 'es' ? 'Tutor' : 'Tutor'}
-          </span>
-        </button>
+      {!hideTrigger && floatingTutorVisible && activeTab !== 'teacher' && (
+        <div className="group fixed bottom-[70px] right-3.5 z-30 md:bottom-5 md:right-5">
+          <button
+            type="button"
+            id="tutor-floating-trigger"
+            onClick={onOpen}
+            aria-label={lang === 'es' ? 'Abrir tutor FinMentor' : 'Open FinMentor tutor'}
+            aria-expanded={isOpen}
+            aria-controls="tutor-floating-drawer"
+            className="fm-btn-secondary fm-gradient-border inline-flex h-12 w-12 items-center justify-center gap-1.5 rounded-2xl shadow-md transition-transform duration-150 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] md:h-11 md:w-auto md:px-4"
+          >
+            <TutorCompassIcon size={21} />
+            <span className="hidden text-xs font-semibold tracking-tight whitespace-nowrap md:inline">
+              Tutor
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onSetFloatingTutorVisible(false)}
+            aria-label={copy.floatingTutor.hide}
+            title={copy.floatingTutor.hide}
+            className="absolute -right-1.5 -top-1.5 hidden h-5 w-5 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 text-[var(--text-muted)] shadow-sm hover:border-[var(--border-control)] opacity-0 transition-opacity hover:text-[var(--text-primary)] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)] group-hover:opacity-100 group-focus-within:opacity-100 md:inline-flex"
+          >
+            <X className="h-2.5 w-2.5" strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       {/* Accessible overlay scrim (click outside closes cleanly on mobile & desktop) */}
-      {isOpen && (
-        <div
-          aria-hidden="true"
-          onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] transition-opacity duration-200 md:bg-black/10 md:backdrop-blur-none"
-        />
-      )}
+      {createPortal((
+        <>
+          {isOpen && (
+            <div
+              aria-hidden="true"
+              onClick={onClose}
+              className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[1px] transition-opacity duration-200 md:bg-black/10 md:backdrop-blur-none"
+            />
+          )}
 
-      {/* Slide-over drawer (bottom sheet on mobile, right margin note panel on desktop) */}
-      <aside
+          {/* Slide-over drawer (bottom sheet on mobile, right margin note panel on desktop) */}
+          <aside
+        ref={dialogRef}
         id="tutor-floating-drawer"
         role="dialog"
         aria-modal="true"
         aria-labelledby="tutor-drawer-title"
         aria-hidden={!isOpen}
         inert={!isOpen || undefined}
-        className={`fixed z-50 flex flex-col border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl transition-all duration-200 ease-out inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl pb-safe md:inset-x-auto md:inset-y-3 md:right-3 md:max-h-none md:w-[416px] md:rounded-3xl md:pb-0 ${
+        className={`fixed z-50 flex flex-col border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl transition-all duration-200 ease-out inset-x-0 bottom-0 max-h-[85dvh] overscroll-contain rounded-t-3xl pb-safe md:inset-x-auto md:inset-y-3 md:right-3 md:max-h-none md:w-[416px] md:rounded-3xl md:pb-0 ${
           isOpen
             ? 'translate-y-0 opacity-100 md:translate-x-0 md:translate-y-0'
             : 'pointer-events-none translate-y-full opacity-0 md:translate-x-8 md:translate-y-0'
@@ -284,7 +288,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4">
           {/* Short mode tabs */}
           <div
             role="tablist"
@@ -487,6 +491,14 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
 
         {/* Composer + footer link to full Glossary & Library */}
         <div className="space-y-3 border-t border-[var(--border-hairline)] px-5 py-3.5">
+          <button
+            type="button"
+            onClick={() => onSetFloatingTutorVisible(!floatingTutorVisible)}
+            aria-pressed={floatingTutorVisible}
+            className="min-h-[36px] text-left text-xs font-medium text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+          >
+            {floatingTutorVisible ? copy.floatingTutor.hide : copy.floatingTutor.show}
+          </button>
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <label htmlFor="tutor-drawer-input" className="sr-only">
               {lang === 'es' ? 'Escribe tu pregunta para el tutor' : 'Write your question for the tutor'}
@@ -536,7 +548,9 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
             </button>
           </div>
         </div>
-      </aside>
+          </aside>
+        </>
+      ), document.body)}
     </>
   );
 };

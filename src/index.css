@@ -3,6 +3,7 @@
 
 :root,
 [data-tema="claro"] {
+  color-scheme: light;
   /* Official Ritmo Compartido light palette */
   --fm-canvas: #F7F5EF;
   --fm-superficie: #FFFFFF;
@@ -77,10 +78,12 @@
   --fm-logo-halo:
     drop-shadow(0 4px 12px rgba(8, 108, 117, 0.22))
     drop-shadow(0 0 9px rgba(224, 109, 83, 0.16));
+  --fm-dialog-scrollbar-thumb: rgba(8, 108, 117, 0.28);
 }
 
 .dark,
 [data-tema="oscuro"] {
+  color-scheme: dark;
   /* Official Ritmo Compartido dark palette */
   --fm-canvas: #102328;
   --fm-superficie: #17343A;
@@ -155,6 +158,35 @@
   --fm-logo-halo:
     drop-shadow(0 0 12px rgba(86, 212, 195, 0.35))
     drop-shadow(0 0 8px rgba(255, 129, 118, 0.22));
+  --fm-dialog-scrollbar-thumb: rgba(178, 198, 200, 0.28);
+}
+
+.fm-dialog-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fm-dialog-scrollbar-thumb) transparent;
+}
+
+.fm-dialog-scroll-area::-webkit-scrollbar {
+  width: 8px;
+}
+
+.fm-dialog-scroll-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fm-dialog-scroll-area::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--fm-dialog-scrollbar-thumb);
+}
+
+.fm-guided-wizard-shell {
+  max-height: 90vh;
+}
+
+@supports (height: 100dvh) {
+  .fm-guided-wizard-shell {
+    max-height: 90dvh;
+  }
 }
 
 @layer base {
@@ -290,15 +322,55 @@
 /* Serene brand logo micro-interactions and ambient halo */
 .fm-logo-tile {
   box-shadow: var(--fm-logo-glow);
-  transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.group:hover .fm-logo-tile,
-.group:focus-visible .fm-logo-tile {
+.fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-tile {
   transform: scale(1.04);
   box-shadow: var(--fm-logo-glow-hover);
+}
+
+.fm-logo-arch-left,
+.fm-logo-arch-right,
+.fm-logo-dot-left,
+.fm-logo-dot-right,
+.fm-logo-wordmark {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease;
+}
+
+.fm-logo-arch-left,
+.fm-logo-arch-right {
+  opacity: 0.96;
+}
+
+.fm-logo-dot-left,
+.fm-logo-dot-right {
+  opacity: 0.88;
+}
+
+.fm-logo-wordmark {
+  opacity: 0.92;
+}
+
+.fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-arch-left,
+.fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-arch-right {
+  transform: translateY(-1px) scaleY(1.06);
+  opacity: 1;
+}
+
+.fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-dot-left,
+.fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-dot-right {
+  transform: scale(1.16);
+  opacity: 1;
+}
+
+.fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-wordmark {
+  transform: translateY(-1px);
+  opacity: 1;
 }
 
 .fm-compass-needle {
@@ -369,9 +441,61 @@
   text-wrap: balance;
 }
 
+.fm-dynamic-sparkle-a,
+.fm-dynamic-sparkle-b {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.fm-dynamic-sparkle-a {
+  opacity: 0.56;
+}
+
+.fm-dynamic-sparkle-b {
+  opacity: 0.5;
+}
+
+.fm-dynamic-sparkles-active .fm-dynamic-sparkle-a {
+  animation: fmSparkleCycleA 8s ease-in-out infinite;
+}
+
+.fm-dynamic-sparkles-active .fm-dynamic-sparkle-b {
+  animation: fmSparkleCycleB 7s ease-in-out infinite;
+}
+
+@keyframes fmSparkleCycleA {
+  0%, 100% {transform: scale(1); opacity: 0.56}
+  12% {transform: scale(1.12); opacity: 0.82}
+  28% {transform: scale(1); opacity: 0.56}
+}
+
+@keyframes fmSparkleCycleB {
+  0%, 100% {transform: scale(1); opacity: 0.5}
+  11% {transform: scale(1.16); opacity: 0.76}
+  27% {transform: scale(1); opacity: 0.5}
+}
+
 progress.fm-meter{-webkit-appearance:none;appearance:none;border-radius:9999px;overflow:hidden;background:var(--bg-subtle)}progress.fm-meter::-webkit-progress-bar{background:var(--bg-subtle);border-radius:9999px}progress.fm-meter::-webkit-progress-value{background:currentColor;border-radius:9999px}progress.fm-meter::-moz-progress-bar{background:currentColor;border-radius:9999px}
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.fm-safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.625rem);
+}
+
+@media (min-width: 640px) {
+  .fm-safe-top {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+  }
+}
+
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -383,6 +507,29 @@ progress.fm-meter{-webkit-appearance:none;appearance:none;border-radius:9999px;o
 
   .fm-compass-dot-core {
     animation: none !important;
+  }
+
+  .fm-dynamic-sparkle-a,
+  .fm-dynamic-sparkle-b {
+    animation: none !important;
+    opacity: 0.65;
+  }
+
+  .fm-logo-arch-left,
+  .fm-logo-arch-right,
+  .fm-logo-dot-left,
+  .fm-logo-dot-right,
+  .fm-logo-wordmark {
+    transition: none;
+  }
+
+  .fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-arch-left,
+  .fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-arch-right,
+  .fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-dot-left,
+  .fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-dot-right,
+  .fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-wordmark,
+  .fm-logo-interactive:is(:hover, :focus-visible, :focus-within, :active) .fm-logo-tile {
+    transform: none;
   }
 
   .fm-gradient-border::after {

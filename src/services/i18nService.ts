@@ -53,7 +53,7 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
     },
     alternatives: [
       {
-        name: {es: 'Cuenta corriente bancaria común (0%–0.5%)', en: 'Standard checking account (0%–0.5%)'},
+        name: {es: 'Cuenta corriente bancaria común (0% a 0.5%)', en: 'Standard checking account (0% to 0.5%)'},
         category: 'checking_zero',
         typicalYield: {es: '0.1% al año', en: '0.1% per year'},
         feeNote: {
@@ -71,11 +71,11 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
           en: 'High-yield savings or regulated credit union',
         },
         category: 'high_yield',
-        typicalYield: {es: '3.5% – 4.75% al año', en: '3.5% – 4.75% per year'},
+        typicalYield: {es: '3.5% a 4.75% al año', en: '3.5% to 4.75% per year'},
         feeNote: {es: 'Sin comisiones de compra o venta', en: 'No brokerage trading fees'},
         educationalNote: {
           es: 'Ideal para tu fondo de emergencia (3 a 6 meses) disponible cuando lo necesites.',
-          en: 'Ideal for your 3–6 month emergency buffer with easy access.',
+          en: 'Ideal for your 3 to 6 month emergency buffer with easy access.',
         },
       },
       {
@@ -84,7 +84,7 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
           en: 'US Treasury bonds / SMV-regulated bonds',
         },
         category: 'sovereign_bonds',
-        typicalYield: {es: '4.0% – 4.8% al año', en: '4.0% – 4.8% per year'},
+        typicalYield: {es: '4.0% a 4.8% al año', en: '4.0% to 4.8% per year'},
         feeNote: {
           es: 'A través de plataforma directa o puesto de bolsa regulado',
           en: 'Direct purchase or through a regulated brokerage house',
@@ -100,10 +100,10 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
           en: 'Broad low-cost index fund (such as S&P 500)',
         },
         category: 'index_etf',
-        typicalYield: {es: '7% – 9% histórico a largo plazo', en: '7% – 9% historical long-term avg'},
+        typicalYield: {es: '7% a 9% histórico a largo plazo', en: '7% to 9% historical long-term avg'},
         feeNote: {
-          es: '0.03% – 0.07% de comisión anual vs. 1.8% – 2.5% en fondos bancarios locales',
-          en: '0.03% – 0.07% annual fee vs. 1.8% – 2.5% in local retail bank funds',
+          es: '0.03% a 0.07% de comisión anual vs. 1.8% a 2.5% en fondos bancarios locales',
+          en: '0.03% to 0.07% annual fee vs. 1.8% to 2.5% in local retail bank funds',
         },
         educationalNote: {
           es: 'Solo para dinero que no necesitarás en 5 años o más, después de pagar deudas caras.',
@@ -112,8 +112,8 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
       },
       {
         name: {
-          es: 'Porción opcional en Bitcoin (máximo 1%–5%)',
-          en: 'Optional Bitcoin slice (1%–5% max cap)',
+          es: 'Porción opcional en Bitcoin (máximo 1% a 5%)',
+          en: 'Optional Bitcoin slice (1% to 5% max cap)',
         },
         category: 'btc_satellite',
         typicalYield: {es: 'Sube y baja muy fuerte (±50% al año)', en: 'Extreme swings (±50% per year)'},
@@ -155,7 +155,7 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
       {
         name: {es: 'Cuenta remunerada / Caja regulada / Fiducuenta', en: 'High-yield regulated savings account'},
         category: 'high_yield',
-        typicalYield: {es: '8% – 11% anual estimado', en: '8% – 11% nominal per year'},
+        typicalYield: {es: '8% a 11% anual estimado', en: '8% to 11% nominal per year'},
         feeNote: {
           es: 'Revisa el tope del seguro de depósito (PROSOFIPO / FOGAFIN)',
           en: 'Check your local deposit insurance cap before depositing',
@@ -168,7 +168,7 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
       {
         name: {es: 'Bonos del Gobierno (CETES / TES / Tesouro)', en: 'Government bonds (CETES / TES / Tesouro)'},
         category: 'sovereign_bonds',
-        typicalYield: {es: '9% – 10.5% anual estimado', en: '9% – 10.5% nominal per year'},
+        typicalYield: {es: '9% a 10.5% anual estimado', en: '9% to 10.5% nominal per year'},
         feeNote: {
           es: 'Sin comisión comprando directo en el portal oficial',
           en: 'Zero commission when bought directly on the public portal',
@@ -181,7 +181,7 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
       {
         name: {es: 'Fondo indexado global o S&P 500', en: 'Global or S&P 500 index fund'},
         category: 'index_etf',
-        typicalYield: {es: '8% – 10% histórico largo plazo en USD', en: '8% – 10% long-term avg in USD'},
+        typicalYield: {es: '8% a 10% histórico largo plazo en USD', en: '8% to 10% long-term avg in USD'},
         feeNote: {
           es: '0.05% de comisión anual vs. 2.2% en fondos bancarios comunes',
           en: '0.05% annual fee vs. 2.2% in typical retail bank funds',
@@ -192,7 +192,7 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
         },
       },
       {
-        name: {es: 'Porción opcional en Bitcoin (máximo 1%–5%)', en: 'Optional Bitcoin slice (1%–5% max cap)'},
+        name: {es: 'Porción opcional en Bitcoin (máximo 1% a 5%)', en: 'Optional Bitcoin slice (1% to 5% max cap)'},
         category: 'btc_satellite',
         typicalYield: {es: 'Muy alta variación (±55% al año)', en: 'Very high volatility (±55% per year)'},
         feeNote: {
@@ -228,31 +228,31 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
         category: 'checking_zero',
         typicalYield: {es: '0.01% al año', en: '0.01% per year'},
         feeNote: {es: 'A veces cobra cargos mensuales de mantenimiento', en: 'Often paired with monthly maintenance fees'},
-        educationalNote: {es: 'Deja solo 2 a 4 semanas de gastos fijos aquí.', en: 'Keep only 2–4 weeks of bill coverage here.'},
+        educationalNote: {es: 'Deja solo 2 a 4 semanas de gastos fijos aquí.', en: 'Keep only 2 to 4 weeks of bill coverage here.'},
       },
       {
         name: {es: 'Cuenta de alto rendimiento o cooperativa federal', en: 'High-yield savings / federal credit union'},
         category: 'high_yield',
-        typicalYield: {es: '4.0% – 4.6% al año', en: '4.0% – 4.6% per year'},
+        typicalYield: {es: '4.0% a 4.6% al año', en: '4.0% to 4.6% per year'},
         feeNote: {es: 'Asegurada por FDIC / NCUA hasta $250,000', en: 'FDIC / NCUA insured up to $250,000'},
-        educationalNote: {es: 'El mejor lugar para tu respaldo de 3 a 6 meses.', en: 'Best home for your 3–6 month emergency buffer.'},
+        educationalNote: {es: 'El mejor lugar para tu respaldo de 3 a 6 meses.', en: 'Best home for your 3 to 6 month emergency buffer.'},
       },
       {
         name: {es: 'Letras del Tesoro de EE.UU. (TreasuryDirect)', en: 'US Treasury Bills (TreasuryDirect)'},
         category: 'sovereign_bonds',
-        typicalYield: {es: '4.2% – 4.7% al año', en: '4.2% – 4.7% per year'},
+        typicalYield: {es: '4.2% a 4.7% al año', en: '4.2% to 4.7% per year'},
         feeNote: {es: 'Sin recargo de intermediarios y ventaja fiscal estatal', en: 'Zero broker markup and state tax-exempt interest'},
         educationalNote: {es: 'Resguardo muy seguro para impuestos o metas cercanas.', en: 'Very safe parking for taxes or near-term goals.'},
       },
       {
         name: {es: 'Fondo indexado amplio de bajo costo (S&P 500)', en: 'Low-cost broad index fund (S&P 500)'},
         category: 'index_etf',
-        typicalYield: {es: '7% – 9% histórico a largo plazo', en: '7% – 9% long-term avg'},
+        typicalYield: {es: '7% a 9% histórico a largo plazo', en: '7% to 9% long-term avg'},
         feeNote: {es: '0.03% de comisión anual vs. 1.5%+ en fondos bancarios', en: '0.03% annual fee vs. 1.5%+ managed bank funds'},
         educationalNote: {es: 'Para construir patrimonio a largo plazo sin deudas caras.', en: 'Long-horizon wealth engine once expensive debt is cleared.'},
       },
       {
-        name: {es: 'Porción opcional en Bitcoin (máximo 1%–5%)', en: 'Optional Bitcoin slice (1%–5% max cap)'},
+        name: {es: 'Porción opcional en Bitcoin (máximo 1% a 5%)', en: 'Optional Bitcoin slice (1% to 5% max cap)'},
         category: 'btc_satellite',
         typicalYield: {es: 'Riesgo alto de caída (±50% al año)', en: 'High drawdown risk (±50% per year)'},
         feeNote: {es: 'Nunca con fondo de emergencia ni dinero prestado', en: 'Never fund from emergency savings or credit'},
@@ -287,26 +287,26 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
       {
         name: {es: 'Cuenta remunerada o fondo monetario', en: 'Interest-bearing savings or money market fund'},
         category: 'high_yield',
-        typicalYield: {es: '2.5% – 3.3% al año', en: '2.5% – 3.3% per year'},
+        typicalYield: {es: '2.5% a 3.3% al año', en: '2.5% to 3.3% per year'},
         feeNote: {es: 'Fondo de Garantía de Depósitos hasta 100.000 €', en: 'Deposit guarantee scheme up to €100,000'},
-        educationalNote: {es: 'Base sólida para tu colchón de 3 a 6 meses.', en: 'Solid base for a 3–6 month safety cushion.'},
+        educationalNote: {es: 'Base sólida para tu colchón de 3 a 6 meses.', en: 'Solid base for a 3 to 6 month safety cushion.'},
       },
       {
         name: {es: 'Letras del Tesoro Público', en: 'Spanish Treasury Bills (Letras del Tesoro)'},
         category: 'sovereign_bonds',
-        typicalYield: {es: '2.7% – 3.4% al año', en: '2.7% – 3.4% per year'},
+        typicalYield: {es: '2.7% a 3.4% al año', en: '2.7% to 3.4% per year'},
         feeNote: {es: 'Compra directa en tesoro.es con comisión mínima', en: 'Direct purchase at tesoro.es with minimal cost'},
         educationalNote: {es: 'Alternativa conservadora sin comisiones bancarias altas.', en: 'Conservative option without heavy bank fees.'},
       },
       {
         name: {es: 'Fondo indexado global o S&P 500', en: 'Global or S&P 500 index fund'},
         category: 'index_etf',
-        typicalYield: {es: '7% – 8.5% histórico a largo plazo', en: '7% – 8.5% historical avg'},
+        typicalYield: {es: '7% a 8.5% histórico a largo plazo', en: '7% to 8.5% historical avg'},
         feeNote: {es: '0.12% de comisión anual vs. 1.75% en fondos bancarios', en: '0.12% annual fee vs. 1.75% retail bank funds'},
         educationalNote: {es: 'Pensado para 10 años o más con ventajas en traspasos.', en: 'Long-term 10+ year horizon with transfer efficiency.'},
       },
       {
-        name: {es: 'Porción opcional en Bitcoin (máximo 1%–5%)', en: 'Optional Bitcoin slice (1%–5% max cap)'},
+        name: {es: 'Porción opcional en Bitcoin (máximo 1% a 5%)', en: 'Optional Bitcoin slice (1% to 5% max cap)'},
         category: 'btc_satellite',
         typicalYield: {es: 'Sube y baja muy fuerte (±50% al año)', en: 'Extreme swings (±50% per year)'},
         feeNote: {es: 'Con obligación fiscal y riesgo elevado', en: 'Tax reportable and high volatility risk'},
@@ -341,26 +341,26 @@ export const REGION_CONFIGS: Record<RegionCode, RegionConfig> = {
       {
         name: {es: 'Ahorro garantizado UE o fondo monetario', en: 'EU guaranteed savings or money market fund'},
         category: 'high_yield',
-        typicalYield: {es: '2.6% – 3.4% al año', en: '2.6% – 3.4% per year'},
+        typicalYield: {es: '2.6% a 3.4% al año', en: '2.6% to 3.4% per year'},
         feeNote: {es: 'Cobertura europea de depósitos hasta 100.000 €', en: '€100,000 EU Deposit Guarantee Scheme'},
-        educationalNote: {es: 'Ideal para tu colchón de 3 a 6 meses.', en: 'Best home for your 3–6 month safety cushion.'},
+        educationalNote: {es: 'Ideal para tu colchón de 3 a 6 meses.', en: 'Best home for your 3 to 6 month safety cushion.'},
       },
       {
         name: {es: 'Bonos y letras soberanas europeas', en: 'EU government bills & bonds'},
         category: 'sovereign_bonds',
-        typicalYield: {es: '2.7% – 3.3% al año', en: '2.7% – 3.3% per year'},
+        typicalYield: {es: '2.7% a 3.3% al año', en: '2.7% to 3.3% per year'},
         feeNote: {es: 'Bajo costo en emisión directa o fondo simple', en: 'Low cost held directly or via a simple fund'},
         educationalNote: {es: 'Nivel de cuidado del capital antes de bolsa.', en: 'Capital protection tier before equities.'},
       },
       {
         name: {es: 'Fondo indexado europeo global o S&P 500', en: 'UCITS global or S&P 500 index fund'},
         category: 'index_etf',
-        typicalYield: {es: '7% – 8.5% histórico a largo plazo', en: '7% – 8.5% long-term avg'},
-        feeNote: {es: '0.07% – 0.15% anual vs. 1.8% en fondos bancarios', en: '0.07% – 0.15% annual fee vs. 1.8% active bank funds'},
+        typicalYield: {es: '7% a 8.5% histórico a largo plazo', en: '7% to 8.5% long-term avg'},
+        feeNote: {es: '0.07% a 0.15% anual vs. 1.8% en fondos bancarios', en: '0.07% to 0.15% annual fee vs. 1.8% active bank funds'},
         educationalNote: {es: 'Crecimiento a largo plazo tras salir de deudas caras.', en: 'Long-term growth after clearing expensive debt.'},
       },
       {
-        name: {es: 'Porción opcional en Bitcoin (máximo 1%–5%)', en: 'Optional Bitcoin slice (1%–5% max cap)'},
+        name: {es: 'Porción opcional en Bitcoin (máximo 1% a 5%)', en: 'Optional Bitcoin slice (1% to 5% max cap)'},
         category: 'btc_satellite',
         typicalYield: {es: 'Alta variación (±50% al año)', en: 'High volatility (±50% per year)'},
         feeNote: {es: 'Nunca con ahorro de emergencia ni crédito', en: 'Never use emergency cash or borrowed money'},
@@ -510,7 +510,7 @@ export const OFFLINE_GLOSSARY: GlossaryEntry[] = [
       en: 'Core household food and essentials benchmarked per person so you never accidentally underfund nutrition.',
     },
     realExample: {
-      es: 'Para un hogar de 3 personas en Panamá, una referencia sana ronda $520–$580 al mes antes de restaurantes.',
+      es: 'Para un hogar de 3 personas en Panamá, una referencia sana ronda entre $520 y $580 al mes antes de restaurantes.',
       en: 'For a 3-person US household, tracking groceries separately from takeout reveals true food costs right away.',
     },
   },
@@ -528,7 +528,7 @@ export const OFFLINE_GLOSSARY: GlossaryEntry[] = [
     },
     redFlag: {
       es: 'Alerta: jamás entres en "tandas digitales" anónimas que prometen duplicar dinero; son esquemas piramidales.',
-      en: 'Warning: never join anonymous online "gifting circles" promising guaranteed profits—those are pyramid schemes.',
+      en: 'Warning: never join anonymous online "gifting circles" promising guaranteed profits, as those are pyramid schemes.',
     },
   },
   {
@@ -537,7 +537,7 @@ export const OFFLINE_GLOSSARY: GlossaryEntry[] = [
     category: 'debt',
     plainExplanation: {
       es: 'Créditos rápidos sin requisitos que cobran 10% a 30% mensual (más de 200% al año). Atrapan al deudor pagando solo intereses.',
-      en: 'Fast cash loans charging 10%–30% per month (over 200% per year), trapping borrowers in endless renewals.',
+      en: 'Fast cash loans charging 10% to 30% per month (over 200% per year), trapping borrowers in endless renewals.',
     },
     realExample: {
       es: 'Pedir $200 al 20% quincenal cuesta $960 en intereses al año solo por mantener viva la deuda.',
@@ -554,7 +554,7 @@ export const OFFLINE_GLOSSARY: GlossaryEntry[] = [
     category: 'debt',
     plainExplanation: {
       es: 'Pagar solo el mínimo cubre casi todo en intereses del banco y apenas baja lo que debes. Puedes tardar 8 a 15 años en saldar una compra común.',
-      en: 'Paying only the minimum covers mostly bank interest and barely lowers your balance—stretching a routine purchase into a decade of payments.',
+      en: 'Paying only the minimum covers mostly bank interest and barely lowers your balance, stretching a routine purchase into a decade of payments.',
     },
     realExample: {
       es: '$1,500 al 24% de interés anual pagando mínimo de $38 cuesta más de $1,200 extra en intereses.',
@@ -580,7 +580,7 @@ export const OFFLINE_GLOSSARY: GlossaryEntry[] = [
     category: 'investing',
     plainExplanation: {
       es: 'Préstamos seguros que haces a un Estado a cambio de un interés conocido. Suelen rendir mucho más que una cuenta bancaria al 0%.',
-      en: 'Government-backed short- or medium-term loans paying predictable interest—usually far higher than 0% bank checking.',
+      en: 'Government-backed short- or medium-term loans paying predictable interest, usually far higher than 0% bank checking.',
     },
     realExample: {
       es: 'Letras del Tesoro de EE.UU. o España y CETES en México son ejemplos educativos de bajo riesgo.',
@@ -592,8 +592,8 @@ export const OFFLINE_GLOSSARY: GlossaryEntry[] = [
     term: {es: 'Fondo indexado (ej. S&P 500) y comisiones', en: 'Broad Index Fund / ETF (S&P 500) & Fees'},
     category: 'investing',
     plainExplanation: {
-      es: 'Una sola canasta que reúne acciones de cientos de empresas grandes con comisiones muy bajas (0.03%–0.12% al año frente a 2% de muchos fondos bancarios).',
-      en: 'A single low-fee basket holding hundreds of large companies (0.03%–0.12% yearly fee vs. 2% in many retail bank funds).',
+      es: 'Una sola canasta que reúne acciones de cientos de empresas grandes con comisiones muy bajas (0.03% a 0.12% al año frente a 2% de muchos fondos bancarios).',
+      en: 'A single low-fee basket holding hundreds of large companies (0.03% to 0.12% yearly fee vs. 2% in many retail bank funds).',
     },
     realExample: {
       es: 'Pagar 2% anual de comisión frente a 0.05% puede comerse casi un tercio de tus ganancias en 25 años.',
@@ -630,6 +630,29 @@ export const UI_COPY = {
       languageGroupLabel: 'Elegir idioma',
       countryLabel: 'País y moneda',
     },
+    setup: {
+      manual: 'Configurar manualmente',
+      guided: 'Configurar con el Tutor',
+      resumeManual: 'Retomar configuración manual',
+      resumeGuided: 'Retomar la guía con el Tutor',
+      directOverview: 'Ir directo a Inicio',
+      exit: 'Salir de la configuración',
+      exitButton: 'Salir',
+      savedNote: 'Tu avance se guarda en este equipo. Puedes salir y continuar cuando quieras.',
+    },
+    alerts: {
+      unseenCount: (count: number) =>
+        `${count} ${count === 1 ? 'alerta nueva sin revisar.' : 'alertas nuevas sin revisar.'}`,
+    },
+    floatingTutor: {
+      hide: 'Ocultar acceso flotante',
+      show: 'Mostrar acceso flotante de Tutor',
+      hiddenToast: 'Acceso flotante oculto. Puedes reactivarlo en Mi perfil o Tutor.',
+      undo: 'Deshacer',
+      enabled: 'Activado',
+      disabled: 'Desactivado',
+      availableOutsideTutor: 'El acceso flotante aparece fuera de la vista Tutor.',
+    },
   },
   en: {
     brand: 'FinMentor',
@@ -657,6 +680,29 @@ export const UI_COPY = {
       darkThemeLabel: 'Switch to dark theme',
       languageGroupLabel: 'Choose language',
       countryLabel: 'Country and currency',
+    },
+    setup: {
+      manual: 'Set up manually',
+      guided: 'Set up with the Tutor',
+      resumeManual: 'Resume manual setup',
+      resumeGuided: 'Resume the Tutor guide',
+      directOverview: 'Go straight to overview',
+      exit: 'Exit setup',
+      exitButton: 'Exit',
+      savedNote: 'Your progress is saved on this device. Leave and continue whenever you like.',
+    },
+    alerts: {
+      unseenCount: (count: number) =>
+        `${count} new ${count === 1 ? 'alert' : 'alerts'} to review.`,
+    },
+    floatingTutor: {
+      hide: 'Hide floating access',
+      show: 'Show floating Tutor access',
+      hiddenToast: 'Floating Tutor access hidden. Restore it in Profile or Tutor.',
+      undo: 'Undo',
+      enabled: 'On',
+      disabled: 'Off',
+      availableOutsideTutor: 'The floating access appears outside the Tutor view.',
     },
   },
 } as const;

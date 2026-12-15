@@ -6,9 +6,13 @@ import {
   MAX_SNAPSHOTS,
   StoragePersistenceError,
   migrateAppState,
+  clearSetupDraft,
+  hasSetupDraft,
   parseBackupJson,
+  readSetupDraft,
   requestPersistentStorage,
   sanitizeAvatarDataUrl,
+  saveSetupDraft,
   storageRepository,
 } from './storageService';
 import {PERSONA_PRESETS} from './personasData';
@@ -42,6 +46,35 @@ function fakeWindow(opts: {failSet?: boolean; failRemove?: boolean; initial?: Re
 }
 
 describe('storageService: hardening, backup & snapshots', () => {
+  it('normalizes the floating Tutor preference to visible unless explicitly hidden', () => {
+    const legacy = baseState() as unknown as Record<string, unknown>;
+    delete (legacy.profile as Record<string, unknown>).showFloatingTutor;
+    assert.equal(migrateAppState(legacy)?.profile.showFloatingTutor, true);
+
+    const hidden = baseState() as unknown as Record<string, unknown>;
+    (hidden.profile as Record<string, unknown>).showFloatingTutor = false;
+    assert.equal(migrateAppState(hidden)?.profile.showFloatingTutor, false);
+
+    const malformed = baseState() as unknown as Record<string, unknown>;
+    (malformed.profile as Record<string, unknown>).showFloatingTutor = 'false';
+    assert.equal(migrateAppState(malformed)?.profile.showFloatingTutor, true);
+  });
+
+  it('saves, reads, reports, and clears setup drafts', () => {
+    fakeWindow();
+    assert.equal(hasSetupDraft('guided'), false);
+    assert.equal(readSetupDraft('guided'), null);
+
+    const draft = {step: 3, name: 'Alex', currency: 'USD'};
+    saveSetupDraft('guided', draft);
+    assert.equal(hasSetupDraft('guided'), true);
+    assert.deepEqual(readSetupDraft('guided'), draft);
+
+    clearSetupDraft('guided');
+    assert.equal(hasSetupDraft('guided'), false);
+    assert.equal(readSetupDraft('guided'), null);
+  });
+
   it('sanitizes invalid modes, cycles, and NaN/Infinity fields', () => {
     const raw = baseState() as unknown as Record<string, unknown>;
     const prof = raw.profile as Record<string, unknown>;

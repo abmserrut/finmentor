@@ -1,4 +1,5 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {AlertTriangle, Calculator, Plus, RotateCcw, Trash2, X} from 'lucide-react';
 import type {
   AnnualPaymentsCount,
@@ -24,6 +25,7 @@ import {
   getEffectiveAnnualPayments,
   getProfileCountryCode,
 } from '../services/payrollService';
+import {useDialog} from '../hooks/useDialog';
 
 export interface PayrollModalSavePayload {
   countryCode: CountryPresetCode;
@@ -59,6 +61,8 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
     getDefaultPayrollConfigForCountry(getProfileCountryCode(profile)),
   );
   const [presetHint, setPresetHint] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialog({dialogRef, isOpen, onClose});
 
   useEffect(() => {
     if (!isOpen) return;
@@ -238,14 +242,15 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
         ? 'sm:grid-cols-2'
         : 'sm:grid-cols-1';
 
-  return (
+  return createPortal((
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payroll-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-2xl sm:rounded-2xl sm:p-6">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 pb-safe shadow-2xl sm:rounded-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--accent-emerald)]">
@@ -395,6 +400,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
               <input
                 id="pm-amount"
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.01"
                 value={amountStr}
@@ -431,6 +437,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                 <input
                   id="pm-ss"
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   max="100"
                   step="0.01"
@@ -453,6 +460,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                   <input
                     id="pm-se"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     max="100"
                     step="0.01"
@@ -480,6 +488,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                     <input
                       id="pm-css13"
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       max="100"
                       step="0.01"
@@ -505,6 +514,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                   <input
                     id="pm-flattax"
                     type="number"
+                    inputMode="decimal"
                     min="0"
                     max="100"
                     step="0.1"
@@ -643,6 +653,7 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
                     </select>
                     <input
                       type="number"
+                      inputMode="decimal"
                       min="0"
                       max={ded.type === 'percent' ? 100 : undefined}
                       step="0.01"
@@ -838,5 +849,5 @@ export const PayrollModal: React.FC<PayrollModalProps> = ({
         </form>
       </div>
     </div>
-  );
+  ), document.body);
 };

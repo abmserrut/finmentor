@@ -853,7 +853,10 @@ export async function askFinMentor(
 ): Promise<MentorResponse> {
   const activeLang = language ?? getLanguage(request.region);
   const isOnline = typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
-  if (localOnly || !aiEnabled || !isOnline) {
+  if (localOnly) {
+    return generateOfflineMentorResponse(request, activeLang);
+  }
+  if (!aiEnabled || !isOnline) {
     return generateOfflineMentorResponse(request, activeLang);
   }
 
