@@ -1,7 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {AlertTriangle, ArrowUpRight, BookOpen, Send, X} from 'lucide-react';
-import type {AppState, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
+import type {AppState, MentorMode, WorkspaceTab} from '../types/finance';
 import {UI_COPY} from '../services/i18nService';
 import {buildAnonymizedSummary} from '../services/financeService';
 import {
@@ -17,6 +17,7 @@ import {
 } from '../services/payrollService';
 import {TutorCompassIcon} from './BrandLogo';
 import {useDialog} from '../hooks/useDialog';
+import type {TutorExchange} from '../services/tutorSessionService';
 
 interface TutorDrawerProps {
   state: AppState;
@@ -24,11 +25,16 @@ interface TutorDrawerProps {
   isOpen: boolean;
   hideTrigger?: boolean;
   prefilledQuestion?: {text: string; nonce: number} | null;
+  exchanges: TutorExchange[];
+  activeMode: MentorMode;
+  onSetActiveMode: (mode: MentorMode) => void;
+  onAddExchange: (exchange: TutorExchange) => void;
   floatingTutorVisible: boolean;
   onOpen: () => void;
   onClose: () => void;
   onSetFloatingTutorVisible: (visible: boolean) => void;
   onOpenGlossary: () => void;
+  onOpenWorkspace: (draftQuestion?: string) => void;
   onOpenPrivacy: () => void;
 }
 
@@ -38,11 +44,16 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   isOpen,
   hideTrigger = false,
   prefilledQuestion,
+  exchanges,
+  activeMode,
+  onSetActiveMode,
+  onAddExchange,
   floatingTutorVisible,
   onOpen,
   onClose,
   onSetFloatingTutorVisible,
   onOpenGlossary,
+  onOpenWorkspace,
   onOpenPrivacy,
 }) => {
   const {profile, transactions, debts, subscriptions} = state;
@@ -54,11 +65,10 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     ? getEffectiveAnnualPayments(profile.payroll)
     : countryPreset.defaultAnnualPayments;
 
-  const [mode, setMode] = useState<MentorMode>('concept_teacher');
+  const mode = activeMode;
   const [question, setQuestion] = useState('');
-  const [lastAsked, setLastAsked] = useState('');
   const [loading, setLoading] = useState(false);
-  const [response, setResponse] = useState<MentorResponse | null>(null);
+  const [requestError, setRequestError] = useState('');
   const [offerAmount, setOfferAmount] = useState('');
   const [offerMonths, setOfferMonths] = useState('');
   const [offerApr, setOfferApr] = useState('');
@@ -73,10 +83,12 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     const trimmed = prefilledQuestion?.text.trim();
     if (!trimmed) return;
     setQuestion(trimmed);
-    setMode('concept_teacher');
-    setResponse(null);
-    setLastAsked('');
-  }, [prefilledQuestion?.text, prefilledQuestion?.nonce]);
+    onSetActiveMode('concept_teacher');
+  }, [prefilledQuestion?.text, prefilledQuestion?.nonce, onSetActiveMode]);
+
+  const latestExchange = exchanges[0] ?? null;
+  const response = latestExchange?.response ?? null;
+  const lastAsked = latestExchange?.question ?? '';
 
   const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments, mode);
   const contextLabel = WORKSPACE_TAB_CONTEXT_LABELS[activeTab][lang];
@@ -164,24 +176,42 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     const trimmed = promptText.trim();
     if (!trimmed) return;
     setLoading(true);
-    setMode(chosenMode);
-    setQuestion(trimmed);
-    setLastAsked(trimmed);
-    const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions);
-    const result = await askFinMentor(
-      {
+    setRequestError('');
+    setQuestion('');
+    onSetActiveMode(chosenMode);
+    try {
+      const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions);
+      const result = await askFinMentor(
+        {
+          mode: chosenMode,
+          region: profile.region,
+          profileMode: profile.mode,
+          question: trimmed,
+          anonymizedSummary,
+        },
+        profile.privacySettings.aiEnabled,
+        lang,
+        profile.privacySettings.localOnly,
+      );
+      onAddExchange({
+        id: typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `exchange_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         mode: chosenMode,
-        region: profile.region,
-        profileMode: profile.mode,
         question: trimmed,
-        anonymizedSummary,
-      },
-      profile.privacySettings.aiEnabled,
-      lang,
-      profile.privacySettings.localOnly,
-    );
-    setResponse(result);
-    setLoading(false);
+        response: result,
+        createdAtIso: new Date().toISOString(),
+        contextTab: activeTab,
+      });
+    } catch {
+      setRequestError(
+        lang === 'es'
+          ? 'No pudimos completar la respuesta. Inténtalo de nuevo.'
+          : 'We could not finish the answer. Please try again.',
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -193,7 +223,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     <>
       {/* Calm floating trigger with no bounce or pulsing effects */}
       {!hideTrigger && floatingTutorVisible && activeTab !== 'teacher' && (
-        <div className="group fixed bottom-[70px] right-3.5 z-30 md:bottom-5 md:right-5">
+        <div className="group fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] right-3.5 z-30 md:bottom-5 md:right-5">
           <button
             type="button"
             id="tutor-floating-trigger"
@@ -303,7 +333,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={selected}
-                  onClick={() => setMode(tab.id)}
+                  onClick={() => onSetActiveMode(tab.id)}
                   className={`min-h-[40px] rounded-xl px-2 py-1.5 text-center text-[11px] font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)] ${
                     selected
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
@@ -420,13 +450,15 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
             </div>
           )}
 
+          {requestError && <p role="alert" className="rounded-xl bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">{requestError}</p>}
+
           {/* Response area */}
           {!loading && response && (
             <div
               aria-live="polite"
               className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div>
                 <p className="text-xs font-semibold text-[var(--accent-emerald)]">
                   {response.source === 'gemini_api'
                     ? lang === 'es'
@@ -436,16 +468,6 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
                       ? 'Guía guardada en tu equipo'
                       : 'Built-in offline guide'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setResponse(null);
-                    setLastAsked('');
-                  }}
-                  className="text-xs font-medium text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
-                >
-                  {lang === 'es' ? 'Limpiar' : 'Clear'}
-                </button>
               </div>
 
               {lastAsked && (
@@ -479,6 +501,24 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
             </div>
           )}
 
+          {exchanges.length > 1 && (
+            <details className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5">
+              <summary className="cursor-pointer text-xs font-semibold text-[var(--text-secondary)]">
+                {lang === 'es'
+                  ? `Ver intercambios anteriores (${exchanges.length - 1})`
+                  : `View earlier exchanges (${exchanges.length - 1})`}
+              </summary>
+              <div className="mt-2 max-h-44 space-y-2 overflow-y-auto overscroll-contain">
+                {exchanges.slice(1).map((exchange) => (
+                  <article key={exchange.id} className="rounded-lg bg-[var(--bg-surface)] p-2.5">
+                    <p className="text-[11px] font-semibold text-[var(--text-primary)]">{exchange.question}</p>
+                    <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-[var(--text-secondary)]">{exchange.response.answer}</p>
+                  </article>
+                ))}
+              </div>
+            </details>
+          )}
+
           {!loading && !response && (
             <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               {modeCopy.helper}{' '}
@@ -489,7 +529,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
           )}
         </div>
 
-        {/* Composer + footer link to full Glossary & Library */}
+        {/* Composer and navigation links */}
         <div className="space-y-3 border-t border-[var(--border-hairline)] px-5 py-3.5">
           <button
             type="button"
@@ -523,6 +563,15 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={() => onOpenWorkspace(question.trim() || undefined)}
+            className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--accent-emerald-soft)]/50 px-3 text-left text-xs font-semibold text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+          >
+            <span>{lang === 'es' ? 'Abrir en espacio Tutor' : 'Open Tutor workspace'}</span>
+            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </button>
 
           <div className="flex items-center justify-between gap-2 text-xs">
             <button

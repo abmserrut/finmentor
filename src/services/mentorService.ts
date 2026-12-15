@@ -33,7 +33,8 @@ export const WORKSPACE_TAB_CONTEXT_LABELS: Record<WorkspaceTab, Record<LanguageC
   overview: {es: 'Inicio', en: 'Overview'},
   ledger: {es: 'Movimientos y archivo', en: 'Activity & import'},
   simulator: {es: 'Simulador y deudas', en: 'Simulator & debt'},
-  teacher: {es: 'Glosario y biblioteca', en: 'Glossary & library'},
+  teacher: {es: 'Tutor', en: 'Tutor workspace'},
+  learn: {es: 'Aprende', en: 'Learn'},
   hub: {es: 'Retos y recursos', en: 'Challenges & guides'},
   about: {es: 'Misión y privacidad', en: 'Mission & privacy'},
   privacy: {es: 'Privacidad y datos', en: 'Privacy & data'},
@@ -238,6 +239,29 @@ function getBaseContextualTutorPrompts(
     ];
   }
 
+  if (tab === 'learn') {
+    return [
+      {
+        id: 'learn_concept',
+        mode: 'concept_teacher',
+        es: 'Explícame un concepto financiero con un ejemplo de mi día a día.',
+        en: 'Explain a money concept with an example from everyday life.',
+      },
+      {
+        id: 'learn_warning',
+        mode: 'bank_offer',
+        es: '¿Qué señales de alerta debo revisar antes de aceptar una oferta?',
+        en: 'What warning signs should I check before accepting an offer?',
+      },
+      {
+        id: 'learn_action',
+        mode: 'habit_coach',
+        es: 'Propón un paso pequeño para poner en práctica lo que estoy aprendiendo.',
+        en: 'Suggest one small step to put what I am learning into practice.',
+      },
+    ];
+  }
+
   return [
     {
       id: 'gen_tandas',
@@ -302,14 +326,26 @@ const TUTOR_SCREEN_TOPICS: Record<
   },
   teacher: {
     es: {
-      concept: 'el concepto financiero que estoy estudiando',
-      offer: 'una oferta bancaria relacionada con el concepto que estudio',
-      habit: 'lo que estoy aprendiendo en el glosario',
+      concept: 'mi pregunta para el Tutor y mi conversación anterior',
+      offer: 'la oferta bancaria que estoy revisando con el Tutor',
+      habit: 'el siguiente paso que acordé con el Tutor',
     },
     en: {
-      concept: 'the financial concept I am learning',
-      offer: 'a bank offer related to the concept I am studying',
-      habit: 'what I am learning in the glossary',
+      concept: 'my question for the Tutor and my earlier conversation',
+      offer: 'the bank offer I am reviewing with the Tutor',
+      habit: 'the next step I planned with the Tutor',
+    },
+  },
+  learn: {
+    es: {
+      concept: 'los conceptos de Aprende y sus ejemplos cotidianos',
+      offer: 'las señales de alerta explicadas en Aprende',
+      habit: 'las ideas prácticas y guías de Aprende',
+    },
+    en: {
+      concept: 'the concepts and everyday examples in Learn',
+      offer: 'the warning signs explained in Learn',
+      habit: 'the practical tips and guides in Learn',
     },
   },
   hub: {

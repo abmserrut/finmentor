@@ -317,7 +317,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
         </section>
 
         {/* 1-Click Persona Grid */}
-        <section id="personas" className="mt-10 border-t border-[var(--border-hairline)] pt-8">
+        <section id="personas" className="fm-gradient-divider mt-10 pt-8">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="font-display text-xl font-semibold sm:text-2xl">
@@ -375,7 +375,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
           </div>
         </section>
 
-        <footer className="mt-10 border-t border-[var(--border-hairline)] pt-5 text-xs text-[var(--text-muted)]">
+        <footer className="fm-gradient-divider mt-10 pt-5 text-xs text-[var(--text-muted)]">
           {copy.disclaimer}
         </footer>
       </main>
