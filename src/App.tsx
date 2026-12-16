@@ -1828,6 +1828,8 @@ export default function App() {
                 activeMode={tutorSession.session.activeMode}
                 prefilledQuestion={tutorQuestionPrefill}
                 notes={tutorSession.session.notes}
+                notesError={tutorSession.notesError}
+                onClearNotesError={tutorSession.clearNotesError}
                 onSetActiveMode={tutorSession.setActiveMode}
                 onAddExchange={tutorSession.addExchange}
                 onClearHistory={tutorSession.clearHistory}

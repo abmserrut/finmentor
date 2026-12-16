@@ -29,6 +29,7 @@ import {normalizeDateInput, toLocalIsoDate} from './dateService';
 import {clearTutorSession} from './tutorSessionService';
 import {clearFeedbackNotes} from './feedbackService';
 import {clearAllMediaAttachments} from './mediaVaultService';
+import {clearAllTutorNotes} from './tutorNotesVaultService';
 
 const DB_NAME = 'finmentor_offline_db';
 const DB_VERSION = 1;
@@ -706,6 +707,7 @@ export const storageRepository: FinanceStorageRepository = {
       }
     } catch { failed = true; }
     try { await clearAllMediaAttachments(); } catch { failed = true; }
+    try { await clearAllTutorNotes(); } catch { failed = true; }
     clearTutorSession();
     clearFeedbackNotes();
     if (failed) throw new StoragePersistenceError('wipe_failed', 'Failed to wipe local storage.');

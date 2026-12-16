@@ -35,6 +35,8 @@ export interface TutorSavedNote {
   body: string;
   kind: 'note' | 'plan';
   createdAtIso: string;
+  updatedAtIso?: string;
+  pinned?: boolean;
 }
 
 export interface TutorSession {
@@ -108,7 +110,7 @@ function cleanExchange(value: unknown): TutorExchange | null {
   return {id, mode, question, response, createdAtIso, contextTab};
 }
 
-function cleanNote(value: unknown): TutorSavedNote | null {
+export function sanitizeTutorNote(value: unknown): TutorSavedNote | null {
   if (!isRecord(value)) return null;
   const id = cleanId(value.id);
   const title = cleanText(value.title, 120);
@@ -116,7 +118,16 @@ function cleanNote(value: unknown): TutorSavedNote | null {
   const createdAtIso = cleanTimestamp(value.createdAtIso);
   const kind = value.kind === 'note' || value.kind === 'plan' ? value.kind : null;
   if (!id || !title || !body || !createdAtIso || !kind) return null;
-  return {id, title, body, createdAtIso, kind};
+  const updatedAtIso = cleanTimestamp(value.updatedAtIso);
+  return {
+    id,
+    title,
+    body,
+    createdAtIso,
+    kind,
+    ...(updatedAtIso ? {updatedAtIso} : {}),
+    ...(value.pinned === true ? {pinned: true} : {}),
+  };
 }
 
 function uniqueById<T extends {id: string}>(items: T[]): T[] {
@@ -135,7 +146,7 @@ export function sanitizeTutorSession(value: unknown): TutorSession {
         .slice(0, MAX_TUTOR_EXCHANGES)
     : [];
   const notes = Array.isArray(value.notes)
-    ? uniqueById(value.notes.map(cleanNote).filter((item): item is TutorSavedNote => item !== null))
+    ? uniqueById(value.notes.map(sanitizeTutorNote).filter((item): item is TutorSavedNote => item !== null))
         .slice(0, MAX_TUTOR_NOTES)
     : [];
   const activeMode = MODES.find((item) => item === value.activeMode) ?? 'concept_teacher';
