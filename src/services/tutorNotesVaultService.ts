@@ -5,6 +5,18 @@ export const TUTOR_NOTES_DB_NAME = 'finmentor_notes_v1';
 export const MAX_TUTOR_VAULT_NOTES = 1000;
 
 export type TutorNotesFilter = 'all' | 'pinned' | 'note' | 'plan';
+export type TutorNotesErrorCode = 'limit_reached' | 'storage_failed';
+
+export function getTutorNotesErrorCopy(code: TutorNotesErrorCode, lang: LanguageCode): string {
+  if (code === 'limit_reached') {
+    return lang === 'es'
+      ? 'Alcanzaste el límite de 1000 notas guardadas. Elimina alguna para crear otra.'
+      : 'You reached the limit of 1000 saved notes. Delete one to create another.';
+  }
+  return lang === 'es'
+    ? 'No pudimos guardar el cambio en este dispositivo. Inténtalo de nuevo.'
+    : 'We could not save this change on this device. Please try again.';
+}
 
 const DATABASE_VERSION = 1;
 const STORE_NAME = 'notes';

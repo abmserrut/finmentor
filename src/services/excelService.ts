@@ -1,5 +1,3 @@
-import {readSheet} from 'read-excel-file/browser';
-import writeXlsxFile from 'write-excel-file/browser';
 import type {CurrencyCode, LanguageCode, Transaction} from '../types/finance';
 import {
   type CsvImportResult,
@@ -34,6 +32,8 @@ export async function previewUploadedSpreadsheetMapping(
     const zipSafety = inspectZipExpansionSafety(await file.arrayBuffer());
     if (!zipSafety.ok) return zipSafety;
 
+    // The spreadsheet reader is loaded only when an .xlsx file is previewed.
+    const {readSheet} = await import('read-excel-file/browser');
     const sheetRows = await readSheet(file);
     return previewTabularMapping(sheetRows as SpreadsheetRawCell[][]);
   } catch {
@@ -83,7 +83,8 @@ export async function parseUploadedSpreadsheetFile(
       };
     }
 
-    // .xlsx parsed via read-excel-file/browser (first worksheet)
+    // .xlsx parsed via read-excel-file/browser (first worksheet), loaded on demand.
+    const {readSheet} = await import('read-excel-file/browser');
     const sheetRows = await readSheet(file);
     return parseTabularRows(sheetRows as SpreadsheetRawCell[][], currency, 'xlsx', options);
   } catch {
@@ -109,6 +110,8 @@ export async function downloadTransactionsXlsx(
     lang === 'es' ? `finmentor-movimientos-${dateStamp}.xlsx` : `finmentor-activity-${dateStamp}.xlsx`;
   const sheetName = lang === 'es' ? 'Movimientos' : 'Activity';
 
+  // The spreadsheet writer is loaded only when the user exports an .xlsx file.
+  const {default: writeXlsxFile} = await import('write-excel-file/browser');
   await writeXlsxFile(rows, {
     sheet: sheetName,
     columns: [

@@ -1,13 +1,17 @@
-import React, {useRef, useState} from 'react';
+import React, {lazy, Suspense, useRef, useState} from 'react';
 import {Camera, Crop, RotateCcw} from 'lucide-react';
 import {sanitizeAvatarDataUrl} from '../services/storageService';
 import type {LanguageCode} from '../types/finance';
-import {ImageCropEditorModal} from './ImageCropEditorModal';
+import type {ImageCropResult} from './ImageCropEditorModal';
 
 export const AVATAR_RENDER_SIZE = 160;
 export const MAX_AVATAR_OUTPUT_BYTES = 100 * 1024;
 export const MAX_AVATAR_SOURCE_BYTES = 10 * 1024 * 1024;
 const ACCEPTED_AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+
+const ImageCropEditorModal = lazy(() =>
+  import('./ImageCropEditorModal').then((module) => ({default: module.ImageCropEditorModal})),
+);
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -284,26 +288,30 @@ export const ProfileAvatarPicker: React.FC<{
           </p>
         )}
       </div>
-      <ImageCropEditorModal
-        isOpen={cropOpen}
-        source={cropSource}
-        lang={lang}
-        shape="circle"
-        initialAspect="1:1"
-        outputMaxSize={AVATAR_RENDER_SIZE}
-        maxOutputBytes={MAX_AVATAR_OUTPUT_BYTES}
-        title={lang === 'es' ? 'Ajustar foto' : 'Adjust photo'}
-        onCancel={closeCropEditor}
-        onSave={(result) => {
-          const safeDataUrl = sanitizeAvatarDataUrl(result.dataUrl);
-          if (!safeDataUrl) {
-            setError(errorCopy('avatar_unreadable'));
-            return;
-          }
-          onChange(safeDataUrl);
-          closeCropEditor();
-        }}
-      />
+      {cropOpen && (
+        <Suspense fallback={null}>
+          <ImageCropEditorModal
+            isOpen={cropOpen}
+            source={cropSource}
+            lang={lang}
+            shape="circle"
+            initialAspect="1:1"
+            outputMaxSize={AVATAR_RENDER_SIZE}
+            maxOutputBytes={MAX_AVATAR_OUTPUT_BYTES}
+            title={lang === 'es' ? 'Ajustar foto' : 'Adjust photo'}
+            onCancel={closeCropEditor}
+            onSave={(result: ImageCropResult) => {
+              const safeDataUrl = sanitizeAvatarDataUrl(result.dataUrl);
+              if (!safeDataUrl) {
+                setError(errorCopy('avatar_unreadable'));
+                return;
+              }
+              onChange(safeDataUrl);
+              closeCropEditor();
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

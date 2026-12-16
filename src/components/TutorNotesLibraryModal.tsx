@@ -18,14 +18,16 @@ import type {TutorSavedNote} from '../services/tutorSessionService';
 import {
   exportTutorNotesMarkdown,
   filterTutorNotes,
+  getTutorNotesErrorCopy,
   sortTutorNotes,
+  type TutorNotesErrorCode,
   type TutorNotesFilter,
 } from '../services/tutorNotesVaultService';
 import {formatLocalizedDate} from '../services/dateService';
 import {useDialog} from '../hooks/useDialog';
 
 export type TutorNotesLibraryInitialMode = 'list' | 'create' | {editId: string};
-export type TutorNotesErrorCode = 'limit_reached' | 'storage_failed';
+export type {TutorNotesErrorCode} from '../services/tutorNotesVaultService';
 
 interface TutorNotesLibraryModalProps {
   isOpen: boolean;
@@ -54,17 +56,6 @@ const FILTER_OPTIONS: Array<{id: TutorNotesFilter; es: string; en: string}> = [
 
 const ACTION_BUTTON_CLASS = 'inline-flex min-h-[34px] min-w-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]';
 const DANGER_BUTTON_CLASS = 'inline-flex min-h-[34px] min-w-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold text-[var(--text-muted)] hover:bg-[var(--accent-terracotta-soft)] hover:text-[var(--accent-terracotta)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-terracotta)]';
-
-export function getTutorNotesErrorCopy(code: TutorNotesErrorCode, lang: LanguageCode): string {
-  if (code === 'limit_reached') {
-    return lang === 'es'
-      ? 'Alcanzaste el límite de 1000 notas guardadas. Elimina alguna para crear otra.'
-      : 'You reached the limit of 1000 saved notes. Delete one to create another.';
-  }
-  return lang === 'es'
-    ? 'No pudimos guardar el cambio en este dispositivo. Inténtalo de nuevo.'
-    : 'We could not save this change on this device. Please try again.';
-}
 
 function createNoteId(): string {
   try {

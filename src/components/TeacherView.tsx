@@ -13,7 +13,7 @@ import {getCountryPayrollPreset, getEffectiveAnnualPayments, getProfileCountryCo
 import type {TutorExchange, TutorSavedNote} from '../services/tutorSessionService';
 import {TutorCompassIcon} from './BrandLogo';
 import {TutorToolsPanel} from './TutorToolsPanel';
-import type {TutorNotesErrorCode} from './TutorNotesLibraryModal';
+import type {TutorNotesErrorCode} from '../services/tutorNotesVaultService';
 
 interface TeacherViewProps {
   state: AppState;
