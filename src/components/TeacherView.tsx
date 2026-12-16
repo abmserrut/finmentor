@@ -13,6 +13,7 @@ import {getCountryPayrollPreset, getEffectiveAnnualPayments, getProfileCountryCo
 import type {TutorExchange, TutorSavedNote} from '../services/tutorSessionService';
 import {TutorCompassIcon} from './BrandLogo';
 import {TutorToolsPanel} from './TutorToolsPanel';
+import type {TutorNotesErrorCode} from './TutorNotesLibraryModal';
 
 interface TeacherViewProps {
   state: AppState;
@@ -20,6 +21,8 @@ interface TeacherViewProps {
   activeMode: MentorMode;
   prefilledQuestion?: {text: string; nonce: number} | null;
   notes: TutorSavedNote[];
+  notesError?: TutorNotesErrorCode | null;
+  onClearNotesError?: () => void;
   onSetActiveMode: (mode: MentorMode) => void;
   onAddExchange: (exchange: TutorExchange) => void;
   onClearHistory: () => void;
@@ -41,6 +44,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   activeMode,
   prefilledQuestion,
   notes,
+  notesError,
+  onClearNotesError,
   onSetActiveMode,
   onAddExchange,
   onClearHistory,
@@ -263,6 +268,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
           <TutorToolsPanel
             state={state}
             notes={notes}
+            notesError={notesError}
+            onClearNotesError={onClearNotesError}
             onAskTutor={(prompt, mode) => void runPrompt(prompt, mode)}
             onSaveNote={onSaveNote}
             onDeleteNote={onDeleteNote}

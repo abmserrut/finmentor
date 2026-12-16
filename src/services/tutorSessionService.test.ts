@@ -8,6 +8,7 @@ import {
   MAX_TUTOR_EXCHANGES,
   MAX_TUTOR_NOTES,
   readTutorSession,
+  sanitizeTutorNote,
   sanitizeTutorSession,
   saveTutorSession,
 } from './tutorSessionService';
@@ -92,6 +93,38 @@ describe('tutorSessionService', () => {
     assert.deepEqual(session.exchanges.map((exchange) => exchange.id), ['exchange_1']);
     assert.equal(session.activeMode, 'concept_teacher');
     assert.deepEqual(session.notes.map((note) => note.id), ['note_1']);
+  });
+
+  it('sanitizes legacy notes without adding optional fields', () => {
+    const legacy = makeNote(1);
+    const sanitized = sanitizeTutorNote(legacy);
+
+    assert.ok(sanitized);
+    assert.deepEqual(sanitized, legacy);
+    assert.equal('pinned' in sanitized, false);
+    assert.equal('updatedAtIso' in sanitized, false);
+
+    const session = sanitizeTutorSession({
+      exchanges: [],
+      activeMode: 'concept_teacher',
+      notes: [legacy],
+    });
+    assert.deepEqual(session.notes, [legacy]);
+  });
+
+  it('keeps a valid updated timestamp and only pins notes explicitly pinned', () => {
+    const legacy = makeNote(1);
+    const sanitized = sanitizeTutorNote({
+      ...legacy,
+      updatedAtIso: '2026-02-03T10:20:30.000Z',
+      pinned: true,
+    });
+
+    assert.ok(sanitized);
+    assert.equal(sanitized.pinned, true);
+    assert.equal(sanitized.updatedAtIso, '2026-02-03T10:20:30.000Z');
+    assert.deepEqual(sanitizeTutorNote({...legacy, pinned: false, updatedAtIso: 'not-a-date'}), legacy);
+    assert.equal(sanitizeTutorNote({...legacy, id: 'bad id'}), null);
   });
 
   it('caps saved history at 25 exchanges and 40 notes', () => {
