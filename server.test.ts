@@ -184,6 +184,7 @@ describe('server.ts: production hardening & security controls', () => {
     });
     assert.equal(sameOriginRes.status, 503);
     assert.equal(sameOriginRes.headers.get('access-control-allow-origin'), srv.baseUrl);
+    assert.match(sameOriginRes.headers.get('content-security-policy') ?? '', /media-src 'self' blob:/);
 
     const crossOriginRes = await fetch(`${srv.baseUrl}/api/mentor`, {
       method: 'POST',

@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {Trash2} from 'lucide-react';
 import type {AppState, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
 import {buildAnonymizedSummary} from '../services/financeService';
@@ -64,6 +64,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [requestError, setRequestError] = useState('');
   const [mobilePanel, setMobilePanel] = useState<MobileTutorPanel>('conversation');
+  const questionInputRef = useRef<HTMLInputElement | null>(null);
+  const shouldFocusQuestionRef = useRef(false);
   const contextPrompts = getContextualTutorPrompts('teacher', activeCountry, annualPayments, activeMode);
   const copy = UI_COPY[lang];
 
@@ -71,6 +73,13 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
     const trimmed = prefilledQuestion?.text.trim();
     if (trimmed) setQuestion(trimmed);
   }, [prefilledQuestion?.text, prefilledQuestion?.nonce]);
+
+  React.useEffect(() => {
+    if (mobilePanel === 'conversation' && shouldFocusQuestionRef.current) {
+      shouldFocusQuestionRef.current = false;
+      questionInputRef.current?.focus();
+    }
+  }, [mobilePanel]);
 
   const runPrompt = async (prompt: string, mode: MentorMode = activeMode) => {
     const trimmed = prompt.trim();
@@ -122,6 +131,15 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   };
 
   const conversationVisible = mobilePanel === 'conversation';
+  const handleReferenceAttachment = (prompt: string) => {
+    setQuestion(prompt);
+    if (conversationVisible) {
+      questionInputRef.current?.focus();
+      return;
+    }
+    shouldFocusQuestionRef.current = true;
+    setMobilePanel('conversation');
+  };
 
   return (
     <div className="min-w-0 space-y-4">
@@ -205,7 +223,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
               <label htmlFor="tutor-workspace-question" className="sr-only">
                 {lang === 'es' ? 'Escribe tu pregunta para el Tutor' : 'Write your question for the Tutor'}
               </label>
-              <input id="tutor-workspace-question" type="text" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={lang === 'es' ? 'Escribe tu pregunta...' : 'Write your question...'} className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]" />
+              <input ref={questionInputRef} id="tutor-workspace-question" type="text" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={lang === 'es' ? 'Escribe tu pregunta...' : 'Write your question...'} className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]" />
               <button type="submit" disabled={loading || !question.trim()} className="fm-btn-gradient inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]">
                 {loading ? lang === 'es' ? 'Pensando...' : 'Thinking...' : lang === 'es' ? 'Preguntar' : 'Ask'}
               </button>
@@ -241,7 +259,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
           </div>
         </section>
 
-        <div className={`${mobilePanel === 'tools' ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-w-0 ${mobilePanel === 'tools' ? 'block' : 'hidden'} lg:block`}>
           <TutorToolsPanel
             state={state}
             notes={notes}
@@ -250,6 +268,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
             onDeleteNote={onDeleteNote}
             onNavigateSimulator={onNavigateSimulator}
             onCreateSavingsGoal={onCreateSavingsGoal}
+            onReferenceAttachment={handleReferenceAttachment}
           />
         </div>
       </div>

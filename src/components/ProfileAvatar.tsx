@@ -1,6 +1,8 @@
 import React, {useRef, useState} from 'react';
-import {Camera, RotateCcw} from 'lucide-react';
+import {Camera, Crop, RotateCcw} from 'lucide-react';
+import {sanitizeAvatarDataUrl} from '../services/storageService';
 import type {LanguageCode} from '../types/finance';
+import {ImageCropEditorModal} from './ImageCropEditorModal';
 
 export const AVATAR_RENDER_SIZE = 160;
 export const MAX_AVATAR_OUTPUT_BYTES = 100 * 1024;
@@ -165,8 +167,9 @@ export const ProfileAvatarPicker: React.FC<{
   onChange: (next: string | undefined) => void;
 }> = ({name, avatarDataUrl, lang, inputId, onChange}) => {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cropSource, setCropSource] = useState<File | string | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
   const noteId = `${inputId}-note`;
   const errorId = `${inputId}-error`;
 
@@ -191,19 +194,23 @@ export const ProfileAvatarPicker: React.FC<{
       : 'We could not read that photo. Try another image.';
   };
 
-  const handleFile = async (file: File | undefined) => {
+  const handleFile = (file: File | undefined) => {
     if (!file) return;
-    setBusy(true);
     setError(null);
-    try {
-      const resized = await resizeAvatarFile(file);
-      onChange(resized);
-    } catch (err) {
-      setError(errorCopy(err instanceof Error ? err.message : 'avatar_unreadable'));
-    } finally {
-      setBusy(false);
-      if (inputRef.current) inputRef.current.value = '';
+    if (!ACCEPTED_AVATAR_TYPES.includes(file.type as (typeof ACCEPTED_AVATAR_TYPES)[number])) {
+      setError(errorCopy('avatar_unsupported_type'));
+    } else if (file.size > MAX_AVATAR_SOURCE_BYTES) {
+      setError(errorCopy('avatar_source_too_large'));
+    } else {
+      setCropSource(file);
+      setCropOpen(true);
     }
+    if (inputRef.current) inputRef.current.value = '';
+  };
+
+  const closeCropEditor = () => {
+    setCropOpen(false);
+    setCropSource(null);
   };
 
   return (
@@ -216,8 +223,8 @@ export const ProfileAvatarPicker: React.FC<{
           </p>
           <p id={noteId} className="mt-0.5 text-[11px] leading-snug text-[var(--text-secondary)]">
             {lang === 'es'
-              ? 'Se ajusta a 160 x 160 en tu navegador y nunca se sube a un servidor.'
-              : 'Resized to 160 x 160 in this browser and never uploaded to a server.'}
+              ? 'Ajusta el zoom y el encuadre aquí. Tu foto nunca se sube a un servidor.'
+              : 'Adjust zoom and framing here. Your photo is never uploaded to a server.'}
           </p>
         </div>
       </div>
@@ -235,28 +242,35 @@ export const ProfileAvatarPicker: React.FC<{
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={busy}
             onClick={() => inputRef.current?.click()}
-            className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-60"
+            className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
           >
             <Camera className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
             <span>
-              {busy
-                ? lang === 'es'
-                  ? 'Ajustando...'
-                  : 'Resizing...'
-                : lang === 'es'
-                  ? 'Elegir foto'
-                  : 'Choose photo'}
+              {lang === 'es' ? 'Elegir foto' : 'Choose photo'}
             </span>
           </button>
+          {avatarDataUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setCropSource(avatarDataUrl);
+                setCropOpen(true);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+            >
+              <Crop className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{lang === 'es' ? 'Ajustar' : 'Adjust'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               setError(null);
               onChange(undefined);
             }}
-            disabled={!avatarDataUrl || busy}
+            disabled={!avatarDataUrl}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-45"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -269,6 +283,26 @@ export const ProfileAvatarPicker: React.FC<{
           </p>
         )}
       </div>
+      <ImageCropEditorModal
+        isOpen={cropOpen}
+        source={cropSource}
+        lang={lang}
+        shape="circle"
+        initialAspect="1:1"
+        outputMaxSize={AVATAR_RENDER_SIZE}
+        maxOutputBytes={MAX_AVATAR_OUTPUT_BYTES}
+        title={lang === 'es' ? 'Ajustar foto' : 'Adjust photo'}
+        onCancel={closeCropEditor}
+        onSave={(result) => {
+          const safeDataUrl = sanitizeAvatarDataUrl(result.dataUrl);
+          if (!safeDataUrl) {
+            setError(errorCopy('avatar_unreadable'));
+            return;
+          }
+          onChange(safeDataUrl);
+          closeCropEditor();
+        }}
+      />
     </div>
   );
 };
