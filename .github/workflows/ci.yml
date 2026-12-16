@@ -21,6 +21,32 @@ jobs:
         run: test $(du -sk dist | cut -f1) -lt 5120
       - run: npm audit --omit=dev --audit-level=high
 
+  e2e-web:
+    runs-on: ubuntu-latest
+    needs: web-and-server
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright E2E and accessibility tests
+        run: npm run test:e2e
+      - name: Upload Playwright report on failure
+        if: ${{ !cancelled() && failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   rust-and-python:
     runs-on: ubuntu-latest
     steps:
