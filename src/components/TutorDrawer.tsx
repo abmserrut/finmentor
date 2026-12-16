@@ -270,7 +270,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
         aria-labelledby="tutor-drawer-title"
         aria-hidden={!isOpen}
         inert={!isOpen || undefined}
-        className={`fixed z-50 flex flex-col border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl transition-all duration-200 ease-out inset-x-0 bottom-0 max-h-[85dvh] overscroll-contain rounded-t-3xl pb-safe md:inset-x-auto md:inset-y-3 md:right-3 md:max-h-none md:w-[416px] md:rounded-3xl md:pb-0 ${
+        className={`fixed z-50 flex flex-col border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl transition-all duration-200 ease-out inset-x-0 bottom-0 max-h-[85dvh] overscroll-contain rounded-t-3xl pb-[env(safe-area-inset-bottom)] md:inset-x-auto md:inset-y-3 md:right-3 md:max-h-none md:w-[416px] md:rounded-3xl md:pb-0 ${
           isOpen
             ? 'translate-y-0 opacity-100 md:translate-x-0 md:translate-y-0'
             : 'pointer-events-none translate-y-full opacity-0 md:translate-x-8 md:translate-y-0'

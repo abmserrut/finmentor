@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {Copy, FileText, ShieldCheck, Trash2} from 'lucide-react';
 import type {AppState, MentorMode} from '../types/finance';
+import {MediaAttachmentsPanel} from './MediaAttachmentsPanel';
 import {
   buildTutorSituationSummary,
   type TutorSavedNote,
@@ -14,6 +15,7 @@ interface TutorToolsPanelProps {
   onDeleteNote: (id: string) => void;
   onNavigateSimulator: () => void;
   onCreateSavingsGoal: (title: string, targetAmount: number) => void;
+  onReferenceAttachment: (prompt: string) => void;
 }
 
 export const TutorToolsPanel: React.FC<TutorToolsPanelProps> = ({
@@ -24,6 +26,7 @@ export const TutorToolsPanel: React.FC<TutorToolsPanelProps> = ({
   onDeleteNote,
   onNavigateSimulator,
   onCreateSavingsGoal,
+  onReferenceAttachment,
 }) => {
   const lang = state.profile.language;
   const [summary, setSummary] = useState('');
@@ -112,7 +115,7 @@ export const TutorToolsPanel: React.FC<TutorToolsPanelProps> = ({
   };
 
   return (
-    <aside className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+    <aside className="min-w-0 space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <h2 className="font-display text-lg font-semibold">
         {lang === 'es' ? 'Herramientas del Tutor' : 'Tutor tools'}
       </h2>
@@ -261,6 +264,14 @@ export const TutorToolsPanel: React.FC<TutorToolsPanelProps> = ({
           </ul>
         )}
       </section>
+      <MediaAttachmentsPanel
+        scope="tutor"
+        lang={lang}
+        region={state.profile.region}
+        defaultExpanded={false}
+        title={lang === 'es' ? 'Archivos de apoyo' : 'Reference files'}
+        onReferenceInTutor={onReferenceAttachment}
+      />
     </aside>
   );
 };

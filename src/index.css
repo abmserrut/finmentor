@@ -497,14 +497,16 @@ select:not([multiple]):not([size]):focus-visible {
 
 progress.fm-meter{-webkit-appearance:none;appearance:none;border-radius:9999px;overflow:hidden;background:var(--bg-subtle)}progress.fm-meter::-webkit-progress-bar{background:var(--bg-subtle);border-radius:9999px}progress.fm-meter::-webkit-progress-value{background:currentColor;border-radius:9999px}progress.fm-meter::-moz-progress-bar{background:currentColor;border-radius:9999px}
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
 }
 .py-2.pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px)); }
 .py-3.pb-safe { padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); }
-.p-4.pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
-.p-5.pb-safe { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
-.p-6.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 640px) { .sm\:p-6.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); } }
+.p-5.pb-safe, .py-5.pb-safe { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
+.p-6.pb-safe, .py-6.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 640px) {
+  .sm\:p-5.pb-safe, .sm\:py-5.pb-safe { padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)); }
+  .sm\:p-6.pb-safe, .sm\:py-6.pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); }
+}
 @media (min-width: 768px) { .md\:pb-0.pb-safe { padding-bottom: 0; } }
 
 .fm-safe-top {

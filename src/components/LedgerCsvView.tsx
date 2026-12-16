@@ -44,6 +44,7 @@ import {
 } from '../services/importerService';
 import {normalizeDateInput, type DateOrderHint} from '../services/dateService';
 import {BankPortabilityPanel} from './BankPortabilityPanel';
+import {MediaAttachmentsPanel} from './MediaAttachmentsPanel';
 import {
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
@@ -494,7 +495,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {recurringCandidates.length > 0 && (
         <section
           aria-label={lang === 'es' ? 'Revisión de cargos recurrentes' : 'Recurring charge review'}
@@ -554,6 +555,13 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
         state={state}
         onSelectImport={() => fileInputRef.current?.click()}
         onOpenQuickLog={onOpenQuickLog}
+      />
+      <MediaAttachmentsPanel
+        scope="budget"
+        lang={lang}
+        region={profile.region}
+        defaultExpanded={false}
+        title={lang === 'es' ? 'Capturas, recibos y notas' : 'Screenshots, receipts, and notes'}
       />
 
       {/* Private spreadsheet importer */}

@@ -42,6 +42,7 @@ import {
 import {ProfileAvatarPicker} from './ProfileAvatar';
 import {PWAInstallButton} from './BrandLogo';
 import {FeedbackCard} from './FeedbackCard';
+import {MediaAttachmentsPanel} from './MediaAttachmentsPanel';
 
 interface ProfileViewProps {
   state: AppState;
@@ -166,7 +167,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight">
           {es ? 'Mi perfil y ajustes' : 'My profile and settings'}
@@ -200,7 +201,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       </div>
 
       {activeSection === 'account' && (
-        <div id="profile-panel-account" role="tabpanel" aria-labelledby="profile-tab-account" className="space-y-4">
+        <div id="profile-panel-account" role="tabpanel" aria-labelledby="profile-tab-account" className="min-w-0 space-y-4">
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
             <p className="text-xs text-[var(--text-secondary)]">
               {getProfileDisplayName(profile, lang)} · {getRoleDisplayLabel(profile, lang)}
@@ -422,6 +423,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
           </section>
+          <MediaAttachmentsPanel
+            scope="profile"
+            lang={lang}
+            region={profile.region}
+            defaultExpanded={false}
+            title={es ? 'Mis archivos y notas de perfil' : 'My profile files and notes'}
+          />
         </div>
       )}
 

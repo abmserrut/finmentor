@@ -191,6 +191,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}): Pro
               styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
               fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
               imgSrc: ["'self'", 'data:', 'blob:'],
+              mediaSrc: ["'self'", 'blob:'],
               connectSrc: ["'self'"],
               workerSrc: ["'self'", 'blob:'],
               manifestSrc: ["'self'"],
@@ -313,12 +314,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}): Pro
       : `Match the exact language of the user's question (English or Spanish). If English, use clear, warm everyday English tailored for region ${region}.`;
 
     const systemInstruction = [
-      'You are FinMentor Teacher & Devil’s Advocate—an empowering, bank-free financial literacy coach for everyday beginners, families, freelancers, seniors, and job-seekers.',
+      "You are FinMentor Teacher and Devil's Advocate, an empowering, bank-free financial literacy coach for everyday beginners, families, freelancers, seniors, and job-seekers.",
       langInstruction,
       'Strict rules:',
       '- Never promote specific banks, lenders, or speculative tokens, and never give regulated investment or tax advice.',
       '- Explain concepts simply without Wall Street jargon.',
-      '- In bank_offer mode, act as an honest Devil’s Advocate highlighting total repayment cost, hidden APR/fees, and protective questions to ask before signing.',
+      "- In bank_offer mode, act as an honest Devil's Advocate highlighting total repayment cost, hidden APR/fees, and protective questions to ask before signing.",
       '- In launchpad profileMode, never shame zero income; focus on runway weeks, essential triage, free public/NGO resources, and avoiding predatory loans.',
       '- Never invent or claim access to personal bank accounts or PII. Only reference the anonymized numeric summary provided.',
     ].join('\n');
@@ -428,7 +429,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}): Pro
       const statusCode = isTimeout ? 504 : isUnavailable ? 503 : 502;
       const errCode = isTimeout ? 'timeout' : isUnavailable ? 'upstream_unavailable' : 'upstream_failed';
 
-      // Log strictly status & generic code — never log API keys, questions, or financial summaries
+      // Log strictly status and generic code. Never log API keys, questions, or financial summaries.
       console.error(`[finmentor-api] mentor_error status=${statusCode} code=${errCode}`);
       res.status(statusCode).json({
         error: getGenericMentorError(
@@ -463,7 +464,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}): Pro
     }
   }
 
-  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (err instanceof CorsOriginError) {
       res.status(403).json({error: 'Origin not allowed.'});
       return;
@@ -473,11 +474,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}): Pro
       'status' in err &&
       (err as {status?: number}).status === 400
     ) {
-      res.status(400).json({error: 'Invalid JSON request body.'});
+      const message = req.acceptsLanguages('es', 'en') === 'es'
+        ? 'La solicitud no es válida. Revisa la información e inténtalo de nuevo.'
+        : 'The request is not valid. Check the information and try again.';
+      res.status(400).json({error: message});
       return;
     }
     if (err && typeof err === 'object' && 'type' in err && (err as {type?: string}).type === 'entity.too.large') {
-      res.status(413).json({error: 'Request payload exceeds the 32 KB limit.'});
+      const message = req.acceptsLanguages('es', 'en') === 'es'
+        ? 'La solicitud supera el límite permitido de 32 KB.'
+        : 'The request is larger than the 32 KB limit.';
+      res.status(413).json({error: message});
       return;
     }
     console.error('[finmentor-api] unhandled_error status=500');
