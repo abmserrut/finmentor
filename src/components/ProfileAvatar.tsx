@@ -236,6 +236,7 @@ export const ProfileAvatarPicker: React.FC<{
           type="file"
           accept="image/png,image/jpeg,image/webp"
           className="sr-only"
+          aria-label={lang === 'es' ? 'Seleccionar foto de perfil' : 'Select profile photo'}
           aria-describedby={`${noteId}${error ? ` ${errorId}` : ''}`}
           onChange={(event) => void handleFile(event.target.files?.[0])}
         />
