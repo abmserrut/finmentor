@@ -253,7 +253,12 @@ export const ImageCropEditorModal: React.FC<ImageCropEditorModalProps> = ({
     setSaving(true);
     setError(null);
     try {
-      const outputSize = computeCropOutputSize(frame.width, frame.height, outputMaxSize);
+      const outputSize = computeCropOutputSize(frame.width, frame.height, outputMaxSize, {
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        rotation: transform.rotation,
+        zoom: transform.zoom,
+      });
       const canvas = document.createElement('canvas');
       canvas.width = outputSize.width;
       canvas.height = outputSize.height;

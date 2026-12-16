@@ -159,21 +159,46 @@ export function computeDrawTransform(
   };
 }
 
+export interface CropOutputSource {
+  width: number;
+  height: number;
+  rotation?: CropRotation;
+  zoom?: number;
+}
+
 export function computeCropOutputSize(
   frameWidth: number,
   frameHeight: number,
   maxDimension: number,
+  source?: CropOutputSource,
 ): {width: number; height: number} {
-  const safeWidth = positiveFinite(frameWidth);
-  const safeHeight = positiveFinite(frameHeight);
-  if (!safeWidth || !safeHeight) return {width: 1, height: 1};
+  const safeFrameWidth = positiveFinite(frameWidth);
+  const safeFrameHeight = positiveFinite(frameHeight);
+  if (!safeFrameWidth || !safeFrameHeight) return {width: 1, height: 1};
 
-  const naturalMax = Math.ceil(Math.max(safeWidth, safeHeight));
+  let baseWidth = safeFrameWidth;
+  let baseHeight = safeFrameHeight;
+
+  if (source) {
+    const rotation = normalizeRotation(source.rotation ?? 0);
+    const rotated = getRotatedDimensions(source.width, source.height, rotation);
+    if (rotated.width > 0 && rotated.height > 0) {
+      const zoom = Math.min(3, Math.max(1, finiteOr(source.zoom ?? 1, 1)));
+      const previewScale =
+        Math.max(safeFrameWidth / rotated.width, safeFrameHeight / rotated.height) * zoom;
+      if (Number.isFinite(previewScale) && previewScale > 0) {
+        baseWidth = safeFrameWidth / previewScale;
+        baseHeight = safeFrameHeight / previewScale;
+      }
+    }
+  }
+
+  const naturalMax = Math.max(baseWidth, baseHeight);
   const requestedMax = positiveFinite(maxDimension);
-  const limit = Math.max(1, Math.floor(requestedMax || naturalMax));
-  const scale = Math.min(1, limit / Math.max(safeWidth, safeHeight));
+  const limit = Math.max(1, Math.floor(requestedMax || Math.ceil(naturalMax)));
+  const scale = Math.min(1, limit / naturalMax);
   return {
-    width: Math.max(1, Math.round(safeWidth * scale)),
-    height: Math.max(1, Math.round(safeHeight * scale)),
+    width: Math.max(1, Math.round(baseWidth * scale)),
+    height: Math.max(1, Math.round(baseHeight * scale)),
   };
 }

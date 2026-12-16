@@ -127,4 +127,31 @@ describe('imageCropMath', () => {
     assert.deepEqual(computeCropOutputSize(Number.NaN, 0, 160), {width: 1, height: 1});
     assert.deepEqual(computeCropOutputSize(320, 180, 0), {width: 320, height: 180});
   });
+
+  it('preserves cropped source resolution up to maxDimension without upscaling', () => {
+    assert.deepEqual(
+      computeCropOutputSize(240, 320, 1400, {width: 3000, height: 4000, rotation: 0, zoom: 1}),
+      {width: 1050, height: 1400},
+    );
+    assert.deepEqual(
+      computeCropOutputSize(240, 320, 1400, {width: 3000, height: 4000, rotation: 0, zoom: 3}),
+      {width: 1000, height: 1333},
+    );
+    assert.deepEqual(
+      computeCropOutputSize(160, 320, 1400, {width: 4000, height: 2000, rotation: 90, zoom: 1}),
+      {width: 700, height: 1400},
+    );
+    assert.deepEqual(
+      computeCropOutputSize(320, 320, 160, {width: 800, height: 800, rotation: 0, zoom: 1}),
+      {width: 160, height: 160},
+    );
+    assert.deepEqual(
+      computeCropOutputSize(320, 240, 1400, {width: 200, height: 150, rotation: 0, zoom: 1}),
+      {width: 200, height: 150},
+    );
+    assert.deepEqual(
+      computeCropOutputSize(320, 180, 1400, {width: 0, height: Number.NaN}),
+      {width: 320, height: 180},
+    );
+  });
 });
