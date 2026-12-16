@@ -640,6 +640,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             onChange={(e) => void handleFileChange(e)}
             className="sr-only"
             id="csv-file-upload"
+            aria-label={lang === 'es' ? 'Seleccionar archivo de movimientos' : 'Select activity file'}
           />
           <button
             type="button"
