@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Check,
   ChevronDown,
@@ -19,16 +19,15 @@ import {
   buildTutorSituationSummary,
   type TutorSavedNote,
 } from '../services/tutorSessionService';
-import {sortTutorNotes} from '../services/tutorNotesVaultService';
+import {getTutorNotesErrorCopy, sortTutorNotes, type TutorNotesErrorCode} from '../services/tutorNotesVaultService';
 import {formatLocalizedDate} from '../services/dateService';
-import {
-  TutorNotesLibraryModal,
-  getTutorNotesErrorCopy,
-  type TutorNotesErrorCode,
-  type TutorNotesLibraryInitialMode,
-} from './TutorNotesLibraryModal';
+import type {TutorNotesLibraryInitialMode} from './TutorNotesLibraryModal';
 
 const SIDEBAR_NOTES_LIMIT = 3;
+
+const TutorNotesLibraryModal = lazy(() =>
+  import('./TutorNotesLibraryModal').then((module) => ({default: module.TutorNotesLibraryModal})),
+);
 
 interface TutorToolsPanelProps {
   state: AppState;
@@ -534,20 +533,24 @@ export const TutorToolsPanel: React.FC<TutorToolsPanelProps> = ({
         title={lang === 'es' ? 'Archivos de apoyo' : 'Reference files'}
         onReferenceInTutor={onReferenceAttachment}
       />
-      <TutorNotesLibraryModal
-        isOpen={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
-        notes={notes}
-        lang={lang}
-        region={state.profile.region}
-        currency={state.profile.currency}
-        initialMode={libraryMode}
-        notesError={notesError}
-        onClearNotesError={onClearNotesError}
-        onSaveNote={onSaveNote}
-        onDeleteNote={onDeleteNote}
-        onCreateSavingsGoal={onCreateSavingsGoal}
-      />
+      {libraryOpen && (
+        <Suspense fallback={null}>
+          <TutorNotesLibraryModal
+            isOpen={libraryOpen}
+            onClose={() => setLibraryOpen(false)}
+            notes={notes}
+            lang={lang}
+            region={state.profile.region}
+            currency={state.profile.currency}
+            initialMode={libraryMode}
+            notesError={notesError}
+            onClearNotesError={onClearNotesError}
+            onSaveNote={onSaveNote}
+            onDeleteNote={onDeleteNote}
+            onCreateSavingsGoal={onCreateSavingsGoal}
+          />
+        </Suspense>
+      )}
     </aside>
   );
 };

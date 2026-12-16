@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {
   BookOpenCheck,
@@ -64,21 +64,12 @@ import {
   PWAInstallButton,
 } from './components/BrandLogo';
 import {PersonaLauncher} from './components/PersonaLauncher';
-import {GuidedOnboardingWizard} from './components/GuidedOnboardingWizard';
-import {ProfileWizardModal} from './components/ProfileWizardModal';
 import {ProfileAvatar} from './components/ProfileAvatar';
-import {PayrollModal, type PayrollModalSavePayload} from './components/PayrollModal';
-import {AppTourModal} from './components/AppTourModal';
-import {QuickLogSheet} from './components/QuickLogSheet';
-import {OverviewView} from './components/OverviewView';
-import {ProfileView} from './components/ProfileView';
+import type {PayrollModalSavePayload} from './components/PayrollModal';
 import {NotificationBell} from './components/NotificationBell';
-import {LedgerCsvView} from './components/LedgerCsvView';
-import {SimulatorEmpowermentView} from './components/SimulatorEmpowermentView';
-import {TeacherView} from './components/TeacherView';
-import {LearnView} from './components/LearnView';
 import {TutorDrawer} from './components/TutorDrawer';
 import {PWAUpdateBanner} from './components/PWAUpdateBanner';
+import {ChunkErrorBoundary, ViewLoadingFallback} from './components/LazyBoundary';
 import {useDialog} from './hooks/useDialog';
 import {useTutorSession} from './hooks/useTutorSession';
 import {
@@ -86,14 +77,56 @@ import {
   WorkspaceConfirmModal,
   type PendingOverwriteAction,
 } from './components/StorageSafetyDialogs';
-import {
-  AboutMissionView,
-  ChallengesHubView,
-  PrivacyVaultView,
-  type VaultNotice,
-} from './components/HubAboutPrivacyViews';
+import type {VaultNotice} from './components/HubAboutPrivacyViews';
 
 const LANGUAGE_STORAGE_KEY = 'finmentor_language';
+
+const OverviewView = lazy(() =>
+  import('./components/OverviewView').then((module) => ({default: module.OverviewView})),
+);
+const LedgerCsvView = lazy(() =>
+  import('./components/LedgerCsvView').then((module) => ({default: module.LedgerCsvView})),
+);
+const SimulatorEmpowermentView = lazy(() =>
+  import('./components/SimulatorEmpowermentView').then((module) => ({
+    default: module.SimulatorEmpowermentView,
+  })),
+);
+const TeacherView = lazy(() =>
+  import('./components/TeacherView').then((module) => ({default: module.TeacherView})),
+);
+const LearnView = lazy(() =>
+  import('./components/LearnView').then((module) => ({default: module.LearnView})),
+);
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((module) => ({default: module.ProfileView})),
+);
+const AboutMissionView = lazy(() =>
+  import('./components/HubAboutPrivacyViews').then((module) => ({default: module.AboutMissionView})),
+);
+const ChallengesHubView = lazy(() =>
+  import('./components/HubAboutPrivacyViews').then((module) => ({default: module.ChallengesHubView})),
+);
+const PrivacyVaultView = lazy(() =>
+  import('./components/HubAboutPrivacyViews').then((module) => ({default: module.PrivacyVaultView})),
+);
+const ProfileWizardModal = lazy(() =>
+  import('./components/ProfileWizardModal').then((module) => ({default: module.ProfileWizardModal})),
+);
+const GuidedOnboardingWizard = lazy(() =>
+  import('./components/GuidedOnboardingWizard').then((module) => ({
+    default: module.GuidedOnboardingWizard,
+  })),
+);
+const PayrollModal = lazy(() =>
+  import('./components/PayrollModal').then((module) => ({default: module.PayrollModal})),
+);
+const AppTourModal = lazy(() =>
+  import('./components/AppTourModal').then((module) => ({default: module.AppTourModal})),
+);
+const QuickLogSheet = lazy(() =>
+  import('./components/QuickLogSheet').then((module) => ({default: module.QuickLogSheet})),
+);
 
 function getWorkspaceTabFromPath(pathname: string): WorkspaceTab {
   const path = pathname.replace(/\/+$/, '') || '/';
@@ -701,20 +734,28 @@ export default function App() {
           }}
         />
       </div>
-        <ProfileWizardModal
-          isOpen={showWizard}
-          initialLanguage={launcherLanguage}
-          initialCountry={launcherCountry}
-          onClose={handleCloseSetup}
-          onComplete={handleCompleteWizard}
-        />
-        <GuidedOnboardingWizard
-          isOpen={showGuidedWizard}
-          initialLanguage={launcherLanguage}
-          initialCountry={launcherCountry}
-          onClose={handleCloseSetup}
-          onComplete={handleCompleteWizard}
-        />
+        {showWizard && (
+          <Suspense fallback={null}>
+            <ProfileWizardModal
+              isOpen={showWizard}
+              initialLanguage={launcherLanguage}
+              initialCountry={launcherCountry}
+              onClose={handleCloseSetup}
+              onComplete={handleCompleteWizard}
+            />
+          </Suspense>
+        )}
+        {showGuidedWizard && (
+          <Suspense fallback={null}>
+            <GuidedOnboardingWizard
+              isOpen={showGuidedWizard}
+              initialLanguage={launcherLanguage}
+              initialCountry={launcherCountry}
+              onClose={handleCloseSetup}
+              onComplete={handleCompleteWizard}
+            />
+          </Suspense>
+        )}
         <WorkspaceConfirmModal
           isOpen={pendingAction !== null}
           action={pendingAction}
@@ -1780,157 +1821,161 @@ export default function App() {
                 </div>
               </div>
             )}
-            {activeTab === 'overview' && (
-              <OverviewView
-                state={appState}
-                onUpdateProfile={handleUpdateProfile}
-                onUpdateGigInputs={handleUpdateGigInputs}
-                onToggleLaunchpadMission={handleToggleLaunchpadMission}
-                onOpenQuickLog={() => setShowQuickLog(true)}
-                onOpenPayroll={() => setShowPayrollModal(true)}
-                onOpenTutor={() => setShowTutorDrawer(true)}
-                onOpenTour={() => setShowTour(true)}
-                onNavigate={setActiveTab}
-                onUpsertEnvelope={handleUpsertEnvelope}
-                onRemoveEnvelope={handleRemoveEnvelope}
-                onAddSavingsGoal={handleAddSavingsGoal}
-                onUpdateSavingsGoalAmount={handleUpdateSavingsGoalAmount}
-                onDeleteSavingsGoal={handleDeleteSavingsGoal}
-              />
-            )}
+            <ChunkErrorBoundary key={activeTab} lang={lang}>
+              <Suspense fallback={<ViewLoadingFallback lang={lang} />}>
+                {activeTab === 'overview' && (
+                  <OverviewView
+                    state={appState}
+                    onUpdateProfile={handleUpdateProfile}
+                    onUpdateGigInputs={handleUpdateGigInputs}
+                    onToggleLaunchpadMission={handleToggleLaunchpadMission}
+                    onOpenQuickLog={() => setShowQuickLog(true)}
+                    onOpenPayroll={() => setShowPayrollModal(true)}
+                    onOpenTutor={() => setShowTutorDrawer(true)}
+                    onOpenTour={() => setShowTour(true)}
+                    onNavigate={setActiveTab}
+                    onUpsertEnvelope={handleUpsertEnvelope}
+                    onRemoveEnvelope={handleRemoveEnvelope}
+                    onAddSavingsGoal={handleAddSavingsGoal}
+                    onUpdateSavingsGoalAmount={handleUpdateSavingsGoalAmount}
+                    onDeleteSavingsGoal={handleDeleteSavingsGoal}
+                  />
+                )}
 
-            {activeTab === 'ledger' && (
-              <LedgerCsvView
-                state={appState}
-                onImportTransactions={handleImportCsv}
-                onDeleteTransaction={handleDeleteTx}
-                onEditTransaction={handleEditTx}
-                onToggleSubscriptionRotation={handleToggleSubRotation}
-                onConfirmRecurringCandidate={handleConfirmRecurringCandidate}
-                onDismissRecurringCandidate={handleDismissRecurringCandidate}
-                debts={appState.debts}
-                onOpenQuickLog={() => setShowQuickLog(true)}
-              />
-            )}
+                {activeTab === 'ledger' && (
+                  <LedgerCsvView
+                    state={appState}
+                    onImportTransactions={handleImportCsv}
+                    onDeleteTransaction={handleDeleteTx}
+                    onEditTransaction={handleEditTx}
+                    onToggleSubscriptionRotation={handleToggleSubRotation}
+                    onConfirmRecurringCandidate={handleConfirmRecurringCandidate}
+                    onDismissRecurringCandidate={handleDismissRecurringCandidate}
+                    debts={appState.debts}
+                    onOpenQuickLog={() => setShowQuickLog(true)}
+                  />
+                )}
 
-            {activeTab === 'simulator' && (
-              <SimulatorEmpowermentView
-                state={appState}
-                onAddDebt={handleAddDebt}
-                onDeleteDebt={handleDeleteDebt}
-              />
-            )}
+                {activeTab === 'simulator' && (
+                  <SimulatorEmpowermentView
+                    state={appState}
+                    onAddDebt={handleAddDebt}
+                    onDeleteDebt={handleDeleteDebt}
+                  />
+                )}
 
-            {activeTab === 'teacher' && (
-              <TeacherView
-                state={appState}
-                exchanges={tutorSession.session.exchanges}
-                activeMode={tutorSession.session.activeMode}
-                prefilledQuestion={tutorQuestionPrefill}
-                notes={tutorSession.session.notes}
-                notesError={tutorSession.notesError}
-                onClearNotesError={tutorSession.clearNotesError}
-                onSetActiveMode={tutorSession.setActiveMode}
-                onAddExchange={tutorSession.addExchange}
-                onClearHistory={tutorSession.clearHistory}
-                onSaveNote={tutorSession.saveNote}
-                onDeleteNote={tutorSession.deleteNote}
-                onCreateSavingsGoal={handleCreateSavingsGoalFromTutor}
-                onNavigatePrivacy={() => setActiveTab('privacy')}
-                onNavigateLearn={() => setActiveTab('learn')}
-                onNavigateSimulator={() => setActiveTab('simulator')}
-                showFloatingTutor={profile.showFloatingTutor !== false}
-                onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
-              />
-            )}
+                {activeTab === 'teacher' && (
+                  <TeacherView
+                    state={appState}
+                    exchanges={tutorSession.session.exchanges}
+                    activeMode={tutorSession.session.activeMode}
+                    prefilledQuestion={tutorQuestionPrefill}
+                    notes={tutorSession.session.notes}
+                    notesError={tutorSession.notesError}
+                    onClearNotesError={tutorSession.clearNotesError}
+                    onSetActiveMode={tutorSession.setActiveMode}
+                    onAddExchange={tutorSession.addExchange}
+                    onClearHistory={tutorSession.clearHistory}
+                    onSaveNote={tutorSession.saveNote}
+                    onDeleteNote={tutorSession.deleteNote}
+                    onCreateSavingsGoal={handleCreateSavingsGoalFromTutor}
+                    onNavigatePrivacy={() => setActiveTab('privacy')}
+                    onNavigateLearn={() => setActiveTab('learn')}
+                    onNavigateSimulator={() => setActiveTab('simulator')}
+                    showFloatingTutor={profile.showFloatingTutor !== false}
+                    onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
+                  />
+                )}
 
-            {activeTab === 'learn' && (
-              <LearnView
-                state={appState}
-                onAskTutor={handleAskTutor}
-              />
-            )}
+                {activeTab === 'learn' && (
+                  <LearnView
+                    state={appState}
+                    onAskTutor={handleAskTutor}
+                  />
+                )}
 
-            {activeTab === 'hub' && (
-              <ChallengesHubView
-                state={appState}
-                onAdvanceChallenge={handleAdvanceChallenge}
-              />
-            )}
+                {activeTab === 'hub' && (
+                  <ChallengesHubView
+                    state={appState}
+                    onAdvanceChallenge={handleAdvanceChallenge}
+                  />
+                )}
 
-            {activeTab === 'about' && (
-              <AboutMissionView
-                lang={lang}
-                onRestartTour={() => setShowTour(true)}
-              />
-            )}
+                {activeTab === 'about' && (
+                  <AboutMissionView
+                    lang={lang}
+                    onRestartTour={() => setShowTour(true)}
+                  />
+                )}
 
-            {activeTab === 'privacy' && (
-              <PrivacyVaultView
-                state={appState}
-                snapshots={snapshots}
-                snapshotsLoading={snapshotsLoading}
-                restoreNotice={restoreNotice}
-                onClearRestoreNotice={() => setRestoreNotice(null)}
-                onToggleLocalOnly={() =>
-                  handleUpdateProfile({
-                    privacySettings: {
-                      ...profile.privacySettings,
-                      localOnly: !profile.privacySettings.localOnly,
-                    },
-                  })
-                }
-                onToggleAiEnabled={() =>
-                  handleUpdateProfile({
-                    privacySettings: {
-                      ...profile.privacySettings,
-                      aiEnabled: !profile.privacySettings.aiEnabled,
-                    },
-                  })
-                }
-                onExportJson={handleExportJson}
-                onRequestRestoreBackup={(nextState, exportedAt) => {
-                  setRestoreNotice(null);
-                  setPendingAction({kind: 'restore_json', nextState, exportedAt});
-                }}
-                onRequestRestoreSnapshot={(snapshot) => {
-                  setRestoreNotice(null);
-                  setPendingAction({kind: 'restore_snapshot', snapshot});
-                }}
-                onClearSnapshots={handleClearSnapshots}
-                onWipeAllData={() => {
-                  void handleWipeAllData();
-                }}
-              />
-            )}
+                {activeTab === 'privacy' && (
+                  <PrivacyVaultView
+                    state={appState}
+                    snapshots={snapshots}
+                    snapshotsLoading={snapshotsLoading}
+                    restoreNotice={restoreNotice}
+                    onClearRestoreNotice={() => setRestoreNotice(null)}
+                    onToggleLocalOnly={() =>
+                      handleUpdateProfile({
+                        privacySettings: {
+                          ...profile.privacySettings,
+                          localOnly: !profile.privacySettings.localOnly,
+                        },
+                      })
+                    }
+                    onToggleAiEnabled={() =>
+                      handleUpdateProfile({
+                        privacySettings: {
+                          ...profile.privacySettings,
+                          aiEnabled: !profile.privacySettings.aiEnabled,
+                        },
+                      })
+                    }
+                    onExportJson={handleExportJson}
+                    onRequestRestoreBackup={(nextState, exportedAt) => {
+                      setRestoreNotice(null);
+                      setPendingAction({kind: 'restore_json', nextState, exportedAt});
+                    }}
+                    onRequestRestoreSnapshot={(snapshot) => {
+                      setRestoreNotice(null);
+                      setPendingAction({kind: 'restore_snapshot', snapshot});
+                    }}
+                    onClearSnapshots={handleClearSnapshots}
+                    onWipeAllData={() => {
+                      void handleWipeAllData();
+                    }}
+                  />
+                )}
 
-            {activeTab === 'profile' && (
-              <ProfileView
-                state={appState}
-                onUpdateProfile={handleUpdateProfile}
-                onChangeCountry={handleChangeCountry}
-                onOpenPayroll={() => setShowPayrollModal(true)}
-                onOpenQuickLog={() => setShowQuickLog(true)}
-                onOpenTour={() => setShowTour(true)}
-                onSwitchPersona={handleReturnToLauncher}
-                onNavigate={setActiveTab}
-                showFloatingTutor={profile.showFloatingTutor !== false}
-                onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
-                hasManualSetupDraft={hasSetupDraft('manual')}
-                hasGuidedSetupDraft={hasSetupDraft('guided')}
-                onResumeManualSetup={() => {
-                  setShowGuidedWizard(false);
-                  setShowWizard(true);
-                }}
-                onResumeGuidedSetup={() => {
-                  setShowWizard(false);
-                  setShowGuidedWizard(true);
-                }}
-                isDark={isDark}
-                onToggleTheme={() => setIsDark((dark) => !dark)}
-                onChangeLanguage={handleChangeWorkspaceLanguage}
-              />
-            )}
+                {activeTab === 'profile' && (
+                  <ProfileView
+                    state={appState}
+                    onUpdateProfile={handleUpdateProfile}
+                    onChangeCountry={handleChangeCountry}
+                    onOpenPayroll={() => setShowPayrollModal(true)}
+                    onOpenQuickLog={() => setShowQuickLog(true)}
+                    onOpenTour={() => setShowTour(true)}
+                    onSwitchPersona={handleReturnToLauncher}
+                    onNavigate={setActiveTab}
+                    showFloatingTutor={profile.showFloatingTutor !== false}
+                    onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
+                    hasManualSetupDraft={hasSetupDraft('manual')}
+                    hasGuidedSetupDraft={hasSetupDraft('guided')}
+                    onResumeManualSetup={() => {
+                      setShowGuidedWizard(false);
+                      setShowWizard(true);
+                    }}
+                    onResumeGuidedSetup={() => {
+                      setShowWizard(false);
+                      setShowGuidedWizard(true);
+                    }}
+                    isDark={isDark}
+                    onToggleTheme={() => setIsDark((dark) => !dark)}
+                    onChangeLanguage={handleChangeWorkspaceLanguage}
+                  />
+                )}
+              </Suspense>
+            </ChunkErrorBoundary>
 
             <footer className="mt-8 border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-muted)] md:hidden">
               {copy.disclaimer}
@@ -1970,26 +2015,34 @@ export default function App() {
       </nav>
     </div>
 
-      <AppTourModal
-        isOpen={showTour}
-        lang={lang}
-        onClose={() => {
-          setShowTour(false);
-          if (!profile.tourCompleted) {
-            handleUpdateProfile({tourCompleted: true});
-          }
-        }}
-      />
+      {showTour && (
+        <Suspense fallback={null}>
+          <AppTourModal
+            isOpen={showTour}
+            lang={lang}
+            onClose={() => {
+              setShowTour(false);
+              if (!profile.tourCompleted) {
+                handleUpdateProfile({tourCompleted: true});
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
-      <QuickLogSheet
-        isOpen={showQuickLog}
-        lang={lang}
-        currency={profile.currency}
-        profileMode={profile.mode}
-        debts={appState.debts}
-        onClose={() => setShowQuickLog(false)}
-        onSave={handleSaveQuickLog}
-      />
+      {showQuickLog && (
+        <Suspense fallback={null}>
+          <QuickLogSheet
+            isOpen={showQuickLog}
+            lang={lang}
+            currency={profile.currency}
+            profileMode={profile.mode}
+            debts={appState.debts}
+            onClose={() => setShowQuickLog(false)}
+            onSave={handleSaveQuickLog}
+          />
+        </Suspense>
+      )}
 
       {transactionUndo && (
         <div
@@ -2043,28 +2096,40 @@ export default function App() {
         </div>
       )}
 
-      <PayrollModal
-        isOpen={showPayrollModal}
-        profile={profile}
-        onClose={() => setShowPayrollModal(false)}
-        onSave={handleSavePayroll}
-      />
+      {showPayrollModal && (
+        <Suspense fallback={null}>
+          <PayrollModal
+            isOpen={showPayrollModal}
+            profile={profile}
+            onClose={() => setShowPayrollModal(false)}
+            onSave={handleSavePayroll}
+          />
+        </Suspense>
+      )}
 
-      <ProfileWizardModal
-        isOpen={showWizard}
-        initialLanguage={lang}
-        initialCountry={getProfileCountryCode(profile)}
-        onClose={handleCloseSetup}
-        onComplete={handleCompleteWizard}
-      />
+      {showWizard && (
+        <Suspense fallback={null}>
+          <ProfileWizardModal
+            isOpen={showWizard}
+            initialLanguage={lang}
+            initialCountry={getProfileCountryCode(profile)}
+            onClose={handleCloseSetup}
+            onComplete={handleCompleteWizard}
+          />
+        </Suspense>
+      )}
 
-      <GuidedOnboardingWizard
-        isOpen={showGuidedWizard}
-        initialLanguage={lang}
-        initialCountry={getProfileCountryCode(profile)}
-        onClose={handleCloseSetup}
-        onComplete={handleCompleteWizard}
-      />
+      {showGuidedWizard && (
+        <Suspense fallback={null}>
+          <GuidedOnboardingWizard
+            isOpen={showGuidedWizard}
+            initialLanguage={lang}
+            initialCountry={getProfileCountryCode(profile)}
+            onClose={handleCloseSetup}
+            onComplete={handleCompleteWizard}
+          />
+        </Suspense>
+      )}
 
       <WorkspaceConfirmModal
         isOpen={pendingAction !== null}

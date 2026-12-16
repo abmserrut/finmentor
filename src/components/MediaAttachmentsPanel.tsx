@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
+import React, {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ChevronDown, FilePlus2, Image as ImageIcon, Music2, Trash2, Video, X} from 'lucide-react';
 import {useDialog} from '../hooks/useDialog';
@@ -20,7 +20,11 @@ import {
   type MediaScope,
 } from '../services/mediaVaultService';
 import type {LanguageCode, RegionCode} from '../types/finance';
-import {ImageCropEditorModal, type ImageCropResult} from './ImageCropEditorModal';
+import type {ImageCropResult} from './ImageCropEditorModal';
+
+const ImageCropEditorModal = lazy(() =>
+  import('./ImageCropEditorModal').then((module) => ({default: module.ImageCropEditorModal})),
+);
 
 interface MediaAttachmentsPanelProps {
   scope: MediaScope;
@@ -527,19 +531,23 @@ export const MediaAttachmentsPanel: React.FC<MediaAttachmentsPanelProps> = ({
         </div>
       ), document.body)}
 
-      <ImageCropEditorModal
-        isOpen={imageEditorOpen}
-        source={cropSource}
-        lang={lang}
-        shape="rect"
-        allowAspectChange
-        initialAspect="original"
-        outputMaxSize={1400}
-        maxOutputBytes={2 * 1024 * 1024}
-        title={lang === 'es' ? 'Ajustar imagen' : 'Adjust image'}
-        onCancel={closeDraft}
-        onSave={applyCrop}
-      />
+      {imageEditorOpen && (
+        <Suspense fallback={null}>
+          <ImageCropEditorModal
+            isOpen={imageEditorOpen}
+            source={cropSource}
+            lang={lang}
+            shape="rect"
+            allowAspectChange
+            initialAspect="original"
+            outputMaxSize={1400}
+            maxOutputBytes={2 * 1024 * 1024}
+            title={lang === 'es' ? 'Ajustar imagen' : 'Adjust image'}
+            onCancel={closeDraft}
+            onSave={applyCrop}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };
