@@ -69,7 +69,7 @@ import type {PayrollModalSavePayload} from './components/PayrollModal';
 import {NotificationBell} from './components/NotificationBell';
 import {TutorDrawer} from './components/TutorDrawer';
 import {PWAUpdateBanner} from './components/PWAUpdateBanner';
-import {ChunkErrorBoundary, ViewLoadingFallback} from './components/LazyBoundary';
+import {ChunkErrorBoundary, ModalChunkErrorBoundary, ViewLoadingFallback} from './components/LazyBoundary';
 import {useDialog} from './hooks/useDialog';
 import {useTutorSession} from './hooks/useTutorSession';
 import {
@@ -735,26 +735,30 @@ export default function App() {
         />
       </div>
         {showWizard && (
-          <Suspense fallback={null}>
-            <ProfileWizardModal
-              isOpen={showWizard}
-              initialLanguage={launcherLanguage}
-              initialCountry={launcherCountry}
-              onClose={handleCloseSetup}
-              onComplete={handleCompleteWizard}
-            />
-          </Suspense>
+          <ModalChunkErrorBoundary lang={launcherLanguage} onClose={handleCloseSetup}>
+            <Suspense fallback={null}>
+              <ProfileWizardModal
+                isOpen={showWizard}
+                initialLanguage={launcherLanguage}
+                initialCountry={launcherCountry}
+                onClose={handleCloseSetup}
+                onComplete={handleCompleteWizard}
+              />
+            </Suspense>
+          </ModalChunkErrorBoundary>
         )}
         {showGuidedWizard && (
-          <Suspense fallback={null}>
-            <GuidedOnboardingWizard
-              isOpen={showGuidedWizard}
-              initialLanguage={launcherLanguage}
-              initialCountry={launcherCountry}
-              onClose={handleCloseSetup}
-              onComplete={handleCompleteWizard}
-            />
-          </Suspense>
+          <ModalChunkErrorBoundary lang={launcherLanguage} onClose={handleCloseSetup}>
+            <Suspense fallback={null}>
+              <GuidedOnboardingWizard
+                isOpen={showGuidedWizard}
+                initialLanguage={launcherLanguage}
+                initialCountry={launcherCountry}
+                onClose={handleCloseSetup}
+                onComplete={handleCompleteWizard}
+              />
+            </Suspense>
+          </ModalChunkErrorBoundary>
         )}
         <WorkspaceConfirmModal
           isOpen={pendingAction !== null}
@@ -2016,32 +2020,36 @@ export default function App() {
     </div>
 
       {showTour && (
-        <Suspense fallback={null}>
-          <AppTourModal
-            isOpen={showTour}
-            lang={lang}
-            onClose={() => {
-              setShowTour(false);
-              if (!profile.tourCompleted) {
-                handleUpdateProfile({tourCompleted: true});
-              }
-            }}
-          />
-        </Suspense>
+        <ModalChunkErrorBoundary lang={lang} onClose={() => setShowTour(false)}>
+          <Suspense fallback={null}>
+            <AppTourModal
+              isOpen={showTour}
+              lang={lang}
+              onClose={() => {
+                setShowTour(false);
+                if (!profile.tourCompleted) {
+                  handleUpdateProfile({tourCompleted: true});
+                }
+              }}
+            />
+          </Suspense>
+        </ModalChunkErrorBoundary>
       )}
 
       {showQuickLog && (
-        <Suspense fallback={null}>
-          <QuickLogSheet
-            isOpen={showQuickLog}
-            lang={lang}
-            currency={profile.currency}
-            profileMode={profile.mode}
-            debts={appState.debts}
-            onClose={() => setShowQuickLog(false)}
-            onSave={handleSaveQuickLog}
-          />
-        </Suspense>
+        <ModalChunkErrorBoundary lang={lang} onClose={() => setShowQuickLog(false)}>
+          <Suspense fallback={null}>
+            <QuickLogSheet
+              isOpen={showQuickLog}
+              lang={lang}
+              currency={profile.currency}
+              profileMode={profile.mode}
+              debts={appState.debts}
+              onClose={() => setShowQuickLog(false)}
+              onSave={handleSaveQuickLog}
+            />
+          </Suspense>
+        </ModalChunkErrorBoundary>
       )}
 
       {transactionUndo && (
@@ -2097,38 +2105,44 @@ export default function App() {
       )}
 
       {showPayrollModal && (
-        <Suspense fallback={null}>
-          <PayrollModal
-            isOpen={showPayrollModal}
-            profile={profile}
-            onClose={() => setShowPayrollModal(false)}
-            onSave={handleSavePayroll}
-          />
-        </Suspense>
+        <ModalChunkErrorBoundary lang={lang} onClose={() => setShowPayrollModal(false)}>
+          <Suspense fallback={null}>
+            <PayrollModal
+              isOpen={showPayrollModal}
+              profile={profile}
+              onClose={() => setShowPayrollModal(false)}
+              onSave={handleSavePayroll}
+            />
+          </Suspense>
+        </ModalChunkErrorBoundary>
       )}
 
       {showWizard && (
-        <Suspense fallback={null}>
-          <ProfileWizardModal
-            isOpen={showWizard}
-            initialLanguage={lang}
-            initialCountry={getProfileCountryCode(profile)}
-            onClose={handleCloseSetup}
-            onComplete={handleCompleteWizard}
-          />
-        </Suspense>
+        <ModalChunkErrorBoundary lang={lang} onClose={handleCloseSetup}>
+          <Suspense fallback={null}>
+            <ProfileWizardModal
+              isOpen={showWizard}
+              initialLanguage={lang}
+              initialCountry={getProfileCountryCode(profile)}
+              onClose={handleCloseSetup}
+              onComplete={handleCompleteWizard}
+            />
+          </Suspense>
+        </ModalChunkErrorBoundary>
       )}
 
       {showGuidedWizard && (
-        <Suspense fallback={null}>
-          <GuidedOnboardingWizard
-            isOpen={showGuidedWizard}
-            initialLanguage={lang}
-            initialCountry={getProfileCountryCode(profile)}
-            onClose={handleCloseSetup}
-            onComplete={handleCompleteWizard}
-          />
-        </Suspense>
+        <ModalChunkErrorBoundary lang={lang} onClose={handleCloseSetup}>
+          <Suspense fallback={null}>
+            <GuidedOnboardingWizard
+              isOpen={showGuidedWizard}
+              initialLanguage={lang}
+              initialCountry={getProfileCountryCode(profile)}
+              onClose={handleCloseSetup}
+              onComplete={handleCompleteWizard}
+            />
+          </Suspense>
+        </ModalChunkErrorBoundary>
       )}
 
       <WorkspaceConfirmModal

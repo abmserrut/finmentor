@@ -337,6 +337,7 @@ export const MediaAttachmentsPanel: React.FC<MediaAttachmentsPanelProps> = ({
             type="file"
             accept={ACCEPTED_MEDIA_TYPES}
             className="sr-only"
+            aria-label={lang === 'es' ? 'Agregar archivo adjunto' : 'Add attachment file'}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) startDraft(file);
