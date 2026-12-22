@@ -214,3 +214,45 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
   await expect(conversation.getByText(/^Guía sin conexión$|^Offline guide$/)).toBeVisible();
   expect(mentorRequests).toBe(0);
 });
+
+test('keeps Privacy vault and expanded media attachments accessible without overflow', async ({page}) => {
+  await enterDemoWorkspace(page);
+  await navigateToTab(page, /Mi perfil|Perfil|Profile/);
+  await expect(
+    page.getByRole('heading', {name: /Mi perfil y ajustes|My profile and settings/}),
+  ).toBeVisible();
+
+  const accountTab = page.getByRole('tab', {name: /^Cuenta$|^Account$/});
+  await accountTab.click();
+  await expect(accountTab).toHaveAttribute('aria-selected', 'true');
+
+  const attachmentsToggle = page.getByRole('button', {
+    name: /Mis archivos y notas de perfil|My profile files and notes/,
+  });
+  await expect(attachmentsToggle).toHaveAttribute('aria-expanded', 'false');
+  await attachmentsToggle.click();
+  await expect(attachmentsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    page.locator('#media-attachments-content').getByLabel(/Agregar archivo adjunto|Add attachment file/),
+  ).toBeAttached();
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'profile expanded media attachments');
+
+  const preferencesTab = page.getByRole('tab', {name: /^Preferencias$|^Preferences$/});
+  await preferencesTab.click();
+  await expect(preferencesTab).toHaveAttribute('aria-selected', 'true');
+
+  const privacyButton = page
+    .getByRole('tabpanel', {name: /^Preferencias$|^Preferences$/})
+    .getByRole('button', {name: /^Privacidad y datos$|^Privacy and data$/});
+  await expect(privacyButton).toBeVisible();
+  await privacyButton.click();
+  await expect(
+    page.getByRole('heading', {name: /Privacidad y tus datos|Privacy & your data/}),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel(/Seleccionar archivo de respaldo|Select backup file/),
+  ).toBeAttached();
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'privacy vault');
+});

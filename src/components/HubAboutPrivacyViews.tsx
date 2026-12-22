@@ -517,6 +517,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             accept=".json,application/json"
             onChange={(e) => void handleBackupFileChange(e)}
             className="sr-only"
+            aria-label={lang === 'es' ? 'Seleccionar archivo de respaldo' : 'Select backup file'}
           />
           <button
             type="button"
