@@ -1,13 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 4" width="1200" height="4" role="presentation" aria-hidden="true">
-  <defs>
-    <linearGradient id="divGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#56D4C3" stop-opacity="0.15"/>
-      <stop offset="12%" stop-color="#56D4C3"/>
-      <stop offset="40%" stop-color="#7AD692"/>
-      <stop offset="70%" stop-color="#FFC05A"/>
-      <stop offset="88%" stop-color="#FF8176"/>
-      <stop offset="100%" stop-color="#FF8176" stop-opacity="0.15"/>
-    </linearGradient>
-  </defs>
-  <rect x="0" y="1" width="1200" height="2" rx="1" fill="url(#divGrad)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 10" width="1200" height="10" role="img" aria-label="Divider"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#56D4C3" stop-opacity=".15"/><stop offset="25%" stop-color="#56D4C3"/><stop offset="50%" stop-color="#7AD692"/><stop offset="75%" stop-color="#FFC05A"/><stop offset="92%" stop-color="#FF8176"/><stop offset="100%" stop-color="#FF8176" stop-opacity=".15"/></linearGradient><linearGradient id="b" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#FFF" stop-opacity="0"/><stop offset="50%" stop-color="#FFF" stop-opacity=".85"/><stop offset="100%" stop-color="#FFF" stop-opacity="0"/></linearGradient><clipPath id="c"><rect y="3" width="1200" height="4" rx="2"/></clipPath></defs><style>
+.flow{stroke-dasharray:7 7;animation:fmF 2.2s linear infinite}
+.dot{animation:fmP 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.d1{animation-delay:.9s}.d2{animation-delay:1.7s}
+.swp{animation:fmS 5.6s ease-in-out infinite}
+@keyframes fmF{from{stroke-dashoffset:28}to{stroke-dashoffset:0}}
+@keyframes fmP{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:1;transform:scale(1.18)}}
+@keyframes fmS{0%,100%{transform:translateX(-180px);opacity:0}20%,50%{opacity:.8}50%{transform:translateX(1260px)}70%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.flow,.dot,.swp{animation:none!important}}
+</style><rect y="3" width="1200" height="4" rx="2" fill="url(#g)"/><g clip-path="url(#c)"><rect class="swp" y="3" width="220" height="4" rx="2" fill="url(#b)"/></g></svg>
