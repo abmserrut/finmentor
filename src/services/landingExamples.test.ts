@@ -276,7 +276,7 @@ describe('landingCopy: English and Spanish public copy constraints', () => {
         `protocol-relative links are not allowed: ${href}`,
       );
     }
-    assert.equal(LANDING_LINKS.demo, '/?autostart=1');
+    assert.equal(LANDING_LINKS.demo, '/app?autostart=1');
     assert.equal(LANDING_LINKS.tutor, '/tutor?autostart=1');
     assert.equal(LANDING_LINKS.privacy, '/privacy');
   });

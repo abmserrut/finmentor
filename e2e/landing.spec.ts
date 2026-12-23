@@ -400,12 +400,62 @@ test('switches walkthrough video poster, source, and captions track with ES | EN
   runtimeErrors.expectNoErrors();
 });
 
-test('loading / never requests the LandingPage chunk', async ({page}) => {
+test('loading /app never requests the LandingPage chunk', async ({page}) => {
   const landingChunkRequests: string[] = [];
   page.on('request', (request) => {
     if (/LandingPage/i.test(request.url())) {
       landingChunkRequests.push(request.url());
     }
+  });
+
+  await page.goto('/app');
+  await expect(
+    page.getByRole('button', {
+      name: /Ana · Asalariada quincenal|Ana · Semi-monthly earner/,
+    }),
+  ).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  expect(landingChunkRequests).toEqual([]);
+});
+
+test('new visitors at / see the landing page and can navigate to /app and back', async ({page}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+  await expect(page.locator('header a[href="/app"]').first()).toBeVisible();
+
+  await page.locator('header a[href="/app"]').first().click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(
+    page.getByRole('button', {
+      name: /Ana · Asalariada quincenal|Ana · Semi-monthly earner/,
+    }),
+  ).toBeVisible();
+
+  const backToLanding = page.locator('a[href="/landing"]').first();
+  if (!(await backToLanding.isVisible())) {
+    await page.getByRole('button', {name: /abrir menú|open menu|menú|menu/i}).first().click();
+  }
+  await page.locator('a[href="/landing"]:visible').first().click();
+  await expect(page).toHaveURL(/\/landing$/);
+  await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app$/);
+  runtimeErrors.expectNoErrors();
+});
+
+test('returning users with a saved workspace skip landing at / but can visit /landing', async ({page}) => {
+  const landingChunkRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/LandingPage/i.test(request.url())) {
+      landingChunkRequests.push(request.url());
+    }
+  });
+  await page.addInitScript(() => {
+    window.localStorage.setItem('finmentor_has_workspace', '1');
   });
 
   await page.goto('/');
@@ -415,6 +465,36 @@ test('loading / never requests the LandingPage chunk', async ({page}) => {
     }),
   ).toBeVisible();
   await page.waitForLoadState('networkidle');
-
   expect(landingChunkRequests).toEqual([]);
+
+  await page.goto('/landing');
+  await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+});
+
+test('standalone PWA display mode opens the app directly at /', async ({page}) => {
+  await page.addInitScript(() => {
+    const origMatchMedia = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      if (query === '(display-mode: standalone)') {
+        return {
+          matches: true,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        } as MediaQueryList;
+      }
+      return origMatchMedia(query);
+    };
+  });
+
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', {
+      name: /Ana · Asalariada quincenal|Ana · Semi-monthly earner/,
+    }),
+  ).toBeVisible();
 });

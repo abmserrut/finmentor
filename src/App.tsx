@@ -1,3 +1,4 @@
+import {navigateTo} from './navigation';
 import React, {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {
@@ -1453,6 +1454,17 @@ export default function App() {
                       >
                         <Users className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
                         {lang === 'es' ? 'Cambiar de espacio' : 'Switch workspace'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDesktopProfileMenu(false);
+                          navigateTo('/landing');
+                        }}
+                        className="mt-1 flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+                      >
+                        <HelpCircle className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                        {lang === 'es' ? 'Página pública' : 'Public site'}
                       </button>
                     </div>
                   )}

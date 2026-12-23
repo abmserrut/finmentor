@@ -1,3 +1,4 @@
+import {handleClientLinkClick} from '../navigation';
 import React from 'react';
 import {ArrowUpRight, Moon, Sun} from 'lucide-react';
 import {FinMentorLockup} from '../components/BrandLogo';
@@ -123,6 +124,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
 
           <a
             href={LANDING_LINKS.demo}
+            onClick={(event) => handleClientLinkClick(event, LANDING_LINKS.demo)}
             className="fm-btn-secondary fm-gradient-border hidden min-h-[40px] items-center rounded-full px-4 text-xs font-semibold sm:inline-flex"
           >
             {copy.header.demo}
@@ -130,6 +132,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
 
           <a
             href={LANDING_LINKS.openApp}
+            onClick={(event) => handleClientLinkClick(event, LANDING_LINKS.openApp)}
             className="fm-btn-gradient fm-gradient-border inline-flex min-h-[40px] items-center gap-1 rounded-full px-3 text-xs font-semibold sm:gap-1.5 sm:px-4"
           >
             <span className="sm:hidden">{copy.header.openAppShort}</span>

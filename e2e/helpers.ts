@@ -104,7 +104,7 @@ export async function expectNoSeriousA11yViolations(page: Page, label: string): 
 }
 
 export async function enterDemoWorkspace(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/app');
   const demoProfile = page.getByRole('button', {
     name: /Ana · Asalariada quincenal|Ana · Semi-monthly earner/,
   });
