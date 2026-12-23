@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="FinMentor: Calm, bank-free personal finance on your own rhythm">
+  <title>FinMentor Hero (Light)</title>
+  <defs>
+    <linearGradient id="perimeterL" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#086C75"/>
+      <stop offset="38%" stop-color="#297A4D"/>
+      <stop offset="72%" stop-color="#FFC05A"/>
+      <stop offset="100%" stop-color="#E06D53"/>
+    </linearGradient>
+    <linearGradient id="beamL" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#086C75" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#297A4D" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#A35912" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glowTLL" cx="12%" cy="14%" r="52%">
+      <stop offset="0%" stop-color="#086C75" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#086C75" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowTRL" cx="88%" cy="12%" r="48%">
+      <stop offset="0%" stop-color="#297A4D" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#297A4D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBRL" cx="92%" cy="92%" r="46%">
+      <stop offset="0%" stop-color="#FFC05A" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFC05A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBLL" cx="10%" cy="92%" r="44%">
+      <stop offset="0%" stop-color="#AD4136" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#AD4136" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frameClipL">
+      <rect x="0" y="0" width="1200" height="360" rx="22"/>
+    </clipPath>
+    <style>
+      .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      @keyframes pulseRingL {
+        0% { transform: scale(1); opacity: 0.72; }
+        70% { transform: scale(2.45); opacity: 0.1; }
+        100% { transform: scale(2.7); opacity: 0; }
+      }
+      @keyframes coreBeatL {
+        0%, 100% { transform: scale(1); }
+        30% { transform: scale(1.1); }
+        60% { transform: scale(1); }
+      }
+      .ring { transform-box: fill-box; transform-origin: center; animation: pulseRingL 2.8s ease-out infinite; }
+      .core { transform-box: fill-box; transform-origin: center; animation: coreBeatL 2.8s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .ring, .core { animation: none; opacity: 0; }
+        .beam-rect { display: none; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#frameClipL)">
+    <rect width="1200" height="360" fill="#F7F5EF"/>
+    <rect width="1200" height="360" fill="url(#glowTLL)"/>
+    <rect width="1200" height="360" fill="url(#glowTRL)"/>
+    <rect width="1200" height="360" fill="url(#glowBRL)"/>
+    <rect width="1200" height="360" fill="url(#glowBLL)"/>
+
+    <!-- Subtle editorial grid -->
+    <g stroke="#D2D9D4" stroke-opacity="0.65" stroke-width="1">
+      <line x1="0" y1="90" x2="1200" y2="90"/>
+      <line x1="0" y1="180" x2="1200" y2="180"/>
+      <line x1="0" y1="270" x2="1200" y2="270"/>
+      <line x1="300" y1="0" x2="300" y2="360"/>
+      <line x1="600" y1="0" x2="600" y2="360"/>
+      <line x1="900" y1="0" x2="900" y2="360"/>
+    </g>
+
+    <!-- Decorative right-side rhythm arches -->
+    <g fill="none" stroke-linecap="round" opacity="0.20">
+      <path d="M770 285 C830 140 910 140 970 285" stroke="#086C75" stroke-width="2"/>
+      <path d="M970 285 C1030 140 1110 140 1170 285" stroke="#297A4D" stroke-width="2"/>
+      <path d="M800 315 C860 190 940 190 1000 315" stroke="#A35912" stroke-width="1.5"/>
+      <path d="M1000 315 C1060 190 1140 190 1200 315" stroke="#AD4136" stroke-width="1.5"/>
+    </g>
+
+    <!-- Subtle animated beam along top edge -->
+    <rect x="0" y="0" width="1200" height="3" fill="url(#perimeterL)" opacity="0.92"/>
+    <rect class="beam-rect" x="-360" y="0" width="360" height="4" fill="url(#beamL)">
+      <animate attributeName="x" from="-360" to="1200" dur="6.5s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Inner subtle surface border -->
+    <rect x="1" y="1" width="1198" height="358" rx="21" fill="none" stroke="#D2D9D4" stroke-width="1.5"/>
+
+    <!-- Brand badge (exact Ritmo Compartido bridge mark geometry) -->
+    <g transform="translate(64, 72)">
+      <rect width="74" height="74" rx="18" fill="#086C75"/>
+      <g transform="translate(10, 10) scale(0.84375)">
+        <path d="M10 37 C16 22 24 22 32 37" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M32 37 C40 22 48 22 54 37" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="10" cy="37" r="3.6" fill="#E06D53"/>
+        <circle class="ring" cx="54" cy="37" r="3.6" fill="none" stroke="#E06D53" stroke-width="2.4"/>
+        <circle class="core" cx="54" cy="37" r="3.6" fill="#E06D53"/>
+      </g>
+    </g>
+
+    <!-- Status eyebrow -->
+    <g transform="translate(158, 76)">
+      <rect x="0" y="0" width="234" height="24" rx="12" fill="#FFFFFF" stroke="#D2D9D4" stroke-width="1"/>
+      <circle cx="14" cy="12" r="3.5" fill="#297A4D"/>
+      <text x="26" y="16" class="mono" font-size="10.5" font-weight="600" fill="#566B70" letter-spacing="0.08em">RITMO COMPARTIDO · ES / EN</text>
+    </g>
+
+    <!-- Title -->
+    <text x="158" y="144" class="sans" font-size="56" font-weight="800" fill="#18343B" letter-spacing="-0.03em">FinMentor</text>
+
+    <!-- Tagline -->
+    <text x="64" y="206" class="sans" font-size="23" font-weight="600" fill="#18343B" letter-spacing="-0.015em">Calm, bank-free personal finance built around real pay cycles.</text>
+    <text x="64" y="238" class="sans" font-size="15.5" font-weight="400" fill="#566B70">Local-Only by default, exact deterministic math in TypeScript and Rust, bilingual ES/EN PWA.</text>
+
+    <!-- Bottom capability pills -->
+    <g transform="translate(64, 276)">
+      <rect x="0" y="0" width="166" height="32" rx="16" fill="#FFFFFF" stroke="#086C75" stroke-opacity="0.4" stroke-width="1"/>
+      <circle cx="18" cy="16" r="3.5" fill="#086C75"/>
+      <text x="30" y="20.5" class="mono" font-size="11.5" font-weight="500" fill="#18343B">Zero Bank Logins</text>
+
+      <rect x="178" y="0" width="178" height="32" rx="16" fill="#FFFFFF" stroke="#297A4D" stroke-opacity="0.4" stroke-width="1"/>
+      <circle cx="196" cy="16" r="3.5" fill="#297A4D"/>
+      <text x="208" y="20.5" class="mono" font-size="11.5" font-weight="500" fill="#18343B">Local-Only Default</text>
+
+      <rect x="368" y="0" width="164" height="32" rx="16" fill="#FFFFFF" stroke="#A35912" stroke-opacity="0.4" stroke-width="1"/>
+      <circle cx="386" cy="16" r="3.5" fill="#A35912"/>
+      <text x="398" y="20.5" class="mono" font-size="11.5" font-weight="500" fill="#18343B">10 Country Presets</text>
+
+      <rect x="544" y="0" width="166" height="32" rx="16" fill="#FFFFFF" stroke="#AD4136" stroke-opacity="0.4" stroke-width="1"/>
+      <circle cx="562" cy="16" r="3.5" fill="#AD4136"/>
+      <text x="574" y="20.5" class="mono" font-size="11.5" font-weight="500" fill="#18343B">Exact Debt Math</text>
+    </g>
+
+    <!-- Right-side compact bridge card -->
+    <g transform="translate(888, 66)">
+      <rect x="0" y="0" width="248" height="228" rx="18" fill="#FFFFFF" stroke="#D2D9D4" stroke-width="1"/>
+      <rect x="16" y="0" width="216" height="2.5" rx="1.25" fill="url(#perimeterL)" opacity="0.95"/>
+      <text x="22" y="34" class="mono" font-size="10.5" font-weight="600" fill="#086C75" letter-spacing="0.1em">DETERMINISTIC SPEC v1.0</text>
+      <line x1="22" y1="48" x2="226" y2="48" stroke="#E2E7E2" stroke-width="1"/>
+
+      <text x="22" y="76" class="sans" font-size="12.5" fill="#566B70">Money scale</text>
+      <text x="226" y="76" text-anchor="end" class="mono" font-size="12.5" font-weight="600" fill="#18343B">i64 cents</text>
+
+      <text x="22" y="106" class="sans" font-size="12.5" fill="#566B70">Rounding policy</text>
+      <text x="226" y="106" text-anchor="end" class="mono" font-size="12.5" font-weight="600" fill="#297A4D">HALF_UP</text>
+
+      <text x="22" y="136" class="sans" font-size="12.5" fill="#566B70">Golden fixtures</text>
+      <text x="226" y="136" text-anchor="end" class="mono" font-size="12.5" font-weight="600" fill="#A35912">25 vectors</text>
+
+      <text x="22" y="166" class="sans" font-size="12.5" fill="#566B70">LLM math allowed</text>
+      <text x="226" y="166" text-anchor="end" class="mono" font-size="12.5" font-weight="600" fill="#AD4136">never (0%)</text>
+
+      <line x1="22" y1="184" x2="226" y2="184" stroke="#E2E7E2" stroke-width="1"/>
+      <text x="22" y="207" class="mono" font-size="10.5" fill="#566B70">TS core == Rust PyO3 == API</text>
+    </g>
+  </g>
+</svg>
