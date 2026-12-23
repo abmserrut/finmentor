@@ -82,6 +82,11 @@ export interface LandingCopy {
     sceneTitle: string;
     sceneSubtitle: string;
     progressLabel: string;
+    playLabel: string;
+    pauseLabel: string;
+    captionsButtonLabel: string;
+    captionsToggleLabel: string;
+    captionsTrackLabel: string;
     chapters: {time: string; label: string}[];
     captionsTitle: string;
     captions: {time: string; text: string}[];
@@ -305,25 +310,48 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Walkthrough',
       title: 'See a month move through FinMentor.',
       description:
-        'A short narrated tour of the real app is on its way. The frame below is ready with chapters and captions for the English video.',
-      badge: 'Narrated walkthrough coming soon',
-      sceneTitle: 'Your money. Zero bank logins.',
+        'A silent 20-second loop through the real app: start privately, plan real pay cycles, import safely, compare debt plans, and keep Local-Only on. English captions are available.',
+      badge: 'Product loop · 0:20',
+      sceneTitle: 'FinMentor product tour in 20 seconds',
       sceneSubtitle:
-        'A calm tour of pay cycles, envelopes, debt plans, and plain-language guidance.',
+        'Private by design, from pay cycle to debt payoff, with zero bank logins.',
       progressLabel: 'Walkthrough progress',
+      playLabel: 'Play walkthrough',
+      pauseLabel: 'Pause walkthrough',
+      captionsButtonLabel: 'Captions',
+      captionsToggleLabel: 'Toggle captions',
+      captionsTrackLabel: 'Español',
       chapters: [
-        {time: '0:00', label: 'Start with your pay cycle'},
-        {time: '0:12', label: 'Sort spending into envelopes'},
-        {time: '0:24', label: 'Compare debt payoff plans'},
-        {time: '0:36', label: 'Ask for plain words'},
+        {time: '0:00', label: 'Zero bank logins'},
+        {time: '0:03', label: 'Six realistic profiles'},
+        {time: '0:06', label: 'Pay cycles and envelopes'},
+        {time: '0:09', label: 'Local spreadsheet import'},
+        {time: '0:11', label: 'Avalanche vs Snowball'},
+        {time: '0:13', label: 'Contextual Tutor'},
+        {time: '0:15', label: 'Local-Only privacy'},
+        {time: '0:17', label: 'Clear, private finance'},
       ],
       captionsTitle: 'Captions preview',
       captions: [
-        {time: '0:00', text: 'Your pay rhythm sets the pace for every envelope and plan.'},
-        {time: '0:12', text: 'See where everyday spending goes without connecting a bank.'},
-        {time: '0:24', text: 'Compare minimum payments with an extra monthly amount.'},
+        {time: '0:00', text: 'Your money. Zero bank logins.'},
+        {
+          time: '0:03',
+          text: 'Start privately on your device with six realistic profiles.',
+        },
+        {
+          time: '0:06',
+          text: 'Plan real pay cycles, category envelopes, and savings goals.',
+        },
+        {
+          time: '0:13',
+          text: 'Contextual Tutor prompts use bi-weekly pay of 26 pays per year, with Local-Only on.',
+        },
+        {
+          time: '0:17',
+          text: 'Zero bank logins. ES / EN. Offline PWA. Educational simulations only.',
+        },
       ],
-      note: 'Scroll gently to frame the player. Captions will sync with the narrated English video.',
+      note: 'Muted autoplay starts when the loop scrolls into view and pauses when it leaves. Reduced-motion visitors get the poster until they press play. English captions can be toggled on or off.',
     },
     manifesto: {
       kicker: 'The idea',
@@ -698,25 +726,48 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Recorrido',
       title: 'Mira cómo se mueve un mes en FinMentor.',
       description:
-        'Un recorrido narrado de la app real está en camino. El marco de abajo ya tiene capítulos y subtítulos listos para el video en inglés.',
-      badge: 'Recorrido narrado disponible pronto',
-      sceneTitle: 'Tu dinero. Cero accesos bancarios.',
+        'Un recorrido silencioso de 20 segundos por la app real: empieza en privado, planifica ciclos de pago reales, importa con seguridad, compara planes de deuda y mantén activo Solo local. Incluye subtítulos en español.',
+      badge: 'Recorrido del producto · 0:20',
+      sceneTitle: 'Recorrido del producto FinMentor en 20 segundos',
       sceneSubtitle:
-        'Un paseo tranquilo por ciclos de pago, sobres, planes de deuda y guía en palabras sencillas.',
+        'Privado por diseño, del ciclo de pago a la libertad de deuda, sin accesos bancarios.',
       progressLabel: 'Progreso del recorrido',
+      playLabel: 'Reproducir recorrido',
+      pauseLabel: 'Pausar recorrido',
+      captionsButtonLabel: 'Subtítulos',
+      captionsToggleLabel: 'Activar o desactivar subtítulos',
+      captionsTrackLabel: 'Español',
       chapters: [
-        {time: '0:00', label: 'Empieza con tu ciclo de pago'},
-        {time: '0:12', label: 'Organiza gastos en sobres'},
-        {time: '0:24', label: 'Compara planes de pago de deuda'},
-        {time: '0:36', label: 'Pide palabras claras'},
+        {time: '0:00', label: 'Cero accesos bancarios'},
+        {time: '0:03', label: 'Seis perfiles realistas'},
+        {time: '0:06', label: 'Ciclos de pago y sobres'},
+        {time: '0:09', label: 'Importación local de hojas'},
+        {time: '0:11', label: 'Avalancha vs. Bola de nieve'},
+        {time: '0:13', label: 'Tutor contextual'},
+        {time: '0:15', label: 'Privacidad Solo local'},
+        {time: '0:17', label: 'Finanzas claras y privadas'},
       ],
       captionsTitle: 'Vista previa de subtítulos',
       captions: [
-        {time: '0:00', text: 'Tu ritmo de pago marca el paso de cada sobre y cada plan.'},
-        {time: '0:12', text: 'Mira a dónde va tu gasto diario sin conectar ningún banco.'},
-        {time: '0:24', text: 'Compara pagos mínimos con un monto extra cada mes.'},
+        {time: '0:00', text: 'Tu dinero. Cero accesos bancarios.'},
+        {
+          time: '0:03',
+          text: 'Empieza en privado en tu dispositivo con seis perfiles realistas.',
+        },
+        {
+          time: '0:06',
+          text: 'Planifica ciclos de pago reales, sobres de categoría y metas de ahorro.',
+        },
+        {
+          time: '0:13',
+          text: 'El Tutor contextual usa pago bisemanal de 26 pagos al año, con Solo local activo.',
+        },
+        {
+          time: '0:17',
+          text: 'Cero accesos bancarios. ES / EN. PWA sin conexión. Simulaciones educativas solamente.',
+        },
       ],
-      note: 'Desplázate con calma para enmarcar el reproductor. Los subtítulos se sincronizarán con el video narrado en inglés.',
+      note: 'El recorrido silencioso se reproduce al entrar en pantalla y se pausa al salir. Con movimiento reducido verás el póster hasta pulsar reproducir. Los subtítulos en español se activan o desactivan con el botón.',
     },
     manifesto: {
       kicker: 'La idea',

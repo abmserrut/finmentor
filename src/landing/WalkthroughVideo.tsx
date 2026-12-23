@@ -1,22 +1,32 @@
-import React, {useEffect, useRef, useState} from 'react';
-import {Captions, Play} from 'lucide-react';
-import {FinMentorLockup} from '../components/BrandLogo';
-import type {LandingCopy} from './landingCopy';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
+import {Captions, CaptionsOff, Pause, Play} from 'lucide-react';
+import type {LandingCopy, LandingLang} from './landingCopy';
 import {RevealTitle} from './RevealTitle';
-import {usePrefersReducedMotion} from './useInView';
+import {useInView, usePrefersReducedMotion} from './useInView';
 
 interface WalkthroughVideoProps {
+  lang: LandingLang;
   copy: LandingCopy;
 }
 
 const DESKTOP_MOTION_QUERY = '(min-width: 768px)';
+const FALLBACK_DURATION_SECONDS = 20;
 
-/**
- * PR #23 slot: place the approved loop at public/media/finmentor-hero-loop.mp4
- * and captions at public/media/finmentor-captions-en.vtt, then set this path.
- * Leaving it empty keeps the player free of broken media requests.
- */
-const WALKTHROUGH_VIDEO_SRC = '';
+const WALKTHROUGH_MEDIA: Record<
+  LandingLang,
+  {loopSrc: string; posterSrc: string; captionsSrc: string}
+> = {
+  en: {
+    loopSrc: '/launch/finmentor-hero-loop.mp4',
+    posterSrc: '/launch/finmentor-poster.jpg',
+    captionsSrc: '/launch/finmentor-captions-en.vtt',
+  },
+  es: {
+    loopSrc: '/launch/finmentor-hero-loop-es.mp4',
+    posterSrc: '/launch/finmentor-poster-es.jpg',
+    captionsSrc: '/launch/finmentor-captions-es.vtt',
+  },
+};
 
 function readDesktopMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -25,12 +35,42 @@ function readDesktopMotion(): boolean {
   return window.matchMedia(DESKTOP_MOTION_QUERY).matches;
 }
 
-export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({copy}) => {
+function formatTime(seconds: number): string {
+  const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  const rounded = Math.floor(safe);
+  const minutes = Math.floor(rounded / 60);
+  const remainder = String(rounded % 60).padStart(2, '0');
+  return `${minutes}:${remainder}`;
+}
+
+export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) => {
+  const media = WALKTHROUGH_MEDIA[lang];
   const reducedMotion = usePrefersReducedMotion();
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isDesktop, setIsDesktop] = useState(readDesktopMotion);
   const [frameMotion, setFrameMotion] = useState({scale: 0.84, translateY: 32});
   const motionEnabled = isDesktop && !reducedMotion;
+
+  const {ref: inViewRef, inView} = useInView<HTMLDivElement>(
+    '0px',
+    0.35,
+    false,
+    false,
+  );
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(FALLBACK_DURATION_SECONDS);
+
+  // Reset playback state cleanly whenever the landing language switches.
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(FALLBACK_DURATION_SECONDS);
+  }, [lang]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -88,6 +128,80 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({copy}) => {
     };
   }, [motionEnabled]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (video) video.muted = true;
+  }, [lang]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!inView && !video.paused) {
+      video.pause();
+    }
+  }, [inView, lang]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (!inView || reducedMotion || userPaused) return;
+    const promise = video.play();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(() => {
+        // Autoplay may be blocked by the browser; poster and controls remain usable.
+      });
+    }
+  }, [inView, lang, reducedMotion, userPaused]);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      videoRef.current?.pause();
+    }
+  }, [reducedMotion, lang]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const mode: TextTrackMode = captionsOn ? 'showing' : 'hidden';
+    const syncTrackMode = () => {
+      for (let index = 0; index < video.textTracks.length; index += 1) {
+        const track = video.textTracks[index];
+        if (track) track.mode = mode;
+      }
+    };
+    syncTrackMode();
+    video.addEventListener('loadedmetadata', syncTrackMode);
+    return () => video.removeEventListener('loadedmetadata', syncTrackMode);
+  }, [captionsOn, lang]);
+
+  const togglePlayback = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      setUserPaused(false);
+      const promise = video.play();
+      if (promise && typeof promise.catch === 'function') {
+        promise.catch(() => {
+          // Playback errors leave the poster and controls in place.
+        });
+      }
+    } else {
+      setUserPaused(true);
+      video.pause();
+    }
+  }, []);
+
+  const toggleCaptions = useCallback(() => {
+    setCaptionsOn((previous) => !previous);
+  }, []);
+
+  const safeDuration = duration > 0 ? duration : FALLBACK_DURATION_SECONDS;
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, (currentTime / safeDuration) * 100),
+  );
+  const playLabel = isPlaying ? copy.walkthrough.pauseLabel : copy.walkthrough.playLabel;
+
   return (
     <section
       id="walkthrough"
@@ -118,85 +232,107 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({copy}) => {
               : undefined
           }
         >
-          <div className="overflow-hidden rounded-[28px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-2 shadow-[0_30px_90px_-48px_rgba(0,0,0,0.9)]">
+          <div
+            ref={inViewRef}
+            className="overflow-hidden rounded-[28px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-2 shadow-[0_30px_90px_-48px_rgba(0,0,0,0.9)]"
+          >
             <div className="relative aspect-video overflow-hidden rounded-[22px] border border-[var(--border-hairline)] bg-[var(--fm-canvas)]">
-              {WALKTHROUGH_VIDEO_SRC ? (
-                <video
-                  className="h-full w-full object-cover"
-                  controls
-                  playsInline
-                  preload="metadata"
-                  aria-label={copy.walkthrough.sceneTitle}
-                >
-                  <source src={WALKTHROUGH_VIDEO_SRC} type="video/mp4" />
-                  <track
-                    kind="captions"
-                    src="/media/finmentor-captions-en.vtt"
-                    srcLang="en"
-                    label="English"
-                    default
-                  />
-                </video>
-              ) : (
-                <>
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(86,212,195,0.22),transparent_42%),radial-gradient(circle_at_82%_28%,rgba(255,192,90,0.16),transparent_38%),radial-gradient(circle_at_55%_100%,rgba(122,214,146,0.16),transparent_48%)]"
-                  />
-                  <div className="relative flex h-full flex-col justify-between p-4 sm:p-7">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-[var(--fm-borde)] bg-[var(--fm-superficie)]/80 px-3 py-1.5 text-[11px] font-semibold text-[var(--fm-secundario)]">
-                        <Play className="h-3 w-3 text-[var(--fm-accion)]" aria-hidden="true" />
-                        {copy.walkthrough.badge}
-                      </span>
-                      <span className="hidden rounded-full border border-[var(--fm-borde)] px-2.5 py-1 font-mono text-[10px] text-[var(--fm-secundario)] sm:inline-block">
-                        16:9 / 0:45
-                      </span>
-                    </div>
-
-                    <div className="my-auto max-w-2xl py-3 sm:py-5">
-                      <FinMentorLockup
-                        variant="bare"
-                        iconSize={38}
-                        interactive={false}
-                        wordmarkClassName="text-[22px] leading-none"
-                      />
-                      <h3 className="font-display mt-4 text-2xl leading-[1.02] tracking-[-0.03em] text-balance sm:text-4xl">
-                        {copy.walkthrough.sceneTitle}
-                      </h3>
-                      <p className="mt-2 max-w-xl text-xs leading-relaxed text-[var(--fm-secundario)] sm:text-sm">
-                        {copy.walkthrough.sceneSubtitle}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {copy.walkthrough.chapters.map((chapter) => (
-                        <span
-                          key={chapter.time}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fm-borde)] bg-[var(--fm-superficie)]/70 px-2.5 py-1 text-[10px] text-[var(--fm-secundario)] sm:text-[11px]"
-                        >
-                          <span className="font-mono text-[var(--fm-accion)]">
-                            {chapter.time}
-                          </span>
-                          <span className="hidden sm:inline">{chapter.label}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
+              <video
+                key={lang}
+                ref={videoRef}
+                className="fm-walkthrough-video h-full w-full cursor-pointer object-cover"
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster={media.posterSrc}
+                aria-label={copy.walkthrough.sceneTitle}
+                onClick={togglePlayback}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onLoadedMetadata={(event) => {
+                  const nextDuration = event.currentTarget.duration;
+                  if (Number.isFinite(nextDuration) && nextDuration > 0) {
+                    setDuration(nextDuration);
+                  }
+                }}
+                onTimeUpdate={(event) => {
+                  const nextTime = event.currentTarget.currentTime;
+                  setCurrentTime(Number.isFinite(nextTime) ? nextTime : 0);
+                }}
+              >
+                <source src={media.loopSrc} type="video/mp4" />
+                <track
+                  kind="captions"
+                  src={media.captionsSrc}
+                  srcLang={lang}
+                  label={copy.walkthrough.captionsTrackLabel}
+                  default
+                />
+              </video>
             </div>
 
-            <div className="px-3 pb-2 pt-3">
-              <div
-                role="progressbar"
-                aria-label={copy.walkthrough.progressLabel}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={34}
-                className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-subtle)]"
-              >
-                <div className="h-full w-[34%] rounded-full bg-[var(--fm-accion)]" />
+            <div className="px-1.5 pb-1.5 pt-3 sm:px-2.5">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={togglePlayback}
+                  aria-label={playLabel}
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-[var(--fm-accion)] px-3 text-xs font-semibold text-[var(--fm-tinta-accion)] transition-colors hover:bg-[var(--fm-mint)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+                >
+                  {isPlaying ? (
+                    <Pause className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">{playLabel}</span>
+                </button>
+
+                <div className="min-w-0 flex-1">
+                  <div
+                    role="progressbar"
+                    aria-label={copy.walkthrough.progressLabel}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progressPercent)}
+                    className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-subtle)]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-[var(--fm-accion)] transition-[width] duration-200 ease-linear"
+                      style={{width: `${progressPercent.toFixed(2)}%`}}
+                    />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] leading-none text-[var(--fm-secundario)]">
+                    <span className="font-mono">
+                      {formatTime(currentTime)} / {formatTime(safeDuration)}
+                    </span>
+                    <span className="hidden truncate sm:inline">
+                      {copy.walkthrough.badge}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleCaptions}
+                  aria-label={copy.walkthrough.captionsToggleLabel}
+                  aria-pressed={captionsOn}
+                  title={copy.walkthrough.captionsToggleLabel}
+                  className={`inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] ${
+                    captionsOn
+                      ? 'border-[var(--fm-accion)] bg-[var(--accent-emerald-soft)] text-[var(--fm-accion)]'
+                      : 'border-[var(--fm-borde)] bg-[var(--fm-superficie)] text-[var(--fm-secundario)] hover:text-[var(--fm-texto)]'
+                  }`}
+                >
+                  {captionsOn ? (
+                    <Captions className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <CaptionsOff className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {copy.walkthrough.captionsButtonLabel}
+                  </span>
+                </button>
               </div>
             </div>
           </div>

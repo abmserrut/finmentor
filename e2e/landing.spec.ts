@@ -359,6 +359,47 @@ test('passes axe WCAG 2.1 AA in dark and light with the inverted FAQ band', asyn
   await expectNoSeriousA11yViolations(page, 'landing light');
 });
 
+test('switches walkthrough video poster, source, and captions track with ES | EN toggle', async ({
+  page,
+}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/landing');
+
+  const video = page.locator('#walkthrough video');
+  const source = video.locator('source');
+  const track = video.locator('track');
+
+  await expect(video).toHaveAttribute('poster', '/launch/finmentor-poster.jpg');
+  await expect(source).toHaveAttribute('src', '/launch/finmentor-hero-loop.mp4');
+  await expect(track).toHaveAttribute('src', '/launch/finmentor-captions-en.vtt');
+  await expect(track).toHaveAttribute('srclang', 'en');
+
+  await page
+    .getByRole('group', {name: 'Language'})
+    .getByRole('button', {name: 'ES', exact: true})
+    .click();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(video).toHaveAttribute('poster', '/launch/finmentor-poster-es.jpg');
+  await expect(source).toHaveAttribute('src', '/launch/finmentor-hero-loop-es.mp4');
+  await expect(track).toHaveAttribute('src', '/launch/finmentor-captions-es.vtt');
+  await expect(track).toHaveAttribute('srclang', 'es');
+
+  await page
+    .getByRole('group', {name: 'Idioma'})
+    .getByRole('button', {name: 'EN', exact: true})
+    .click();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(video).toHaveAttribute('poster', '/launch/finmentor-poster.jpg');
+  await expect(source).toHaveAttribute('src', '/launch/finmentor-hero-loop.mp4');
+  await expect(track).toHaveAttribute('src', '/launch/finmentor-captions-en.vtt');
+  await expect(track).toHaveAttribute('srclang', 'en');
+
+  runtimeErrors.expectNoErrors();
+});
+
 test('loading / never requests the LandingPage chunk', async ({page}) => {
   const landingChunkRequests: string[] = [];
   page.on('request', (request) => {

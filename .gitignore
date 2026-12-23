@@ -21,3 +21,6 @@ test-results/
 *.log
 .env*
 !.env.example
+
+# Generated launch media master outputs (keep public/launch tracked)
+/launch/
