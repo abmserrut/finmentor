@@ -237,7 +237,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   id="pf-role"
                   type="text"
                   maxLength={80}
-                  value={profile.roleLabel}
+                  value={profile.localizedRole?.[lang] ?? profile.roleLabel}
                   onChange={(event) => onUpdateProfile({roleLabel: event.target.value, localizedRole: undefined})}
                   className="mt-1 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-sm"
                 />

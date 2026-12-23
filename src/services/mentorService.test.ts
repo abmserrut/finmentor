@@ -278,4 +278,15 @@ describe('mentorService: contextual prompts & offline guides (Phase 3)', () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it('uses profile payCycle in mode-specific prompts instead of defaulting bi-weekly to 12', () => {
+    const usBiweekly = getContextualTutorPrompts('overview', 'US', 12, 'concept_teacher', 'biweekly');
+    assert.match(usBiweekly[0].en, /bi-weekly pay \(26 pays per year\) in United States/);
+    assert.doesNotMatch(usBiweekly[0].en, /12 payments per year/);
+    assert.match(usBiweekly[0].es, /26 pagos al año/);
+
+    const paQuincenal = getContextualTutorPrompts('teacher', 'PA', 13, 'concept_teacher', 'quincenal');
+    assert.match(paQuincenal[0].en, /semi-monthly pay \(24 pays per year plus the 13th-month bonus\)/);
+    assert.match(paQuincenal[0].es, /24 pagos al año y décimo tercer mes/);
+  });
 });

@@ -71,7 +71,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   const [mobilePanel, setMobilePanel] = useState<MobileTutorPanel>('conversation');
   const questionInputRef = useRef<HTMLInputElement | null>(null);
   const shouldFocusQuestionRef = useRef(false);
-  const contextPrompts = getContextualTutorPrompts('teacher', activeCountry, annualPayments, activeMode);
+  const contextPrompts = getContextualTutorPrompts('teacher', activeCountry, annualPayments, activeMode, profile.payCycle);
   const copy = UI_COPY[lang];
 
   React.useEffect(() => {
