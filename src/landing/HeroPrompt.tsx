@@ -1,3 +1,4 @@
+import {navigateTo} from '../navigation';
 import React, {useEffect, useState} from 'react';
 import {
   ArrowRight,
@@ -88,7 +89,7 @@ export const HeroPrompt: React.FC<HeroPromptProps> = ({lang, copy}) => {
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // Opens the Tutor workspace only. The typed text is never sent or stored.
-    window.location.assign(LANDING_LINKS.tutor);
+    navigateTo(LANDING_LINKS.tutor);
   };
 
   return (

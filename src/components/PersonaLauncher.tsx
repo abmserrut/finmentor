@@ -1,3 +1,4 @@
+import {handleClientLinkClick} from '../navigation';
 import React, {useState} from 'react';
 import {ArrowRight, Lock, Menu, Moon, Plus, ShieldCheck, Sun, X} from 'lucide-react';
 import type {CountryPresetCode, LanguageCode} from '../types/finance';
@@ -65,6 +66,13 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
           aria-label={lang === 'es' ? 'Navegación inicial' : 'Landing navigation'}
           className="hidden items-center gap-6 text-sm font-medium text-[var(--text-secondary)] md:flex"
         >
+          <a
+            href="/landing"
+            onClick={(event) => handleClientLinkClick(event, '/landing')}
+            className="transition-colors hover:text-[var(--text-primary)] whitespace-nowrap shrink-0"
+          >
+            {lang === 'es' ? 'Página pública' : 'Overview'}
+          </a>
           <button
             type="button"
             onClick={onOpenAbout}
@@ -203,6 +211,16 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
                       : 'Dark mode'}
                 </span>
               </button>
+              <a
+                href="/landing"
+                onClick={(event) => {
+                  setMobileMenuOpen(false);
+                  handleClientLinkClick(event, '/landing');
+                }}
+                className="inline-flex min-h-[38px] items-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold"
+              >
+                {lang === 'es' ? 'Página pública' : 'Overview'}
+              </a>
               <button
                 type="button"
                 onClick={() => {

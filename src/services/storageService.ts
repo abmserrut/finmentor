@@ -31,6 +31,8 @@ import {clearFeedbackNotes} from './feedbackService';
 import {clearAllMediaAttachments} from './mediaVaultService';
 import {clearAllTutorNotes} from './tutorNotesVaultService';
 
+import {markWorkspacePresent, WORKSPACE_FLAG_KEY} from '../navigation';
+
 const DB_NAME = 'finmentor_offline_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'app_state_store';
@@ -683,6 +685,7 @@ export const storageRepository: FinanceStorageRepository = {
       try {
         await idbPut(STATE_KEY, nextState);
         writeLocalStorageStrict(FALLBACK_LS_KEY, nextState);
+    markWorkspacePresent();
         return;
       } catch { /* fallback */ }
     }
@@ -699,6 +702,7 @@ export const storageRepository: FinanceStorageRepository = {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         window.localStorage.removeItem(FALLBACK_LS_KEY);
+        window.localStorage.removeItem(WORKSPACE_FLAG_KEY);
         window.localStorage.removeItem(FALLBACK_SNAP_KEY);
         window.localStorage.removeItem(SETUP_DRAFT_KEYS.manual);
         window.localStorage.removeItem(SETUP_DRAFT_KEYS.guided);

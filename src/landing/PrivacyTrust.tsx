@@ -1,3 +1,4 @@
+import {handleClientLinkClick} from '../navigation';
 import React from 'react';
 import {
   ArrowUpRight,
@@ -51,6 +52,7 @@ export const PrivacyTrust: React.FC<PrivacyTrustProps> = ({copy}) => (
             <a
               key={card.id}
               href={LANDING_LINKS.privacy}
+              onClick={(event) => handleClientLinkClick(event, LANDING_LINKS.privacy)}
               className="fm-gradient-border group block rounded-[26px] border border-[var(--border-hairline)] bg-[var(--fm-superficie)] p-5 transition-colors focus-visible:outline-none sm:p-6"
             >
               <div className="flex items-start justify-between gap-3">

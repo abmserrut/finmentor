@@ -23,8 +23,8 @@ export const LANDING_ENGLISH_DISCLAIMER =
  */
 export const LANDING_LINKS = {
   top: '#top',
-  demo: '/?autostart=1',
-  openApp: '/',
+  demo: '/app?autostart=1',
+  openApp: '/app',
   tutor: '/tutor?autostart=1',
   paycheck: '/overview?autostart=1',
   debts: '/simulator?autostart=1',

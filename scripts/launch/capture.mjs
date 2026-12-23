@@ -231,7 +231,7 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
     }
 
     async function enterSofia(page) {
-      await page.goto(`${base}/`, {waitUntil: 'domcontentloaded'});
+      await page.goto(`${base}/app`, {waitUntil: 'domcontentloaded'});
       await page.getByRole('button', {name: sel.sofiaButton}).click();
       await page.getByRole('heading', {name: sel.overviewHeading}).waitFor();
       await settle(page, 220);
@@ -276,7 +276,7 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
     {
       const {context, page} = await openContext();
       try {
-        await page.goto(`${base}/`, {waitUntil: 'networkidle'});
+        await page.goto(`${base}/app`, {waitUntil: 'networkidle'});
         await settle(page, 220);
         const guided = await docBox(page.getByRole('button', {name: sel.guidedBtn}));
         const launcherSize = await page.evaluate(() => ({

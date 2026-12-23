@@ -1,3 +1,4 @@
+import {handleClientLinkClick} from '../navigation';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ArrowRight, ShieldCheck} from 'lucide-react';
 import {AudienceCards} from './AudienceCards';
@@ -160,6 +161,7 @@ export const LandingPage: React.FC = () => {
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
                 href={LANDING_LINKS.demo}
+                onClick={(event) => handleClientLinkClick(event, LANDING_LINKS.demo)}
                 className="fm-btn-gradient fm-gradient-border inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] sm:w-auto"
               >
                 {copy.cta.demo}
@@ -167,6 +169,7 @@ export const LandingPage: React.FC = () => {
               </a>
               <a
                 href={LANDING_LINKS.openApp}
+                onClick={(event) => handleClientLinkClick(event, LANDING_LINKS.openApp)}
                 className="fm-btn-secondary fm-gradient-border inline-flex min-h-[48px] w-full items-center justify-center rounded-full px-6 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] sm:w-auto"
               >
                 {copy.cta.openApp}
@@ -174,6 +177,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <a
               href={LANDING_LINKS.privacy}
+              onClick={(event) => handleClientLinkClick(event, LANDING_LINKS.privacy)}
               className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-[var(--fm-secundario)] underline decoration-[var(--fm-borde)] underline-offset-4 transition-colors hover:text-[var(--fm-accion)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
