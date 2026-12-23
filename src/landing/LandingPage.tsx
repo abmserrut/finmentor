@@ -134,7 +134,7 @@ export const LandingPage: React.FC = () => {
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <HeroPrompt lang={lang} copy={copy} />
-        <WalkthroughVideo copy={copy} />
+        <WalkthroughVideo lang={lang} copy={copy} />
         <Manifesto copy={copy} />
         <LiveFlows lang={lang} copy={copy} />
         <HowItWorks copy={copy} />
