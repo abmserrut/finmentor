@@ -1,0 +1,379 @@
+import {expect, test} from '@playwright/test';
+import {
+  expectNoHorizontalOverflow,
+  expectNoSeriousA11yViolations,
+  trackUnexpectedErrors,
+} from './helpers';
+
+const FAQ_LIGHT_BG = 'rgb(247, 245, 239)';
+const FAQ_DARK_BG = 'rgb(16, 35, 40)';
+
+test('loads /landing cleanly without runtime errors or mentor requests', async ({
+  page,
+}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  let mentorRequests = 0;
+
+  await page.route('**/api/mentor', async (route) => {
+    mentorRequests += 1;
+    await route.abort();
+  });
+
+  await page.goto('/landing');
+  await expect(page.locator('.fm-landing')).toBeVisible();
+  await expect(page.getByRole('heading', {level: 1})).toBeVisible();
+  await expect(page.locator('.fm-flow-card')).toHaveCount(5);
+  await expect(page.locator('#faq')).toBeVisible();
+
+  runtimeErrors.expectNoErrors();
+  expect(mentorRequests).toBe(0);
+});
+
+test('keeps language and theme toggles independent from workspace storage', async ({
+  page,
+}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.addInitScript(() => {
+    window.localStorage.setItem('finmentor_language', 'en');
+    window.localStorage.setItem('finmentor_theme', 'dark');
+  });
+
+  await page.goto('/landing');
+  const landing = page.locator('.fm-landing');
+  const faq = page.locator('#faq');
+  const themeButton = page.getByRole('button', {
+    name: 'Switch between dark and light theme',
+  });
+
+  await expect(landing).toHaveAttribute('data-landing-theme', 'dark');
+  await expect(faq).toHaveClass(/fm-landing-light/);
+  await expect
+    .poll(() => faq.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .toBe(FAQ_LIGHT_BG);
+  expect(
+    await page.evaluate(() => ({
+      keys: Object.keys(window.localStorage).sort(),
+      workspaceLanguage: window.localStorage.getItem('finmentor_language'),
+      workspaceTheme: window.localStorage.getItem('finmentor_theme'),
+      landingLanguage: window.localStorage.getItem(
+        'finmentor_landing_language',
+      ),
+      landingTheme: window.localStorage.getItem('finmentor_landing_theme'),
+    })),
+  ).toEqual({
+    keys: ['finmentor_language', 'finmentor_theme'],
+    workspaceLanguage: 'en',
+    workspaceTheme: 'dark',
+    landingLanguage: null,
+    landingTheme: null,
+  });
+
+  await themeButton.click();
+  await expect(landing).toHaveAttribute('data-landing-theme', 'light');
+  await expect(landing).toHaveClass(/fm-landing--light/);
+  await expect(themeButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(themeButton.locator('svg')).toHaveClass(/lucide-moon/);
+  await expect(faq).toHaveClass(/fm-landing-dark/);
+  await expect
+    .poll(() => faq.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .toBe(FAQ_DARK_BG);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect(
+    await page.evaluate(() => ({
+      keys: Object.keys(window.localStorage).sort(),
+      workspaceLanguage: window.localStorage.getItem('finmentor_language'),
+      workspaceTheme: window.localStorage.getItem('finmentor_theme'),
+      landingLanguage: window.localStorage.getItem(
+        'finmentor_landing_language',
+      ),
+      landingTheme: window.localStorage.getItem('finmentor_landing_theme'),
+    })),
+  ).toEqual({
+    keys: [
+      'finmentor_landing_theme',
+      'finmentor_language',
+      'finmentor_theme',
+    ],
+    workspaceLanguage: 'en',
+    workspaceTheme: 'dark',
+    landingLanguage: null,
+    landingTheme: 'light',
+  });
+
+  await page
+    .getByRole('group', {name: 'Language'})
+    .getByRole('button', {name: 'ES', exact: true})
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(landing).toHaveAttribute('data-landing-theme', 'light');
+  await expect(themeButton).toHaveCount(0);
+  const spanishThemeButton = page.getByRole('button', {
+    name: 'Cambiar entre tema oscuro y claro',
+  });
+  await expect(spanishThemeButton).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page.evaluate(() => ({
+      keys: Object.keys(window.localStorage).sort(),
+      workspaceLanguage: window.localStorage.getItem('finmentor_language'),
+      workspaceTheme: window.localStorage.getItem('finmentor_theme'),
+      landingLanguage: window.localStorage.getItem(
+        'finmentor_landing_language',
+      ),
+      landingTheme: window.localStorage.getItem('finmentor_landing_theme'),
+    })),
+  ).toEqual({
+    keys: [
+      'finmentor_landing_language',
+      'finmentor_landing_theme',
+      'finmentor_language',
+      'finmentor_theme',
+    ],
+    workspaceLanguage: 'en',
+    workspaceTheme: 'dark',
+    landingLanguage: 'es',
+    landingTheme: 'light',
+  });
+
+  await page.reload();
+  await expect(landing).toHaveAttribute('data-landing-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(
+    page.getByRole('button', {name: 'Cambiar entre tema oscuro y claro'}),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect
+    .poll(() => page.locator('#faq').evaluate((el) => getComputedStyle(el).backgroundColor))
+    .toBe(FAQ_DARK_BG);
+
+  await page
+    .getByRole('group', {name: 'Idioma'})
+    .getByRole('button', {name: 'EN', exact: true})
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(landing).toHaveAttribute('data-landing-theme', 'light');
+
+  await page
+    .getByRole('button', {name: 'Switch between dark and light theme'})
+    .click();
+  await expect(landing).toHaveAttribute('data-landing-theme', 'dark');
+  await expect(landing).not.toHaveClass(/fm-landing--light/);
+  await expect(page.locator('#faq')).toHaveClass(/fm-landing-light/);
+  await expect
+    .poll(() =>
+      page.locator('#faq').evaluate((el) => getComputedStyle(el).backgroundColor),
+    )
+    .toBe(FAQ_LIGHT_BG);
+  expect(
+    await page.evaluate(() => ({
+      workspaceLanguage: window.localStorage.getItem('finmentor_language'),
+      workspaceTheme: window.localStorage.getItem('finmentor_theme'),
+      landingLanguage: window.localStorage.getItem(
+        'finmentor_landing_language',
+      ),
+      landingTheme: window.localStorage.getItem('finmentor_landing_theme'),
+    })),
+  ).toEqual({
+    workspaceLanguage: 'en',
+    workspaceTheme: 'dark',
+    landingLanguage: 'en',
+    landingTheme: 'dark',
+  });
+
+  runtimeErrors.expectNoErrors();
+});
+
+test('has zero horizontal overflow across ES and EN, dark and light', async ({
+  page,
+}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.goto('/landing');
+  await expect(page.locator('.fm-landing')).toBeVisible();
+
+  await expectNoHorizontalOverflow(page);
+
+  await page
+    .getByRole('group', {name: 'Language'})
+    .getByRole('button', {name: 'ES', exact: true})
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expectNoHorizontalOverflow(page);
+
+  await page
+    .getByRole('button', {name: 'Cambiar entre tema oscuro y claro'})
+    .click();
+  await expect(page.locator('.fm-landing')).toHaveAttribute(
+    'data-landing-theme',
+    'light',
+  );
+  await expectNoHorizontalOverflow(page);
+
+  await page
+    .getByRole('group', {name: 'Idioma'})
+    .getByRole('button', {name: 'EN', exact: true})
+    .click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.fm-landing')).toHaveAttribute(
+    'data-landing-theme',
+    'light',
+  );
+  await expectNoHorizontalOverflow(page);
+
+  runtimeErrors.expectNoErrors();
+});
+
+test.describe('reduced motion', () => {
+  test.use({reducedMotion: 'reduce'});
+
+  test('settles all five live flows and the pipeline immediately', async ({
+    page,
+  }) => {
+    const runtimeErrors = trackUnexpectedErrors(page);
+    await page.goto('/landing');
+
+    const cards = page.locator('.fm-flow-card');
+    await expect(cards).toHaveCount(5);
+    await expect
+      .poll(() =>
+        cards.evaluateAll((nodes) =>
+          nodes.filter((node) => node.classList.contains('fm-flow-settled'))
+            .length,
+        ),
+      )
+      .toBe(5);
+
+    const paycheck = page.locator('#flows article', {
+      has: page.locator('#paycheck-flow-title'),
+    });
+    await expect(paycheck).toContainText('$1,535.77');
+    await expect
+      .poll(() =>
+        page
+          .locator('.fm-paycheck-progress')
+          .evaluate((el) => getComputedStyle(el).animationName),
+      )
+      .toBe('none');
+
+    const importFlow = page.locator('#flows article', {
+      has: page.locator('#import-flow-title'),
+    });
+    await expect(importFlow).toHaveClass(/fm-flow-settled/);
+    await expect
+      .poll(() =>
+        page
+          .locator('.fm-import-redacted')
+          .evaluate((el) => getComputedStyle(el).visibility),
+      )
+      .toBe('visible');
+    expect(
+      await page
+        .locator('.fm-import-original')
+        .evaluate((el) => getComputedStyle(el).visibility),
+    ).toBe('hidden');
+    expect(
+      await page
+        .locator('.fm-import-stamp')
+        .evaluate((el) => getComputedStyle(el).visibility),
+    ).toBe('visible');
+
+    const tutorFlow = page.locator('#flows article', {
+      has: page.locator('#tutor-flow-title'),
+    });
+    await expect(tutorFlow).toHaveClass(/fm-flow-settled/);
+    expect(
+      await page
+        .locator('.fm-tutor-thinking')
+        .evaluate((el) => getComputedStyle(el).visibility),
+    ).toBe('hidden');
+    expect(
+      await page
+        .locator('.fm-tutor-question')
+        .evaluate((el) => getComputedStyle(el).clipPath),
+    ).toBe('none');
+
+    const debtFlow = page.locator('#flows article', {
+      has: page.locator('#debt-flow-title'),
+    });
+    await expect(debtFlow).toHaveClass(/fm-flow-settled/);
+    await expect(debtFlow).toContainText('$1,499.80');
+    await expect(debtFlow).toContainText('30 months');
+    await expect
+      .poll(() =>
+        page
+          .locator('.fm-debt-beam')
+          .evaluate((el) => getComputedStyle(el).opacity),
+      )
+      .toBe('0');
+
+    const envelopesFlow = page.locator('#flows article', {
+      has: page.locator('#envelopes-flow-title'),
+    });
+    await expect(envelopesFlow).toHaveClass(/fm-flow-settled/);
+    await expect(envelopesFlow).toContainText('61.7%');
+    await expect(envelopesFlow).toContainText('$1,150.00');
+    await expect
+      .poll(() =>
+        page
+          .locator('.fm-envelope-bar')
+          .first()
+          .evaluate((el) => getComputedStyle(el).animationName),
+      )
+      .toBe('none');
+
+    const pipeline = page.getByRole('group', {
+      name: /Data path: your data, exact engine, budget, Tutor, decision/,
+    });
+    await expect(pipeline).toHaveClass(/fm-flow-settled/);
+    await expect(pipeline.locator('.fm-pipeline-node')).toHaveCount(5);
+    await expect
+      .poll(() =>
+        pipeline
+          .locator('.fm-pipeline-beam')
+          .evaluate((el) => getComputedStyle(el).animationName),
+      )
+      .toBe('none');
+    expect(
+      await pipeline
+        .locator('.fm-pipeline-beam')
+        .evaluate((el) => getComputedStyle(el).opacity),
+    ).toBe('1');
+
+    runtimeErrors.expectNoErrors();
+  });
+});
+
+test('passes axe WCAG 2.1 AA in dark and light with the inverted FAQ band', async ({
+  page,
+}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/landing');
+  await expect(page.locator('.fm-landing')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page.locator('#faq')).toHaveClass(/fm-landing-light/);
+  await expectNoSeriousA11yViolations(page, 'landing dark');
+
+  await page
+    .getByRole('button', {name: 'Switch between dark and light theme'})
+    .click();
+  await expect(page.locator('.fm-landing')).toHaveClass(/fm-landing--light/);
+  await expect(page.locator('#faq')).toHaveClass(/fm-landing-dark/);
+  await expectNoSeriousA11yViolations(page, 'landing light');
+});
+
+test('loading / never requests the LandingPage chunk', async ({page}) => {
+  const landingChunkRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/LandingPage/i.test(request.url())) {
+      landingChunkRequests.push(request.url());
+    }
+  });
+
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', {
+      name: /Ana · Asalariada quincenal|Ana · Semi-monthly earner/,
+    }),
+  ).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  expect(landingChunkRequests).toEqual([]);
+});
