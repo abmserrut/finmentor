@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="FinMentor decoupled architecture flow: Browser PWA and Local-Only Vault to Deterministic Core, FastAPI plus Rust PyO3, to PostgreSQL and Hybrid AI Router">
+  <title>FinMentor Architecture Flow (Light)</title>
+  <defs>
+    <linearGradient id="archTopL" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#086C75"/>
+      <stop offset="38%" stop-color="#297A4D"/>
+      <stop offset="72%" stop-color="#FFC05A"/>
+      <stop offset="100%" stop-color="#E06D53"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+      @keyframes flowDashL {
+        to { stroke-dashoffset: -28; }
+      }
+      .dash { stroke-dasharray: 6 8; animation: flowDashL 1.4s linear infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .dash { animation: none; }
+        .pulse-dot { display: none; }
+      }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="340" rx="20" fill="#F7F5EF"/>
+  <rect x="1" y="1" width="1198" height="338" rx="19" fill="none" stroke="#D2D9D4" stroke-width="1.5"/>
+  <rect x="24" y="0" width="1152" height="2.5" rx="1.25" fill="url(#archTopL)" opacity="0.92"/>
+
+  <!-- Header -->
+  <text x="44" y="42" class="mono" font-size="11" font-weight="600" fill="#086C75" letter-spacing="0.12em">DECOUPLED ARCHITECTURE</text>
+  <text x="44" y="68" class="sans" font-size="21" font-weight="700" fill="#18343B">Local-Only by default. Server and AI strictly opt-in.</text>
+
+  <!-- Node 1: Browser PWA / Local-Only Vault -->
+  <g transform="translate(44, 96)">
+    <rect x="0" y="0" width="320" height="176" rx="16" fill="#FFFFFF" stroke="#086C75" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="20" y="20" width="108" height="22" rx="11" fill="#E3F1EE" stroke="#086C75" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="74" y="34.5" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#086C75">CLIENT (DEFAULT)</text>
+    <text x="20" y="68" class="sans" font-size="18" font-weight="700" fill="#18343B">Browser PWA</text>
+    <text x="20" y="90" class="sans" font-size="13.5" fill="#566B70">Local-Only Vault</text>
+    <line x1="20" y1="106" x2="300" y2="106" stroke="#E2E7E2" stroke-width="1"/>
+    <text x="20" y="128" class="mono" font-size="11.5" fill="#18343B">React 19 + Vite 8 + Tailwind 4</text>
+    <text x="20" y="148" class="mono" font-size="11.5" fill="#566B70">read-excel-file / write-excel-file</text>
+    <text x="20" y="166" class="mono" font-size="10.5" fill="#297A4D">Offline Workbox + 0 bank logins</text>
+  </g>
+
+  <!-- Connector 1 -> 2 -->
+  <g>
+    <line x1="364" y1="184" x2="438" y2="184" stroke="#D2D9D4" stroke-width="2"/>
+    <line class="dash" x1="364" y1="184" x2="438" y2="184" stroke="#086C75" stroke-width="2.5"/>
+    <polygon points="434,178 446,184 434,190" fill="#086C75"/>
+    <circle class="pulse-dot" cx="370" cy="184" r="4" fill="#086C75">
+      <animate attributeName="cx" values="368;434" dur="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.2" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+    <text x="401" y="166" text-anchor="middle" class="mono" font-size="10" fill="#566B70">opt-in</text>
+    <text x="401" y="206" text-anchor="middle" class="mono" font-size="9.5" fill="#566B70">REST / JSON</text>
+  </g>
+
+  <!-- Node 2: Deterministic Core / FastAPI + Rust PyO3 -->
+  <g transform="translate(446, 96)">
+    <rect x="0" y="0" width="320" height="176" rx="16" fill="#FFFFFF" stroke="#297A4D" stroke-opacity="0.55" stroke-width="1.5"/>
+    <rect x="20" y="20" width="132" height="22" rx="11" fill="#E6F4EC" stroke="#297A4D" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="86" y="34.5" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#297A4D">SHARED MATH CORE</text>
+    <text x="20" y="68" class="sans" font-size="18" font-weight="700" fill="#18343B">Deterministic Core</text>
+    <text x="20" y="90" class="sans" font-size="13.5" fill="#566B70">FastAPI + Rust PyO3</text>
+    <line x1="20" y1="106" x2="300" y2="106" stroke="#E2E7E2" stroke-width="1"/>
+    <text x="20" y="128" class="mono" font-size="11.5" fill="#18343B">crates/finmentor-core (i64 cents)</text>
+    <text x="20" y="148" class="mono" font-size="11.5" fill="#566B70">services/api (Argon2 + JWT rotation)</text>
+    <text x="20" y="166" class="mono" font-size="10.5" fill="#A35912">25 golden fixtures in parity</text>
+  </g>
+
+  <!-- Connector 2 -> 3 -->
+  <g>
+    <line x1="766" y1="146" x2="834" y2="146" stroke="#D2D9D4" stroke-width="2"/>
+    <line class="dash" x1="766" y1="146" x2="834" y2="146" stroke="#A35912" stroke-width="2.5"/>
+    <polygon points="830,140 842,146 830,152" fill="#A35912"/>
+    <circle class="pulse-dot" cx="772" cy="146" r="3.5" fill="#A35912">
+      <animate attributeName="cx" values="770;830" dur="2.1s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.2" dur="2.1s" repeatCount="indefinite"/>
+    </circle>
+
+    <line x1="766" y1="226" x2="834" y2="226" stroke="#D2D9D4" stroke-width="2"/>
+    <line class="dash" x1="766" y1="226" x2="834" y2="226" stroke="#AD4136" stroke-width="2.5"/>
+    <polygon points="830,220 842,226 830,232" fill="#AD4136"/>
+    <circle class="pulse-dot" cx="772" cy="226" r="3.5" fill="#AD4136">
+      <animate attributeName="cx" values="770;830" dur="2.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;0.2" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Node 3a: PostgreSQL -->
+  <g transform="translate(842, 96)">
+    <rect x="0" y="0" width="314" height="82" rx="14" fill="#FFFFFF" stroke="#A35912" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="24" cy="28" r="5" fill="#A35912"/>
+    <text x="38" y="33" class="sans" font-size="16" font-weight="700" fill="#18343B">PostgreSQL 16</text>
+    <text x="20" y="54" class="mono" font-size="11" fill="#566B70">Alembic + tenant-scoped CRUD</text>
+    <text x="20" y="70" class="mono" font-size="10.5" fill="#A35912">Integer minor units + cascade delete</text>
+  </g>
+
+  <!-- Node 3b: Hybrid AI Router -->
+  <g transform="translate(842, 190)">
+    <rect x="0" y="0" width="314" height="82" rx="14" fill="#FFFFFF" stroke="#AD4136" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="24" cy="28" r="5" fill="#AD4136"/>
+    <text x="38" y="33" class="sans" font-size="16" font-weight="700" fill="#18343B">Hybrid AI Router</text>
+    <text x="20" y="54" class="mono" font-size="11" fill="#566B70">Phase 4: anonymized summary only</text>
+    <text x="20" y="70" class="mono" font-size="10.5" fill="#AD4136">Blocked when Local-Only is enabled</text>
+  </g>
+
+  <!-- Footer guardrail strip -->
+  <g transform="translate(44, 294)">
+    <rect x="0" y="0" width="1112" height="28" rx="14" fill="#FFFFFF" stroke="#D2D9D4" stroke-width="1"/>
+    <text x="556" y="18" text-anchor="middle" class="mono" font-size="11" fill="#566B70">Guardrail: Express BFF (server.ts) proxies optional /api/mentor calls with Zod validation, Helmet headers, and rate limits. Zero LLM arithmetic.</text>
+  </g>
+</svg>
