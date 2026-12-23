@@ -26,17 +26,19 @@ Documento rector para construir, endurecer y lanzar **FinMentor** paso a paso de
 | Docker / Bun | **No disponibles / descartados en local** | Trabajo 100% nativo en Pop!_OS (`npm`, `uv`, `rustup`, Postgres nativo o gestionado en **Render**). |
 | Toolchains ya listos | `git 2.43`, `node v22.24`, `npm 10.9.9`, `python 3.12.3`, `uv 0.13.8`, `ollama 0.40.16` | Unificar gestor JS en **`npm` (`package-lock.json`)** y eliminar `bun.lock`. |
 | Dictado por voz | `Handy` (`F9`) | No tocar configuracion de audio, PipeWire ni Wayland. |
+| Video de lanzamiento | `ffmpeg 6.1.1` + `ffprobe` instalados | Compositor CPU con Playwright; TTS (`edge-tts` / `piper`) o `narration.wav` propio para PR #22. |
 | Despliegue objetivo | **Render** (FastAPI + PostgreSQL) y **Vercel / Render Static** (PWA) | Sin dependencia de contenedores locales en tu laptop. |
 
 ---
 
-## 3. Identidad Visual Oficial (Direccion E: Brujula Esmeralda)
+## 3. Identidad Visual Oficial (Ritmo Compartido, viva en `src/index.css`)
 
-Cualquier ajuste de interfaz debe preservar estrictamente estos tokens de `FinMentor (1).pdf`:
+Cualquier ajuste de interfaz, landing page o video debe preservar los tokens oficiales activos en `src/index.css` y `src/components/BrandLogo.tsx`:
 
-- **Modo Claro:** canvas `#F2F6F3`, tarjeta `#FFFFFF`, borde `#728078`, texto `#1B2B24`, secundario `#51615A`, accion `#146E56`, positivo `#17694B`, cautela `#765100`, deuda `#A74332`, tinta sobre accion `#FFFFFF`.
-- **Modo Oscuro:** canvas `#131C18`, tarjeta `#1D2722`, borde `#64766D`, texto `#F1F4EF`, secundario `#B9C5BD`, accion `#45D1A4`, positivo `#82D8AE`, cautela `#F4C66B`, deuda `#F29C87`, tinta sobre accion `#12201A`.
-- **Identidad y UX:** Brujula minimalista unificada (maskable `512x512` con simbolo al `64%` y margen seguro `18%`), cifras con `tabular-nums`, cero jerga tecnica en la UI y soporte a `prefers-reduced-motion`.
+- **Modo Claro (`[data-tema="claro"]`):** canvas `#F7F5EF`, superficie `#FFFFFF`, sutil `#EFEDE4`, borde `#D2D9D4` (hairline `#E2E7E2`, control `#7B8C88`), texto `#18343B`, secundario `#566B70`, accion `#086C75` (hover `#06565D`, tinta `#FFFFFF`), menta `#7AD692`, coral `#E06D53`, positivo `#297A4D`, cautela `#A35912` (calibrado AA en PR #16), deuda `#AD4136` (calibrado AA `4.86:1` sobre `#F9E6E0` en PR #19).
+- **Modo Oscuro (`.dark`, `[data-tema="oscuro"]`):** canvas `#102328`, superficie `#17343A`, sutil `#1E3E44`, borde `#406068` (hairline `#2A474D`, control `#7C9296`), texto `#F6F8F2`, secundario `#B2C6C8`, accion `#56D4C3` (tinta `#0B2024`), menta `#7AD692`, coral/deuda `#FF8176` (soft `#3A2421`), cautela `#FFC05A` (soft `#3B2E16`), positivo `#7AD692`.
+- **Firma visual:** Logo de dos arcos conectados (**M implicita** en espacio negativo) con puntos terminales coral, borde perimetral degradado `--fm-grad-perimeter` (`#56D4C3 -> #7AD692 -> #FFC05A -> #FF8176` en oscuro; `#086C75 -> #297A4D -> #FFC05A -> #E06D53` en claro) en hover/focus y cuatro *washes* atmosfericos de esquina (`--fm-atmo-*`).
+- **Tipografia y UX:** `Bricolage Grotesque` (titulares), `DM Sans` (texto), `IBM Plex Mono` con `tabular-nums` (cifras), cero jerga tecnica en la UI, cero gradientes morado/cian, cero certificaciones o bancos inventados y soporte estricto a `prefers-reduced-motion`.
 
 ---
 
@@ -92,6 +94,10 @@ finmentor/
 
 ## 6. Plan Cronologico Paso a Paso (Fases 0 a 5)
 
+> **Estado real en `main` (`6c9b764`):** Fases 0, 1, 2 (`services/api` con auth, CRUD, analytics, backup, Alembic y `finmentor-core` PyO3) y 3 completadas (PRs #11 a #19). CI activo con 4 jobs en verde (`web-and-server`, `e2e-web`, `rust-and-python`, `api-postgres`), `130/130` tests unitarios, `12/12` E2E Playwright + `axe-core` WCAG 2.1 AA, code splitting con `index` en `270.68 kB` (`80.48 kB` gzip) y PWA offline con 77 entradas precacheadas.
+>
+> **Secuencia inmediata:** PR #20 (guia + kit Product Hunt) -> PR #21 (Landing Page publica) -> PR #22 (pipeline `ffmpeg` + video narrado en ingles) -> Fase 4 (IA hibrida opt-in) -> Fase 5 (despliegue y lanzamiento).
+
 ### FASE 0: Higiene, Git y Red de Seguridad P0 (Sin instalar Rust ni Postgres aun)
 - **Paso 0.1:** Inspeccionar `.gitignore`, `package.json` y `.aistudio/`. Mover/eliminar los `17 MB` de `public/assets/aistudio/` para que nunca entren al build publico.
 - **Paso 0.2:** Quedarse con `package-lock.json` (borrar `bun.lock`), resolver `esbuild` y limpiar dependencias sin uso (`motion` si aplica), crear `README.md`, `LICENSE` y `AGENT.md`, guardar auditorias en `docs/audits/` e inicializar Git con primer commit limpio.
@@ -135,7 +141,27 @@ finmentor/
 - **Paso 4.3 (Fine-tuning en Google Colab, opcional tras evals):** Entrenar `Qwen/Qwen2.5-7B-Instruct` con Unsloth 4-bit (split `90/10` sin PII, formato ChatML) solo si las *evals* muestran que mejora tono bilingue y disciplina de *tool calling*; exportar `GGUF q4_k_m` para `ollama create finmentor-ai`. *(Nota: Groq sirve catalogo fijo, no pesos GGUF propios; si se despliega el modelo propio en nube, usar vLLM/Together/OpenRouter).*
 - **Gate de salida:** Suite `evals/` en verde (factualidad, 0 calculos inventados, rechazo seguro, 0 fuga PII y latencia medida).
 
-### FASE 5: CI/CD, Calidad de Entrega y Salida al Publico
+### FASE 5: Landing Page, Video de Lanzamiento, CI/CD y Salida al Publico
+- **Paso 5.0A (PR #21, Landing Page Publica):** Construir la landing page de alto impacto visual con el ritmo dinamico, transiciones fluidas e interactividad de referencia (tipo `revolte.ai`), ejecutada 100% con la identidad oficial **Ritmo Compartido** (`#102328` / `#17343A` / `#56D4C3` / `#7AD692` / `#FFC05A` / `#FF8176` en base oscura, bandas de contraste en `#F7F5EF` / `#086C75`, `--fm-grad-perimeter` y `Bricolage Grotesque` / `DM Sans` / `IBM Plex Mono`).
+  - **Estructura objetivo (12 secciones):**
+    1. Header flotante translucido (`Ritmo Compartido`, enlaces cortos, selector `ES | EN`, `Probar demo` / `Abrir FinMentor`).
+    2. Hero oscuro atmosferico con *washes* animados sutiles y **caja interactiva de intencion** con chips rapidos (`Calcular quincena`, `Plan de deudas`, `Importar movimientos`, `Transporte hibrido`) que abren la app directo en ese flujo.
+    3. Showcase de video interactivo con marco luminoso (`finmentor-hero-loop.mp4` sin audio + boton para reproducir la version narrada en ingles con subtitulos) y barra de **hechos reales** (`0 bancos vinculados`, `Local-Only por defecto`, `10 paises`, `ES / EN`, `Matematica exacta`). Prohibido inventar logos de bancos o sellos tipo `SOC 2` / `GDPR`.
+    4. Manifiesto editorial corto + 3 pilares (`Control real`, `Privacidad por diseno`, `Cuentas verificables`).
+    5. Modelo operativo de 3 pasos con tabs animados (`1. Elige tu ciclo`, `2. Organiza tus gastos`, `3. Decide con claridad`).
+    6. Showcase dividido de 6 modulos con vista previa central interactiva (Presupuesto, Transporte hibrido, Deudas Avalancha/Bola de nieve, Nomina por pais, Tutor contextual, Archivos locales).
+    7. Selector de modo (`Solo en este equipo`, `Excel y CSV sin bancos`, `PWA offline`, `Nube opcional` marcado como proximamente).
+    8. Galeria filtrable de 6 escenarios (`Todos`, `Quincenal`, `Independiente`, `Deudas`, `Transporte`) enlazados a los perfiles demo reales.
+    9. Diagrama animado de flujo (`Tus datos -> Motor exacto -> Presupuesto -> Tutor -> Decision`), dejando explicito que la IA nunca calcula dinero.
+    10. Tarjetas de audiencia (`Quincenal`, `Independientes y gig`, `Familias con metas`).
+    11. Grid de privacidad honesta (4 tarjetas reales: `Cero accesos bancarios`, `Modo Local-Only real`, `Archivos en tu equipo`, `Aviso educativo`) + bloque de contraste con metricas verificables (`100%` determinista / `0` cuentas bancarias conectadas).
+    12. Acordeon FAQ en banda clara (`#F7F5EF`), CTA final atmosferico y footer limpio con descargo educativo.
+  - **Reglas tecnicas:** Ruta/entry separada o lazy para no inflar el bundle de la PWA, `prefers-reduced-motion`, cero estilos en linea innecesarios, SEO/OpenGraph reales, `axe-core` WCAG 2.1 AA y prueba `360px` sin overflow.
+- **Paso 5.0B (PR #22, Video Narrado en Ingles y Kit Product Hunt):** Pipeline 100% por codigo en CPU (`ffmpeg 6.1.1` + Playwright + Chromium ya instalados, sin CUDA). Captura pantallas reales en ingles + tarjetas animadas HTML/SVG con **Ritmo Compartido**, combina narracion en ingles (TTS neuronal via `edge-tts` / `piper` o `narration.wav` propio) y genera:
+  - `launch/finmentor-ph-16x9.mp4` (`1920x1080`, `30fps`, `~65s`, listo para Product Hunt).
+  - `launch/finmentor-hero-loop.mp4` (loop ligero sin audio para el showcase de la landing).
+  - `launch/finmentor-captions-en.srt` y `launch/finmentor-poster.png`.
+  - Todo el material textual, guion y checklist viven en `docs/PRODUCT_HUNT_KIT.md`.
 - **Paso 5.1:** GitHub Actions sin Docker obligatorio (`cargo test`/`clippy`, `pytest`/`ruff`, `tsc`/`vitest`/`Playwright + axe`, `npm audit`, `gitleaks`, presupuesto maximo de tamano en `dist/`).
 - **Paso 5.2:** Despliegue continuo: Backend FastAPI + Rust wheel + PostgreSQL en **Render**; PWA estatica en **Vercel / Render Static** con headers CSP/security reales.
 - **Paso 5.3:** Revision legal/fiscal externa de Panama y textos por pais (Ley 81 de Panama, terminos, privacidad), simulacro de restauracion de backups y salida escalonada (Alpha privada -> Beta abierta -> Product Hunt y alianzas).
@@ -157,7 +183,7 @@ Copia este bloque como `AGENT.md` en la raiz de `~/finmentor` si trabajas con ag
 
 ## Principios de Trabajo
 1. Trabajar paso a paso en rebanadas verificables; prohibido hacer big-bang o reescrituras sin tests.
-2. Nunca romper la estetica Direccion E (Brujula esmeralda), ES|EN independiente ni Excel seguro (read-excel-file/write-excel-file, prohibido xlsx).
+2. Nunca romper la estetica oficial Ritmo Compartido (src/index.css), ES|EN independiente ni Excel seguro (read-excel-file/write-excel-file, prohibido xlsx).
 3. El LLM nunca calcula dinero: toda aritmetica vive en el nucleo determinista (TS corregido -> Rust finmentor-core) con dinero en unidades menores o Decimal.
 4. Si privacySettings.localOnly es true, cero peticiones a IA nube, sync o analytics.
 5. Verificar siempre con pruebas reales (tsc, npm test, cargo test, pytest, ruff) despues de cada bloque.
