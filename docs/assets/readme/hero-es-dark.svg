@@ -1,32 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 352" width="1200" height="352" role="img" aria-label="FinMentor: Tu dinero, organizado según tus días de pago."><defs><linearGradient id="fmG" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#56D4C3"/><stop offset="38%" stop-color="#7AD692"/><stop offset="72%" stop-color="#FFC05A"/><stop offset="100%" stop-color="#FF8176"/></linearGradient><radialGradient id="g1" cx="88%" cy="15%" r="45%"><stop offset="0%" stop-color="#56D4C3" stop-opacity="0.20"/><stop offset="100%" stop-color="#102328" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="8%" cy="94%" r="42%"><stop offset="0%" stop-color="#FFC05A" stop-opacity="0.14"/><stop offset="100%" stop-color="#102328" stop-opacity="0"/></radialGradient><radialGradient id="g3" cx="92%" cy="92%" r="36%"><stop offset="0%" stop-color="#FF8176" stop-opacity="0.12"/><stop offset="100%" stop-color="#102328" stop-opacity="0"/></radialGradient><clipPath id="cp"><rect x="1" y="1" width="1198" height="350" rx="24"/></clipPath></defs><style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 338" width="1200" height="338" role="img" aria-label="FinMentor: Tu dinero, organizado según tus días de pago."><defs><linearGradient id="fmG" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#56D4C3"/><stop offset="38%" stop-color="#7AD692"/><stop offset="72%" stop-color="#FFC05A"/><stop offset="100%" stop-color="#FF8176"/></linearGradient><radialGradient id="g1" cx="84%" cy="32%" r="42%"><stop offset="0%" stop-color="#56D4C3" stop-opacity="0.18"/><stop offset="100%" stop-color="#102328" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="8%" cy="94%" r="40%"><stop offset="0%" stop-color="#FFC05A" stop-opacity="0.12"/><stop offset="100%" stop-color="#102328" stop-opacity="0"/></radialGradient><radialGradient id="g3" cx="92%" cy="90%" r="32%"><stop offset="0%" stop-color="#FF8176" stop-opacity="0.10"/><stop offset="100%" stop-color="#102328" stop-opacity="0"/></radialGradient><clipPath id="hcp"><rect x="1" y="1" width="1198" height="336" rx="22"/></clipPath></defs><style>
 .flow{stroke-dasharray:6 6;animation:fmF 2.2s linear infinite}
-.mflow{stroke-dasharray:10 12;animation:fmMF 2.8s linear infinite}
-.dot{animation:fmP 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.d1{animation-delay:.9s}.d2{animation-delay:1.7s}
-.swp{animation:fmS 5.2s ease-in-out infinite}
+.mflow{stroke-dasharray:8 10;animation:fmMF 2.6s linear infinite}
+.dot{animation:fmP 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.d1{animation-delay:.9s}.d2{animation-delay:1.8s}
+.swp{animation:fmS 5.6s ease-in-out infinite}
 @keyframes fmF{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
-@keyframes fmMF{from{stroke-dashoffset:44}to{stroke-dashoffset:0}}
-@keyframes fmP{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:1;transform:scale(1.18)}}
-@keyframes fmS{0%,100%{transform:translateX(-240px);opacity:0}20%{opacity:.8}50%{transform:translateX(1260px);opacity:.8}70%{opacity:0}}
+@keyframes fmMF{from{stroke-dashoffset:36}to{stroke-dashoffset:0}}
+@keyframes fmP{0%,100%{opacity:.5;transform:scale(.92)}50%{opacity:1;transform:scale(1.14)}}
+@keyframes fmS{0%,100%{transform:translateX(-240px);opacity:0}20%{opacity:.75}50%{transform:translateX(1260px);opacity:.75}70%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.flow,.mflow,.dot,.swp{animation:none!important}}
-</style><rect x="1" y="1" width="1198" height="350" rx="24" fill="#102328" stroke="#406068" stroke-width="1.2"/><g clip-path="url(#cp)"><rect width="1200" height="352" fill="url(#g1)"/><rect width="1200" height="352" fill="url(#g2)"/><rect width="1200" height="352" fill="url(#g3)"/><rect width="1200" height="5" fill="url(#fmG)"/><rect class="swp" width="240" height="5" fill="#FFF" fill-opacity=".6"/>
-<g transform="translate(892,38)">
-  <rect x="0" y="0" width="246" height="276" rx="22" fill="#17343A" fill-opacity=".65" stroke="#2A474D" stroke-width="1.2"/>
-  <rect x="0" y="0" width="246" height="3" rx="1.5" fill="url(#fmG)" opacity=".9"/>
-  <svg x="38" y="34" width="170" height="170" viewBox="0 0 64 64" overflow="visible">
-    <path d="M10 37 C16 22 24 22 32 37" fill="none" stroke="#2A474D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M32 37 C40 22 48 22 54 37" fill="none" stroke="#2A474D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M10 37 C16 22 24 22 32 37" fill="none" stroke="#56D4C3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
-    <path d="M32 37 C40 22 48 22 54 37" fill="none" stroke="#56D4C3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
-    <path d="M10 37 C16 22 24 22 32 37 M32 37 C40 22 48 22 54 37" class="mflow" fill="none" stroke="#7AD692" stroke-width="2.2" stroke-linecap="round"/>
-    <circle class="dot" cx="10" cy="37" r="3.6" fill="#FF8176"/>
-    <circle class="dot d2" cx="54" cy="37" r="3.6" fill="#FF8176"/>
+</style>
+<rect x="1" y="1" width="1198" height="336" rx="22" fill="#102328"/>
+<g clip-path="url(#hcp)">
+  <rect width="1200" height="338" fill="url(#g1)"/>
+  <rect width="1200" height="338" fill="url(#g2)"/>
+  <rect width="1200" height="338" fill="url(#g3)"/>
+  <rect y="0" width="1200" height="3.5" fill="url(#fmG)"/>
+  <rect class="swp" y="0" width="240" height="3.5" fill="#FFF" fill-opacity=".6"/>
+</g>
+<rect x="1" y="1" width="1198" height="336" rx="22" fill="none" stroke="#406068" stroke-width="1.2"/>
+<g transform="translate(866, 52)">
+  <svg x="20" y="6" width="240" height="190" viewBox="0 0 64 52" overflow="visible">
+    <path d="M10 35 C16 20 24 20 32 35" fill="none" stroke="#2A474D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 35 C40 20 48 20 54 35" fill="none" stroke="#2A474D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M10 35 C16 20 24 20 32 35" class="mflow" fill="none" stroke="#56D4C3" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 35 C40 20 48 20 54 35" class="mflow" fill="none" stroke="#7AD692" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle class="dot" cx="10" cy="35" r="2.8" fill="#FF8176"/>
+    <circle class="dot d1" cx="32" cy="35" r="2.2" fill="#FFC05A"/>
+    <circle class="dot d2" cx="54" cy="35" r="2.8" fill="#FF8176"/>
   </svg>
-  <rect x="34" y="218" width="178" height="34" rx="17" fill="#102328" stroke="#406068" stroke-width="1"/>
-  <circle class="dot d1" cx="54" cy="235" r="4" fill="#7AD692"/>
-  <text x="68" y="239.2" fill="#F6F8F2" font-family="IBM Plex Mono,monospace" font-size="11" font-weight="600">SOLO LOCAL · ACTIVO</text>
-</g></g>
-<g transform="translate(64,50)"><svg width="46" height="46" viewBox="0 0 64 64"><path d="M10 37 C16 22 24 22 32 37" fill="none" stroke="#56D4C3" stroke-width="7" stroke-linecap="round"/><path d="M32 37 C40 22 48 22 54 37" fill="none" stroke="#56D4C3" stroke-width="7" stroke-linecap="round"/><circle cx="10" cy="37" r="3.6" fill="#FF8176"/><circle cx="54" cy="37" r="3.6" fill="#FF8176"/></svg><text x="58" y="33" fill="#F6F8F2" font-family="Bricolage Grotesque,system-ui,sans-serif" font-size="30" font-weight="700" letter-spacing="-0.6">FinMentor</text></g>
-<text x="64" y="136" fill="#56D4C3" font-family="IBM Plex Mono,monospace" font-size="12" font-weight="600" letter-spacing="2.2">FINANZAS PERSONALES PRIVADAS</text>
-<text x="64" y="182" fill="#F6F8F2" font-family="Bricolage Grotesque,system-ui,sans-serif" font-size="34" font-weight="700" letter-spacing="-0.8">Tu dinero, organizado según tus días de pago.</text>
-<text x="64" y="220" fill="#B2C6C8" font-family="DM Sans,system-ui,sans-serif" font-size="17">Sin contraseñas bancarias. Funciona sin internet. Español e inglés.</text><g transform="translate(64,270)"><rect width="168" height="34" rx="17" fill="#17343A" stroke="#406068"/><circle class="dot " cx="18" cy="17" r="4" fill="#56D4C3"/><text x="30" y="21.5" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Sin acceso bancario</text></g><g transform="translate(246,270)"><rect width="162" height="34" rx="17" fill="#17343A" stroke="#406068"/><circle class="dot d1" cx="18" cy="17" r="4" fill="#7AD692"/><text x="30" y="21.5" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Ciclos reales</text></g><g transform="translate(422,270)"><rect width="172" height="34" rx="17" fill="#17343A" stroke="#406068"/><circle class="dot d2" cx="18" cy="17" r="4" fill="#FFC05A"/><text x="30" y="21.5" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Planes de deuda</text></g><g transform="translate(608,270)"><rect width="168" height="34" rx="17" fill="#17343A" stroke="#406068"/><circle class="dot " cx="18" cy="17" r="4" fill="#FF8176"/><text x="30" y="21.5" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Español e inglés</text></g></svg>
+  <line x1="60" y1="186" x2="220" y2="186" stroke="#2A474D" stroke-width="1" stroke-dasharray="3 5"/>
+  <rect x="58" y="206" width="164" height="30" rx="15" fill="#17343A" stroke="#2A474D" stroke-width="1"/>
+  <circle class="dot d1" cx="76" cy="221" r="3.5" fill="#7AD692"/>
+  <text x="89" y="225" fill="#B2C6C8" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="600">SOLO LOCAL · ACTIVO</text>
+</g>
+<g transform="translate(64,46)"><svg width="42" height="42" viewBox="0 0 64 64"><path d="M10 37 C16 22 24 22 32 37" fill="none" stroke="#56D4C3" stroke-width="7" stroke-linecap="round"/><path d="M32 37 C40 22 48 22 54 37" fill="none" stroke="#56D4C3" stroke-width="7" stroke-linecap="round"/><circle cx="10" cy="37" r="3.6" fill="#FF8176"/><circle cx="54" cy="37" r="3.6" fill="#FF8176"/></svg><text x="54" y="30" fill="#F6F8F2" font-family="Bricolage Grotesque,system-ui,sans-serif" font-size="28" font-weight="700" letter-spacing="-0.6">FinMentor</text></g>
+<text x="64" y="130" fill="#56D4C3" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="600" letter-spacing="2.2">FINANZAS PERSONALES PRIVADAS</text>
+<text x="64" y="176" fill="#F6F8F2" font-family="Bricolage Grotesque,system-ui,sans-serif" font-size="34" font-weight="700" letter-spacing="-0.8">Tu dinero, organizado según tus días de pago.</text>
+<text x="64" y="214" fill="#B2C6C8" font-family="DM Sans,system-ui,sans-serif" font-size="16.5">Sin contraseñas bancarias. Funciona sin internet. Español e inglés.</text><g transform="translate(64,262)"><rect width="166" height="32" rx="16" fill="#17343A" stroke="#2A474D" stroke-width="1"/><circle class="dot " cx="16" cy="16" r="3.6" fill="#56D4C3"/><text x="28" y="20.2" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="12.5" font-weight="500">Sin acceso bancario</text></g><g transform="translate(244,262)"><rect width="160" height="32" rx="16" fill="#17343A" stroke="#2A474D" stroke-width="1"/><circle class="dot d1" cx="16" cy="16" r="3.6" fill="#7AD692"/><text x="28" y="20.2" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="12.5" font-weight="500">Ciclos reales</text></g><g transform="translate(418,262)"><rect width="156" height="32" rx="16" fill="#17343A" stroke="#2A474D" stroke-width="1"/><circle class="dot d2" cx="16" cy="16" r="3.6" fill="#FFC05A"/><text x="28" y="20.2" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="12.5" font-weight="500">Planes de deuda</text></g><g transform="translate(588,262)"><rect width="168" height="32" rx="16" fill="#17343A" stroke="#2A474D" stroke-width="1"/><circle class="dot " cx="16" cy="16" r="3.6" fill="#FF8176"/><text x="28" y="20.2" fill="#F6F8F2" font-family="DM Sans,system-ui,sans-serif" font-size="12.5" font-weight="500">Español e inglés</text></g></svg>

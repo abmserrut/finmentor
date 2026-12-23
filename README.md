@@ -13,10 +13,7 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml/badge.svg?style=flat-square"></a>
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-086C75?style=flat-square">
-  <img alt="Offline PWA" src="https://img.shields.io/badge/PWA-offline%20ready-297A4D?style=flat-square">
-  <img alt="Zero bank logins" src="https://img.shields.io/badge/privacy-zero%20bank%20logins-18343B?style=flat-square">
+  <a href="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml/badge.svg?style=flat-square" height="26"></a>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ver-en-dark.svg"><img alt="v0.1.0" src="docs/assets/readme/badge-ver-en-light.svg" width="76" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-pwa-en-dark.svg"><img alt="Offline PWA" src="docs/assets/readme/badge-pwa-en-light.svg" width="112" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-priv-en-dark.svg"><img alt="Zero bank logins" src="docs/assets/readme/badge-priv-en-light.svg" width="138" height="28"></picture>
 </p>
 
 <br>
