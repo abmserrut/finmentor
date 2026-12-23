@@ -90,7 +90,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   const response = latestExchange?.response ?? null;
   const lastAsked = latestExchange?.question ?? '';
 
-  const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments, mode);
+  const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments, mode, profile.payCycle);
   const contextLabel = WORKSPACE_TAB_CONTEXT_LABELS[activeTab][lang];
   const modeCopy = {
     concept_teacher: {

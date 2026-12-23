@@ -1,5 +1,6 @@
 import type {
   AnnualPaymentsCount,
+  PayCycle,
   CountryPresetCode,
   LanguageCode,
   MentorMode,
@@ -395,19 +396,33 @@ function getModeSpecificTutorPrompts(
   countryCode: CountryPresetCode,
   annualPayments: AnnualPaymentsCount | undefined,
   mode: MentorMode,
+  payCycle?: PayCycle,
 ): ContextualTutorPrompt[] {
   const preset = getCountryPayrollPreset(countryCode);
   const effectivePayments = annualPayments ?? preset.defaultAnnualPayments;
   const topicEs = TUTOR_SCREEN_TOPICS[tab].es;
   const topicEn = TUTOR_SCREEN_TOPICS[tab].en;
+  const hasPanamaThirteenth = countryCode === 'PA' && effectivePayments === 13;
   const scheduleEs =
-    countryCode === 'PA' && effectivePayments === 13
-      ? `13 pagos al año en ${preset.countryLabel.es}, incluido el décimo tercer mes`
-      : `${effectivePayments} pagos al año en ${preset.countryLabel.es}`;
+    payCycle === 'biweekly'
+      ? `pagos bisemanales (26 pagos al año) en ${preset.countryLabel.es}`
+      : payCycle === 'quincenal'
+        ? hasPanamaThirteenth
+          ? `pago quincenal (24 pagos al año y décimo tercer mes) en ${preset.countryLabel.es}`
+          : `pago quincenal (24 pagos al año) en ${preset.countryLabel.es}`
+        : hasPanamaThirteenth
+          ? `13 pagos al año en ${preset.countryLabel.es}, incluido el décimo tercer mes`
+          : `${effectivePayments} pagos al año en ${preset.countryLabel.es}`;
   const scheduleEn =
-    countryCode === 'PA' && effectivePayments === 13
-      ? `13 payments per year in ${preset.countryLabel.en}, including the 13th-month bonus`
-      : `${effectivePayments} payments per year in ${preset.countryLabel.en}`;
+    payCycle === 'biweekly'
+      ? `bi-weekly pay (26 pays per year) in ${preset.countryLabel.en}`
+      : payCycle === 'quincenal'
+        ? hasPanamaThirteenth
+          ? `semi-monthly pay (24 pays per year plus the 13th-month bonus) in ${preset.countryLabel.en}`
+          : `semi-monthly pay (24 pays per year) in ${preset.countryLabel.en}`
+        : hasPanamaThirteenth
+          ? `13 payments per year in ${preset.countryLabel.en}, including the 13th-month bonus`
+          : `${effectivePayments} payments per year in ${preset.countryLabel.en}`;
   const idPrefix = `${tab}_${mode}`;
 
   if (mode === 'concept_teacher') {
@@ -487,9 +502,10 @@ export function getContextualTutorPrompts(
   countryCode: CountryPresetCode,
   annualPayments?: AnnualPaymentsCount,
   mode?: MentorMode,
+  payCycle?: PayCycle,
 ): ContextualTutorPrompt[] {
   return mode
-    ? getModeSpecificTutorPrompts(tab, countryCode, annualPayments, mode)
+    ? getModeSpecificTutorPrompts(tab, countryCode, annualPayments, mode, payCycle)
     : getBaseContextualTutorPrompts(tab, countryCode, annualPayments);
 }
 
