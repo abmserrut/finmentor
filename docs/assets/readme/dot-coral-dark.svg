@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><style>
+.dot{animation:fmP 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes fmP{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none!important}}
+</style><circle class="dot" cx="6" cy="6" r="3.6" fill="#FF8176"/></svg>
