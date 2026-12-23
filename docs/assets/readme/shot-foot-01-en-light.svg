@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 44" width="1200" height="44" role="img" aria-label="Highlights"><defs><linearGradient id="fmG" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#56D4C3"/><stop offset="38%" stop-color="#7AD692"/><stop offset="72%" stop-color="#FFC05A"/><stop offset="100%" stop-color="#FF8176"/></linearGradient></defs><style>
+.flow{stroke-dasharray:6 6;animation:fmF 2.2s linear infinite}
+.mflow{stroke-dasharray:10 12;animation:fmMF 2.8s linear infinite}
+.dot{animation:fmP 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.d1{animation-delay:.9s}.d2{animation-delay:1.7s}
+.swp{animation:fmS 5.2s ease-in-out infinite}
+@keyframes fmF{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@keyframes fmMF{from{stroke-dashoffset:44}to{stroke-dashoffset:0}}
+@keyframes fmP{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:1;transform:scale(1.18)}}
+@keyframes fmS{0%,100%{transform:translateX(-240px);opacity:0}20%{opacity:.8}50%{transform:translateX(1260px);opacity:.8}70%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.flow,.mflow,.dot,.swp{animation:none!important}}
+</style><path d="M1 0 H1199 V28 A15 15 0 0 1 1184 43 H16 A15 15 0 0 1 1 28 Z" fill="#FFFFFF" stroke="#D2D9D4" stroke-width="1.2"/><line x1="310" y1="22" x2="482" y2="22" stroke="#DFE5E0" stroke-width="2"/><line x1="310" y1="22" x2="482" y2="22" class="flow" stroke="#56D4C3" stroke-width="2" stroke-linecap="round"/><line x1="690" y1="22" x2="862" y2="22" stroke="#DFE5E0" stroke-width="2"/><line x1="690" y1="22" x2="862" y2="22" class="flow" stroke="#7AD692" stroke-width="2" stroke-linecap="round"/><g transform="translate(120,9)"><circle class="dot d0" cx="10" cy="13" r="4.5" fill="#56D4C3"/><text x="24" y="17.5" fill="#18343B" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Payday schedule</text></g><g transform="translate(500,9)"><circle class="dot d1" cx="10" cy="13" r="4.5" fill="#7AD692"/><text x="24" y="17.5" fill="#18343B" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Monthly limits</text></g><g transform="translate(880,9)"><circle class="dot d2" cx="10" cy="13" r="4.5" fill="#FFC05A"/><text x="24" y="17.5" fill="#18343B" font-family="DM Sans,system-ui,sans-serif" font-size="13" font-weight="500">Savings goals</text></g></svg>

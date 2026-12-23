@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 98 28" width="98" height="28" role="img" aria-label="English"><style>
+.flow{stroke-dasharray:6 6;animation:fmF 2.2s linear infinite}
+.mflow{stroke-dasharray:10 12;animation:fmMF 2.8s linear infinite}
+.dot{animation:fmP 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.d1{animation-delay:.9s}.d2{animation-delay:1.7s}
+.swp{animation:fmS 5.2s ease-in-out infinite}
+@keyframes fmF{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+@keyframes fmMF{from{stroke-dashoffset:44}to{stroke-dashoffset:0}}
+@keyframes fmP{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:1;transform:scale(1.18)}}
+@keyframes fmS{0%,100%{transform:translateX(-240px);opacity:0}20%{opacity:.8}50%{transform:translateX(1260px);opacity:.8}70%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.flow,.mflow,.dot,.swp{animation:none!important}}
+</style><rect x="0.75" y="0.75" width="96.5" height="26.5" rx="13.25" fill="#102328" stroke="#2A474D" stroke-width="1.2"/><circle cx="18" cy="14" r="2.6" fill="#406068"/><text x="30" y="18.2" fill="#B2C6C8" font-family="DM Sans,system-ui,sans-serif" font-size="12" font-weight="500">English</text></svg>

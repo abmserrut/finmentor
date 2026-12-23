@@ -1,10 +1,15 @@
 <p align="center">
-  <a href="README.md">English</a> | <strong>Español</strong>
+  <a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pill-en-inactive-dark.svg"><img alt="English" src="docs/assets/readme/pill-en-inactive-light.svg" width="98" height="28"></picture></a>&nbsp;&nbsp;<a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pill-es-active-dark.svg"><img alt="Español" src="docs/assets/readme/pill-es-active-light.svg" width="98" height="28"></picture></a>
 </p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-es-dark.svg">
   <img alt="FinMentor: Tu dinero, organizado según tus días de pago. Sin contraseñas bancarias. Funciona sin internet en español e inglés." src="docs/assets/readme/hero-es-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/stack-es-dark.svg">
+  <img alt="Tecnologías: React 19, TypeScript, Tailwind 4, Vite, FastAPI, Rust + PyO3, PostgreSQL y Playwright." src="docs/assets/readme/stack-es-light.svg" width="100%">
 </picture>
 
 <p align="center">
@@ -22,19 +27,21 @@ https://github.com/user-attachments/assets/80351950-8a1f-4193-ab5a-efcb0490a8d9
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## Qué puedes hacer con FinMentor
+## Qué puedes hacer
 
-- **Organiza según tus días de pago reales:** quincenal (días 15 y 30), bisemanal (cada 14 días) o mensual (12 o 14 pagos al año).
-- **Fija límites mensuales claros:** agrupa vivienda, comida, transporte diario, gasolina ocasional y metas de ahorro en un solo lugar.
-- **Mira cuándo llegas a deuda cero:** compara Avalancha (mayor interés primero) y Bola de nieve (menor saldo primero) lado a lado.
-- **Importa hojas de cálculo en privado:** los archivos se leen dentro de tu navegador y se ocultan datos sensibles automáticamente.
-- **Guarda todo en tu dispositivo:** el modo Solo local bloquea peticiones en línea por completo. Sin contraseñas bancarias.
+| Función | Cómo te ayuda |
+| :--- | :--- |
+| **Días de pago reales** | Organiza tu dinero según pago quincenal (15/30), bisemanal (cada 14 días) o mensual (12 o 14 pagos/año). |
+| **Límites mensuales** | Agrupa vivienda, comida, transporte diario, gasolina ocasional y metas de ahorro en un solo lugar. |
+| **Planificador de deudas** | Compara Avalancha (mayor interés primero) y Bola de nieve (menor saldo primero) lado a lado. |
+| **Importación privada** | Lee hojas de cálculo dentro de tu navegador y oculta datos sensibles automáticamente. |
+| **Modo Solo local** | Bloquea peticiones en línea por defecto sin pedir contraseñas bancarias. |
 
 <br>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/how-it-works-es-dark.svg">
-  <img alt="Cómo funciona FinMentor: 1. Elige tu ciclo de pago, 2. Fija límites mensuales, 3. Ordena tus deudas, 4. Guarda todo en privado." src="docs/assets/readme/how-it-works-es-light.svg" width="100%">
+  <img alt="Cómo funciona FinMentor: 1. Elige tu ciclo, 2. Fija límites mensuales, 3. Ordena tus deudas, 4. Todo en privado." src="docs/assets/readme/how-it-works-es-light.svg" width="100%">
 </picture>
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
@@ -45,7 +52,7 @@ https://github.com/user-attachments/assets/80351950-8a1f-4193-ab5a-efcb0490a8d9
 
 Mira cómo se reparte cada pago entre gastos fijos, transporte diario, gasolina de fin de semana y metas de ahorro.
 
-<img src="docs/assets/readme/es/01-pay-cycles.jpg" alt="Vista general de FinMentor en español mostrando reparto del pago, límites mensuales y metas de ahorro" width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-01-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-01-es-light.svg" width="100%"></picture><br><img alt="Vista general de FinMentor en español mostrando reparto del pago, límites mensuales y metas de ahorro" src="docs/assets/readme/es/01-pay-cycles.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-01-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-01-es-light.svg" width="100%"></picture>
 
 <br>
 
@@ -53,7 +60,7 @@ Mira cómo se reparte cada pago entre gastos fijos, transporte diario, gasolina 
 
 Compara velocidad e intereses totales entre Avalancha y Bola de nieve antes de hacer un abono extra a cualquier tarjeta o préstamo.
 
-<img src="docs/assets/readme/es/02-debt-simulator.jpg" alt="Planificador de deudas de FinMentor en español comparando Avalancha y Bola de nieve" width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-02-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-02-es-light.svg" width="100%"></picture><br><img alt="Planificador de deudas de FinMentor en español comparando Avalancha y Bola de nieve" src="docs/assets/readme/es/02-debt-simulator.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-02-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-02-es-light.svg" width="100%"></picture>
 
 <br>
 
@@ -68,15 +75,17 @@ Compara velocidad e intereses totales entre Avalancha y Bola de nieve antes de h
 
 Empieza al instante con perfiles de ejemplo o con tus propios números. Exporta respaldos, borra tus datos en un clic y mantén activo el modo Solo local.
 
-<img src="docs/assets/readme/es/03-privacy-vault.jpg" alt="Bóveda de privacidad de FinMentor en español con modo Solo local, respaldo local y borrado en un clic" width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-es-light.svg" width="100%"></picture><br><img alt="Bóveda de privacidad de FinMentor en español con modo Solo local, respaldo local y borrado en un clic" src="docs/assets/readme/es/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-es-light.svg" width="100%"></picture>
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## Privacidad y aviso importante
 
-- **Sin contraseñas bancarias:** FinMentor nunca pide claves de banco, números de tarjeta ni enlaces directos a cuentas.
-- **Solo local por defecto:** todos tus registros permanecen en tu navegador salvo que actives sincronización opcional más adelante.
-- **Simulaciones educativas únicamente:** FinMentor no ofrece asesoría financiera, fiscal, legal ni de inversión regulada.
+| Garantía | Qué significa |
+| :--- | :--- |
+| **Sin contraseñas bancarias** | FinMentor nunca pide claves de banco, números de tarjeta ni enlaces directos a cuentas. |
+| **Solo local por defecto** | Tus registros permanecen en tu navegador salvo que actives sincronización opcional más adelante. |
+| **Simulaciones educativas** | No ofrece asesoría financiera, fiscal, legal ni de inversión regulada. |
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
@@ -94,15 +103,22 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:3000` (visitantes nuevos ven la página pública; usuarios que regresan o usan la PWA instalada entran directo a `/app`).
+### Suite de verificación
 
-### Verificación
+```bash
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
 
-- `npm run lint` (revisión de TypeScript)
-- `npm test` (148 pruebas unitarias en 19 suites)
-- `npm run build` (Vite + PWA, `dist` bajo 4 MB, videos fuera del precaché del Service Worker)
-- `npm run test:e2e` (32 pruebas Playwright en escritorio y móvil 360px, WCAG 2.1 AA con axe-core)
-- Backend y núcleo en CI: Rust (`crates/finmentor-core`), pruebas doradas en Python y FastAPI + PostgreSQL 16 (`services/api`)
+| Revisión | Qué valida | Estado |
+| :--- | :--- | :--- |
+| `npm run lint` | Revisión estricta de TypeScript | En verde |
+| `npm test` | 148 pruebas unitarias en 19 suites | En verde |
+| `npm run build` | Bundle Vite + PWA (`dist` bajo 4 MB, videos fuera del precaché) | En verde |
+| `npm run test:e2e` | 32 pruebas Playwright (escritorio y móvil 360px, WCAG 2.1 AA) | En verde |
+| Backend y núcleo en CI | Rust (`crates/finmentor-core`), vectores dorados Python, FastAPI + PostgreSQL 16 | En verde |
 
 ### Hoja de ruta
 
