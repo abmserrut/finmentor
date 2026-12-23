@@ -18,13 +18,13 @@
 
 <br>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="11"></picture>&nbsp;Watch FinMentor in action
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Watch FinMentor in action
 
 https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="11"></picture>&nbsp;What you can do
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;What you can do
 
 | Feature | How it helps |
 | :--- | :--- |
@@ -43,9 +43,9 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="11"></picture>&nbsp;A closer look
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;A closer look
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="9"></picture>&nbsp;Real pay cycles and monthly spending limits
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Real pay cycles and monthly spending limits
 
 Track how every paycheck divides across fixed bills, daily commute, occasional fuel, and personal savings goals.
 
@@ -53,7 +53,7 @@ Track how every paycheck divides across fixed bills, daily commute, occasional f
 
 <br>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="9"></picture>&nbsp;Debt payoff planner
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Debt payoff planner
 
 Compare payoff speed and total interest between Avalanche and Snowball before putting an extra dollar toward any card or loan.
 
@@ -68,7 +68,7 @@ Compare payoff speed and total interest between Avalanche and Snowball before pu
 
 <br>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="9"></picture>&nbsp;Private vault on your device
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Private vault on your device
 
 Start instantly with sample profiles or your own numbers. Export backups, erase local data in one click, and keep Local-Only mode on anytime.
 
@@ -76,7 +76,7 @@ Start instantly with sample profiles or your own numbers. Export backups, erase 
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="11"></picture>&nbsp;Privacy and disclaimers
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Privacy and disclaimers
 
 | Guarantee | What it means |
 | :--- | :--- |
@@ -86,21 +86,21 @@ Start instantly with sample profiles or your own numbers. Export backups, erase 
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="11"></picture>&nbsp;For developers
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;For developers
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/architecture-en-dark.svg">
   <img alt="FinMentor architecture flow: Browser PWA to FastAPI plus Rust PyO3 calculation engine to optional PostgreSQL and AI router." src="docs/assets/readme/architecture-en-light.svg" width="100%">
 </picture>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="9"></picture>&nbsp;Quick start
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Quick start
 
 ```bash
 npm install
 npm run dev
 ```
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="9"></picture>&nbsp;Verification suite
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Verification suite
 
 ```bash
 npm run lint
@@ -117,7 +117,7 @@ npm run test:e2e
 | `npm run test:e2e` | 32 Playwright checks (desktop & 360px mobile, WCAG 2.1 AA) | Passing |
 | CI backend & core | Rust (`crates/finmentor-core`), Python golden vectors, FastAPI + PostgreSQL 16 | Passing |
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="9"></picture>&nbsp;Roadmap
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Roadmap
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
