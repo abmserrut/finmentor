@@ -1,10 +1,15 @@
 <p align="center">
-  <strong>English</strong> | <a href="README.es.md">Español</a>
+  <a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pill-en-active-dark.svg"><img alt="English" src="docs/assets/readme/pill-en-active-light.svg" width="98" height="28"></picture></a>&nbsp;&nbsp;<a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pill-es-inactive-dark.svg"><img alt="Español" src="docs/assets/readme/pill-es-inactive-light.svg" width="98" height="28"></picture></a>
 </p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-en-dark.svg">
   <img alt="FinMentor: Your money, organized around real paydays. No bank passwords. Works offline in English and Spanish." src="docs/assets/readme/hero-en-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/stack-en-dark.svg">
+  <img alt="Built with React 19, TypeScript, Tailwind 4, Vite, FastAPI, Rust + PyO3, PostgreSQL, and Playwright." src="docs/assets/readme/stack-en-light.svg" width="100%">
 </picture>
 
 <p align="center">
@@ -22,13 +27,15 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## What you can do with FinMentor
+## What you can do
 
-- **Plan around real paydays:** semi-monthly (days 15 and 30), bi-weekly (every 14 days), or monthly (12 or 14 payments per year).
-- **Set monthly spending limits:** organize housing, groceries, daily transit, weekend fuel, and savings goals in one clear place.
-- **See when debts reach zero:** compare Avalanche (highest interest rate first) and Snowball (smallest balance first) side by side.
-- **Import spreadsheets privately:** files are read right inside your browser with account details removed automatically.
-- **Keep everything on your device:** Local-Only mode blocks online requests completely. Zero bank passwords required.
+| Feature | How it helps |
+| :--- | :--- |
+| **Real paydays** | Plan around semi-monthly (15/30), bi-weekly (every 14 days), or monthly (12 or 14 payments/yr). |
+| **Monthly spending limits** | Organize housing, groceries, daily transit, occasional fuel, and savings goals in one place. |
+| **Debt payoff planner** | Compare Avalanche (highest interest first) and Snowball (smallest balance first) side by side. |
+| **Private spreadsheet import** | Files are parsed inside your browser with account details removed automatically. |
+| **Local-Only privacy** | Blocks all online requests by default with zero bank logins required. |
 
 <br>
 
@@ -45,7 +52,7 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 Track how every paycheck divides across fixed bills, daily commute, occasional fuel, and personal savings goals.
 
-<img src="docs/assets/readme/en/01-pay-cycles.jpg" alt="FinMentor overview showing a real paycheck breakdown, monthly spending limits, and savings goals" width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-01-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-01-en-light.svg" width="100%"></picture><br><img alt="FinMentor overview showing a real paycheck breakdown, monthly spending limits, and savings goals" src="docs/assets/readme/en/01-pay-cycles.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-01-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-01-en-light.svg" width="100%"></picture>
 
 <br>
 
@@ -53,7 +60,7 @@ Track how every paycheck divides across fixed bills, daily commute, occasional f
 
 Compare payoff speed and total interest between Avalanche and Snowball before putting an extra dollar toward any card or loan.
 
-<img src="docs/assets/readme/en/02-debt-simulator.jpg" alt="FinMentor debt payoff planner comparing Avalanche and Snowball strategies side by side" width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-02-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-02-en-light.svg" width="100%"></picture><br><img alt="FinMentor debt payoff planner comparing Avalanche and Snowball strategies side by side" src="docs/assets/readme/en/02-debt-simulator.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-02-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-02-en-light.svg" width="100%"></picture>
 
 <br>
 
@@ -68,15 +75,17 @@ Compare payoff speed and total interest between Avalanche and Snowball before pu
 
 Start instantly with sample profiles or your own numbers. Export backups, erase local data in one click, and keep Local-Only mode on anytime.
 
-<img src="docs/assets/readme/en/03-privacy-vault.jpg" alt="FinMentor privacy vault with Local-Only mode, local backup export, and one-click data removal" width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-en-light.svg" width="100%"></picture><br><img alt="FinMentor privacy vault with Local-Only mode, local backup export, and one-click data removal" src="docs/assets/readme/en/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-en-light.svg" width="100%"></picture>
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## Privacy and honest disclaimers
+## Privacy and disclaimers
 
-- **Zero bank logins:** FinMentor never asks for banking credentials, card numbers, or direct bank links.
-- **Local-Only by default:** all saved records stay in your browser unless you explicitly choose optional server sync later.
-- **Educational simulations only:** FinMentor does not provide regulated financial, tax, legal, or investment advice.
+| Guarantee | What it means |
+| :--- | :--- |
+| **Zero bank logins** | FinMentor never asks for banking credentials, card numbers, or direct bank links. |
+| **Local-Only by default** | All saved records stay in your browser unless you explicitly enable optional sync later. |
+| **Educational simulations only** | Not regulated financial, tax, legal, or investment advice. |
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
@@ -94,15 +103,22 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` (new visitors see the public landing page; returning users and installed PWAs open `/app` directly).
+### Verification suite
 
-### Verification
+```bash
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
 
-- `npm run lint` (TypeScript check)
-- `npm test` (148 unit tests across 19 suites)
-- `npm run build` (Vite + PWA, `dist` under 4 MB, videos excluded from Service Worker precache)
-- `npm run test:e2e` (32 Playwright checks on desktop and 360px mobile, WCAG 2.1 AA with axe-core)
-- Backend & core CI: Rust (`crates/finmentor-core`), Python golden fixture tests, and FastAPI + PostgreSQL 16 (`services/api`)
+| Check | What it verifies | Current status |
+| :--- | :--- | :--- |
+| `npm run lint` | TypeScript strict type checking | Passing |
+| `npm test` | 148 unit tests across 19 suites | Passing |
+| `npm run build` | Vite + PWA bundle (`dist` under 4 MB, videos excluded from precache) | Passing |
+| `npm run test:e2e` | 32 Playwright checks (desktop & 360px mobile, WCAG 2.1 AA) | Passing |
+| CI backend & core | Rust (`crates/finmentor-core`), Python golden vectors, FastAPI + PostgreSQL 16 | Passing |
 
 ### Roadmap
 
