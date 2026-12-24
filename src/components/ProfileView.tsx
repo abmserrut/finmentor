@@ -70,7 +70,7 @@ const PROFILE_SECTIONS: ProfileSection[] = ['account', 'preferences', 'about'];
 const PRIORITIES: Record<MonthlyPriority, {es: string; en: string}> = {
   emergency_buffer: {es: 'Colchón de emergencia', en: 'Emergency cushion'},
   debt_control: {es: 'Bajar deudas caras', en: 'Reduce high APR debt'},
-  category_envelopes: {es: 'Controlar sobres', en: 'Track envelopes'},
+  category_envelopes: {es: 'Controlar presupuestos por categoría', en: 'Track category budgets'},
   hybrid_commute: {es: 'Transporte y gasolina', en: 'Hybrid commute'},
 };
 
@@ -147,7 +147,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   ];
 
   const notificationChoices: {key: keyof NotificationSettings; label: string}[] = [
-    {key: 'budgetLimitsEnabled', label: es ? 'Límites de sobres (80% / 100%)' : 'Envelope limits (80% / 100%)'},
+    {key: 'budgetLimitsEnabled', label: es ? 'Límites por categoría (80% / 100%)' : 'Category limits (80% / 100%)'},
     {key: 'riskySpendEnabled', label: es ? 'Compras riesgosas y deuda cara' : 'Risky spending and high APR'},
     {key: 'tipsEnabled', label: es ? 'Consejos para estirar tu dinero' : 'Tips to stretch your money'},
     {key: 'soundEnabled', label: es ? 'Sonido suave' : 'Soft chime'},

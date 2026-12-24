@@ -670,7 +670,7 @@ export function generateOfflineMentorResponse(
             ]
           : [
               'Your day-to-day budget always works from the take-home pay that actually hits your account.',
-              'Splitting part of each 13th-month installment (April, August, December) toward debt or savings builds calm quickly.',
+              'Splitting part of each 13th-month installment (April, August, December) toward debt or savings builds progress quickly.',
             ],
     };
   }
@@ -837,7 +837,7 @@ export function generateOfflineMentorResponse(
           : `Estimated buffer today: about ${weeks} weeks of basic bills.`,
       answer:
         lang === 'es'
-          ? 'Cuando estás sin ingresos, tu única prioridad es alargar tus semanas de tranquilidad sin caer en préstamos informales caros. Protege vivienda, comida y transporte para entrevistas; pausa suscripciones y avanza con una acción de $0.'
+          ? 'Cuando estás sin ingresos, tu única prioridad es alargar tus semanas de estabilidad sin caer en préstamos informales caros. Protege vivienda, comida y transporte para entrevistas; pausa suscripciones y avanza con una acción de $0.'
           : 'While between jobs, your main priority is extending your weeks of breathing room without turning to costly cash advances. Protect housing, groceries, and interview transit while taking simple $0 starter steps.',
       keyTakeaways:
         lang === 'es'

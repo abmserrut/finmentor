@@ -282,7 +282,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       eyebrow: 'Private money clarity, bank-free',
       titleLines: ['Your pay.', 'Your plan.', 'Your device.'],
       description:
-        'FinMentor turns real pay rhythms, everyday spending, and debt choices into calm, exact next steps. No bank logins. Ever.',
+        'FinMentor turns real pay rhythms, everyday spending, and debt choices into clear, exact next steps. No bank logins. Ever.',
       promptLabel: 'Ask FinMentor anything',
       promptButton: 'Open Tutor',
       promptNote: 'Opens the Tutor workspace in the app. Nothing you type here is sent or saved.',
@@ -326,7 +326,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       chapters: [
         {time: '0:00', label: 'Zero bank logins'},
         {time: '0:03', label: 'Six realistic profiles'},
-        {time: '0:06', label: 'Pay cycles and envelopes'},
+        {time: '0:06', label: 'Pay cycles and category budgets'},
         {time: '0:09', label: 'Local spreadsheet import'},
         {time: '0:11', label: 'Avalanche vs Snowball'},
         {time: '0:13', label: 'Contextual Tutor'},
@@ -342,7 +342,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         },
         {
           time: '0:06',
-          text: 'Plan real pay cycles, category envelopes, and savings goals.',
+          text: 'Plan real pay cycles, category budgets, and savings goals.',
         },
         {
           time: '0:13',
@@ -357,7 +357,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     },
     manifesto: {
       kicker: 'The idea',
-      title: 'Money clarity should feel calm, private, and yours.',
+      title: 'Money clarity should feel steady, private, and yours.',
       paragraphs: [
         'Most money tools ask for a bank password before showing one useful number. FinMentor starts somewhere quieter: your real pay cycle, your own numbers, and math you can inspect.',
         'Every calculation runs in tested, repeatable code on your device. The Tutor explains ideas in everyday words and never does the arithmetic behind your plan.',
@@ -365,7 +365,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       pillars: [
         {
           title: 'Control you can inspect',
-          body: 'See each deduction, envelope, and payoff curve with the numbers behind it.',
+          body: 'See each deduction, category limit, and payoff curve with the numbers behind it.',
         },
         {
           title: 'Privacy by design',
@@ -386,7 +386,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       liveBadge: 'Live calculation',
       interactiveBadge: 'Interactive example',
       pipelineLabel: 'How a number moves',
-      pipelineNote: 'One traceable path from your numbers to a calm decision.',
+      pipelineNote: 'One traceable path from your numbers to a clear decision.',
       pipelineAriaLabel:
         'Data path: your data, exact engine, budget, Tutor, decision',
       pipelineNodes: ['Your data', 'Exact engine', 'Budget', 'Tutor', 'Decision'],
@@ -420,7 +420,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     tutorFlow: {
       title: 'Plain-language answers, not money math.',
       description:
-        'Watch a sample question type out, a calm thinking pulse, and a short concept-first reply.',
+        'Watch a sample question type out, a steady thinking pulse, and a short concept-first reply.',
       questionLabel: 'Sample question',
       question: 'What is an emergency fund?',
       thinking: 'Thinking in plain words',
@@ -431,7 +431,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       ],
       conceptRule: 'The Tutor explains concepts. It never calculates money.',
       tutorNote:
-        'Paycheck, budget, envelope, and debt figures always come from the exact calculation functions.',
+        'Paycheck, budget, category limit, and debt figures always come from the exact calculation functions.',
       exampleNote:
         'Example only. This is a fixed sample reply, not live advice.',
       loopLabel: 'Example loop',
@@ -465,9 +465,9 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       loopLabel: 'Example loop',
     },
     envelopesFlow: {
-      title: 'Envelopes that warn you early.',
+      title: 'Category budgets that warn you early.',
       description:
-        'Watch category envelopes fill from real sample transactions and a savings goal move toward its target.',
+        'Watch category budgets fill from real sample transactions and a savings goal move toward its target.',
       periodLabel: 'Sample month',
       rowSpentLabel: 'Spent',
       ofLabel: 'of',
@@ -488,7 +488,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       goalReachedLabel: 'Goal reached',
       goalInProgressLabel: 'In progress',
       exampleNote:
-        'Example only. Envelope alerts and goal progress come from the same functions used in the app.',
+        'Example only. Category budget alerts and goal progress come from the same functions used in the app.',
       loopLabel: 'Example loop',
     },
     paycheck: {
@@ -536,12 +536,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           number: '02',
           title: 'Understand',
-          body: 'See paycheck deductions, category envelopes, savings goals, and debt payoff curves with plain labels and exact figures.',
+          body: 'See paycheck deductions, category budgets, savings goals, and debt payoff curves with plain labels and exact figures.',
         },
         {
           number: '03',
           title: 'Act',
-          body: 'Adjust an envelope, compare a debt plan, or ask the Tutor for plain words. You decide what changes.',
+          body: 'Adjust a category limit, compare a debt plan, or ask the Tutor for plain words. You decide what changes.',
         },
       ],
     },
@@ -549,7 +549,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: "Who it's for",
       title: 'Built for real pay rhythms.',
       description:
-        'Six everyday situations, one calm workspace. Start from a sample profile or build your own.',
+        'Six everyday situations, one clear workspace. Start from a sample profile or build your own.',
       cards: [
         {
           id: 'salaried',
@@ -569,12 +569,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'students',
           title: 'Students',
-          body: 'Learn what a deduction, an envelope, and an interest rate mean with plain guides you can revisit offline.',
+          body: 'Learn what a deduction, a category limit, and an interest rate mean with plain guides you can revisit offline.',
         },
         {
           id: 'retirees',
           title: 'Retirees and older adults',
-          body: 'Read fixed income, health costs, and low-risk next steps in a calmer, jargon-free workspace.',
+          body: 'Read fixed income, health costs, and low-risk next steps in a simpler, jargon-free workspace.',
         },
         {
           id: 'fresh_start',
@@ -652,7 +652,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     },
     cta: {
       kicker: 'Start quietly',
-      title: 'Start with one calm number.',
+      title: 'Start with one clear number.',
       description:
         'Open the workspace, try a sample profile, or read the privacy screen first. No signup and no bank login.',
       demo: 'Try a sample profile',
@@ -743,7 +743,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       chapters: [
         {time: '0:00', label: 'Cero accesos bancarios'},
         {time: '0:03', label: 'Seis perfiles realistas'},
-        {time: '0:06', label: 'Ciclos de pago y sobres'},
+        {time: '0:06', label: 'Ciclos de pago y presupuestos por categoría'},
         {time: '0:09', label: 'Importación local de hojas'},
         {time: '0:11', label: 'Avalancha vs. Bola de nieve'},
         {time: '0:13', label: 'Tutor contextual'},
@@ -759,7 +759,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         },
         {
           time: '0:06',
-          text: 'Planifica ciclos de pago reales, sobres de categoría y metas de ahorro.',
+          text: 'Planifica ciclos de pago reales, presupuestos por categoría y metas de ahorro.',
         },
         {
           time: '0:13',
@@ -774,15 +774,15 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     },
     manifesto: {
       kicker: 'La idea',
-      title: 'La claridad con el dinero debe sentirse calma, privada y tuya.',
+      title: 'La claridad con el dinero debe sentirse sencilla, privada y tuya.',
       paragraphs: [
-        'Casi todas las herramientas piden la contraseña del banco antes de mostrar un solo número útil. FinMentor empieza en un lugar más tranquilo: tu ciclo real de pago, tus propios números y matemática que puedes revisar.',
+        'Casi todas las herramientas piden la contraseña del banco antes de mostrar un solo número útil. FinMentor empieza en un lugar más sencillo: tu ciclo real de pago, tus propios números y matemática que puedes revisar.',
         'Cada cálculo corre con código probado y repetible en tu equipo. El Tutor explica las ideas con palabras cotidianas y nunca hace la aritmética detrás de tu plan.',
       ],
       pillars: [
         {
           title: 'Control que puedes revisar',
-          body: 'Mira cada descuento, sobre y curva de pago con los números que hay detrás.',
+          body: 'Mira cada descuento, límite por categoría y curva de pago con los números que hay detrás.',
         },
         {
           title: 'Privacidad por diseño',
@@ -803,7 +803,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       liveBadge: 'Cálculo en vivo',
       interactiveBadge: 'Ejemplo interactivo',
       pipelineLabel: 'Cómo se mueve un número',
-      pipelineNote: 'Un camino trazable desde tus números hasta una decisión tranquila.',
+      pipelineNote: 'Un camino trazable desde tus números hasta una decisión clara.',
       pipelineAriaLabel:
         'Ruta de datos: tus datos, motor exacto, presupuesto, Tutor, decisión',
       pipelineNodes: ['Tus datos', 'Motor exacto', 'Presupuesto', 'Tutor', 'Decisión'],
@@ -837,7 +837,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     tutorFlow: {
       title: 'Respuestas en palabras claras, no cuentas de dinero.',
       description:
-        'Mira cómo se escribe una pregunta de ejemplo, una pausa tranquila para pensar y una respuesta breve centrada en el concepto.',
+        'Mira cómo se escribe una pregunta de ejemplo, una pausa sencilla para pensar y una respuesta breve centrada en el concepto.',
       questionLabel: 'Pregunta de ejemplo',
       question: '¿Qué es un fondo de emergencia?',
       thinking: 'Pensando en palabras claras',
@@ -848,7 +848,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       ],
       conceptRule: 'El Tutor explica conceptos. Nunca calcula dinero.',
       tutorNote:
-        'Las cifras de nómina, presupuesto, sobres y deuda siempre salen de las funciones exactas de cálculo.',
+        'Las cifras de nómina, presupuesto, límite por categoría y deuda siempre salen de las funciones exactas de cálculo.',
       exampleNote:
         'Solo ejemplo. Esta es una respuesta fija de muestra, no asesoría en vivo.',
       loopLabel: 'Bucle de ejemplo',
@@ -882,9 +882,9 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       loopLabel: 'Bucle de ejemplo',
     },
     envelopesFlow: {
-      title: 'Sobres que te avisan a tiempo.',
+      title: 'Presupuestos por categoría que te avisan a tiempo.',
       description:
-        'Mira cómo se llenan los sobres por categoría con transacciones reales de ejemplo y cómo una meta de ahorro avanza hacia su objetivo.',
+        'Mira cómo avanzan los presupuestos por categoría con transacciones reales de ejemplo y cómo una meta de ahorro se acerca a su objetivo.',
       periodLabel: 'Mes de ejemplo',
       rowSpentLabel: 'Gastado',
       ofLabel: 'de',
@@ -905,7 +905,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       goalReachedLabel: 'Meta alcanzada',
       goalInProgressLabel: 'En progreso',
       exampleNote:
-        'Solo ejemplo. Las alertas de sobres y el avance de la meta salen de las mismas funciones de la app.',
+        'Solo ejemplo. Las alertas de presupuestos por categoría y el avance de la meta salen de las mismas funciones de la app.',
       loopLabel: 'Bucle de ejemplo',
     },
     paycheck: {
@@ -942,7 +942,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Cómo funciona',
       title: 'Agrega. Entiende. Actúa.',
       description:
-        'Tres pasos serenos en una sola columna clara, pensada para leerse cómodamente en cualquier ancho.',
+        'Tres pasos sencillos en una sola columna clara, pensada para leerse cómodamente en cualquier ancho.',
       lineLabel: 'Avance por los tres pasos',
       steps: [
         {
@@ -953,12 +953,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           number: '02',
           title: 'Entiende',
-          body: 'Mira descuentos de nómina, sobres por categoría, metas de ahorro y curvas de pago de deuda con etiquetas claras y cifras exactas.',
+          body: 'Mira descuentos de nómina, presupuestos por categoría, metas de ahorro y curvas de pago de deuda con etiquetas claras y cifras exactas.',
         },
         {
           number: '03',
           title: 'Actúa',
-          body: 'Ajusta un sobre, compara un plan de deuda o pide al Tutor palabras sencillas. Tú decides qué cambia.',
+          body: 'Ajusta un límite por categoría, compara un plan de deuda o pide al Tutor palabras sencillas. Tú decides qué cambia.',
         },
       ],
     },
@@ -966,7 +966,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Para quién es',
       title: 'Hecho para ritmos reales de pago.',
       description:
-        'Seis situaciones cotidianas, un solo espacio tranquilo. Empieza con un perfil de ejemplo o crea el tuyo.',
+        'Seis situaciones cotidianas, un solo espacio sencillo. Empieza con un perfil de ejemplo o crea el tuyo.',
       cards: [
         {
           id: 'salaried',
@@ -986,12 +986,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'students',
           title: 'Estudiantes',
-          body: 'Aprende qué significan un descuento, un sobre y una tasa de interés con guías sencillas que puedes repasar sin conexión.',
+          body: 'Aprende qué significan un descuento, un límite por categoría y una tasa de interés con guías sencillas que puedes repasar sin conexión.',
         },
         {
           id: 'retirees',
           title: 'Jubilados y adultos mayores',
-          body: 'Lee ingresos fijos, gastos de salud y próximos pasos de bajo riesgo en un espacio más calmo y sin jerga.',
+          body: 'Lee ingresos fijos, gastos de salud y próximos pasos de bajo riesgo en un espacio más sencillo y sin jerga.',
         },
         {
           id: 'fresh_start',
@@ -1068,8 +1068,8 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       ],
     },
     cta: {
-      kicker: 'Empieza con calma',
-      title: 'Empieza con un número tranquilo.',
+      kicker: 'Empieza paso a paso',
+      title: 'Empieza con un número claro.',
       description:
         'Abre el espacio, prueba un perfil de ejemplo o lee primero la pantalla de privacidad. Sin registro y sin acceso bancario.',
       demo: 'Probar un perfil de ejemplo',
