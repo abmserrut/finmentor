@@ -13,7 +13,7 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ci-es-dark.svg"><img alt="CI En verde" src="docs/assets/readme/badge-ci-es-light.svg" width="124" height="28"></picture></a>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ver-es-dark.svg"><img alt="v0.1.0" src="docs/assets/readme/badge-ver-es-light.svg" width="76" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-pwa-es-dark.svg"><img alt="Offline PWA" src="docs/assets/readme/badge-pwa-es-light.svg" width="134" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-priv-es-dark.svg"><img alt="Zero bank logins" src="docs/assets/readme/badge-priv-es-light.svg" width="152" height="28"></picture>
+  <a href="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ci-es-dark.svg"><img alt="CI En verde" src="docs/assets/readme/badge-ci-es-light.svg" width="124" height="28"></picture></a>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ver-es-dark.svg"><img alt="v0.1.0" src="docs/assets/readme/badge-ver-es-light.svg" width="76" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-pwa-es-dark.svg"><img alt="PWA sin internet" src="docs/assets/readme/badge-pwa-es-light.svg" width="134" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-priv-es-dark.svg"><img alt="Sin acceso bancario" src="docs/assets/readme/badge-priv-es-light.svg" width="152" height="28"></picture>
 </p>
 
 <br>
@@ -76,6 +76,17 @@ Empieza al instante con perfiles de ejemplo o con tus propios números. Exporta 
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Para quién es
+
+Seis situaciones cotidianas de dinero, un solo espacio privado. Empieza con un perfil de ejemplo o crea el tuyo.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="public/landing/audiences/salaried.webp" alt="Asalariado revisando el reparto de su pago" width="100%"><br><strong>Asalariados</strong> | <img src="public/landing/audiences/freelancers.webp" alt="Independiente separando costos del negocio e impuestos" width="100%"><br><strong>Independientes</strong> | <img src="public/landing/audiences/families.webp" alt="Familia planificando mercado y metas de ahorro compartidas" width="100%"><br><strong>Familias</strong> |
+| <img src="public/landing/audiences/students.webp" alt="Estudiante aprendiendo conceptos básicos de presupuesto sin conexión" width="100%"><br><strong>Estudiantes</strong> | <img src="public/landing/audiences/retirees.webp" alt="Jubilado revisando ingresos fijos y gastos de salud" width="100%"><br><strong>Jubilados</strong> | <img src="public/landing/audiences/fresh-start.webp" alt="Persona empezando un presupuesto desde un espacio en blanco" width="100%"><br><strong>Nuevos comienzos</strong> |
+
+<p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Privacidad y aviso importante
 
 | Garantía | Qué significa |
@@ -95,12 +106,55 @@ Empieza al instante con perfiles de ejemplo o con tus propios números. Exporta 
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Inicio rápido
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/term-head-es-dark.svg">
+  <img alt="Encabezado de terminal para los comandos de desarrollo de FinMentor" src="docs/assets/readme/svg/term-head-es-light.svg" width="100%">
+</picture>
+
 ```bash
 npm install
 npm run dev
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/tree-es-dark.svg">
+  <img alt="Árbol de directorios del proyecto FinMentor con un comentario breve para cada ruta principal" src="docs/assets/readme/svg/tree-es-light.svg" width="100%">
+</picture>
+
+<details>
+<summary>Árbol de directorios copiable</summary>
+
+```text
+finmentor/
+├─ src/                     # App React 19, landing, componentes y servicios
+├─ services/api/            # Rutas FastAPI, esquemas y pruebas pytest
+├─ crates/finmentor-core/   # Motor matemático en Rust con puente PyO3
+├─ database/migrations/     # Versiones del esquema PostgreSQL con Alembic
+├─ packages/contracts/      # Casos numéricos dorados compartidos
+├─ e2e/                     # Flujos Playwright y pruebas de accesibilidad
+├─ docs/                    # Guías, auditorías y recursos SVG del README
+├─ scripts/                 # Captura y montaje del video de lanzamiento
+├─ public/                  # Iconos PWA, videos y fotos de perfiles
+├─ .github/workflows/       # Matriz CI para web, E2E, Rust y API
+├─ server.ts                # API Express y servidor estático de producción
+├─ package.json             # Comandos de Node, compilación y pruebas
+├─ vite.config.ts           # Configuración Vite, manifiesto PWA y Workbox
+└─ playwright.config.ts     # Proyectos de escritorio y móvil 360px
+```
+
+</details>
+
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Suite de verificación
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/verify-es-dark.svg">
+  <img alt="Tarjeta de la suite de verificación: pruebas unitarias, E2E, API y núcleo Rust, tipos y lint, y presupuesto de compilación PWA en verde" src="docs/assets/readme/svg/verify-es-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/term-head-es-dark.svg">
+  <img alt="Encabezado de terminal para los comandos de verificación de FinMentor" src="docs/assets/readme/svg/term-head-es-light.svg" width="100%">
+</picture>
 
 ```bash
 npm run lint
@@ -109,23 +163,17 @@ npm run build
 npm run test:e2e
 ```
 
-| Revisión | Qué valida | Estado |
-| :--- | :--- | :--- |
-| `npm run lint` | Revisión estricta de TypeScript | En verde |
-| `npm test` | 148 pruebas unitarias en 19 suites | En verde |
-| `npm run build` | Bundle Vite + PWA (`dist` bajo 4 MB, videos fuera del precaché) | En verde |
-| `npm run test:e2e` | 32 pruebas Playwright (escritorio y móvil 360px, WCAG 2.1 AA) | En verde |
-| Backend y núcleo en CI | Rust (`crates/finmentor-core`), vectores dorados Python, FastAPI + PostgreSQL 16 | En verde |
-
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Hoja de ruta
 
-| Fase | Alcance | Estado |
-| :--- | :--- | :--- |
-| Fases 0 a 3 | PWA offline, ciclos reales de pago, planificador de deudas, página pública y videos bilingües | Listo |
-| Siguiente | Fotografías humanas para perfiles y lenguaje cotidiano más claro en toda la app | En curso |
-| Fase 4 | Router opcional de IA híbrida respaldado por los cálculos del motor | Planeado |
-| Fase 5 | Despliegue en producción en Vercel + Render y lanzamiento público | Planeado |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/roadmap-es-dark.svg">
+  <img alt="Hoja de ruta animada de FinMentor de la Fase 1 a la Fase 5: tres fases listas, Fase 4 activa, Fase 5 planeada" src="docs/assets/readme/svg/roadmap-es-light.svg" width="100%">
+</picture>
+
+<p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
+
+<p>&nbsp;</p>
 
 <p align="center">
-  <a href="LICENSE">Licencia MIT</a> · <a href="README.md">Read in English</a>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/pill-mit-es-dark.svg"><img alt="Licencia MIT" src="docs/assets/readme/svg/pill-mit-es-light.svg" width="122" height="28"></picture></a>&nbsp;&nbsp;<a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/pill-footer-en-dark.svg"><img alt="Read in English" src="docs/assets/readme/svg/pill-footer-en-light.svg" width="140" height="28"></picture></a>
 </p>
