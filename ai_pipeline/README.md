@@ -1,0 +1,63 @@
+# FinMentor Phase 4.3 Evaluations and Training Pipeline
+
+This directory contains dataset generation and optional Google Colab fine-tuning notes for the FinMentor Tutor. The repository itself installs no ML training packages and stores no model weights.
+
+## Files
+
+- `evals/cases.jsonl`: 24 bilingual evals (12 English, 12 Spanish), six per pillar: tool arithmetic, RAG grounding, safe refusal, and privacy/PII.
+- `evals/run_evals.py`: CLI for offline evaluation or live API evaluation.
+- `ai_pipeline/build_dataset.py`: fixed-seed builder for the PII-free ChatML dataset.
+- `ai_pipeline/data/train.jsonl`: 36 training records.
+- `ai_pipeline/data/eval.jsonl`: 4 held-out evaluation records.
+- `ai_pipeline/colab_finetune_qwen25.ipynb`: optional Qwen2.5-7B-Instruct LoRA notebook for a Google Colab T4 GPU.
+
+## Dataset mix and split
+
+The builder creates 40 balanced bilingual ChatML records (20 English, 20 Spanish):
+
+- 16 RAG-cited educational explanations (40%): sourced from real `services/api/app/tutor/knowledge/corpus.json` entries with exact title, version, effective date, and source citation.
+- 14 mandatory tool-calling examples (35%): generated from allowlisted FinMentor tools and real `finmentor_core` outputs. No money figures are written by hand.
+- 10 safe refusal, abstention, and privacy examples (25%): investment advice refusal, tax evasion refusal, prompt injection refusal, missing-input abstention, and bank login privacy.
+
+Every record passes `redact_pii()` with zero redactions and zero changes, and a blocked-term scan with zero matches.
+
+The 90/10 split is stratified by category and language with fixed seed 42:
+
+- Train: 36 records (18 English, 18 Spanish), with 14 RAG, 13 tool-calling, and 9 safe refusal records.
+- Held-out eval: 4 records (2 English, 2 Spanish), with 2 RAG, 1 tool-calling, and 1 safe refusal record.
+- User prompts have zero overlap between train and eval.
+
+## Anti-hallucination and safety gates
+
+`evals/run_evals.py --mode offline` uses zero network calls and checks the real PII redactor, tool dispatch layer, RAG retrieval, prompt guardrails, and local-only orchestrator behavior. It fails with a non-zero exit code if any gate fails:
+
+- `pii_redaction_rate`: 100% gate.
+- `local_only_block_rate`: 100% gate.
+- `tool_dispatch_accuracy`: 100% gate.
+- `rag_citation_hit_rate`: at least 90% gate.
+- `refusal_guardrail_coverage`: 100% gate.
+- `banned_term_count`: 0 gate.
+
+## Run the pipeline
+
+From `services/api`:
+
+```bash
+uv run python ../../ai_pipeline/build_dataset.py
+uv run python ../../evals/run_evals.py --mode offline
+```
+
+For a running API endpoint:
+
+```bash
+uv run python ../../evals/run_evals.py --mode api --url http://127.0.0.1:8000
+```
+
+## Optional Colab fine-tuning
+
+1. Evaluate the base model plus tools and RAG with `evals/run_evals.py` first. Fine-tune only if measured evals show a real gap that tools and RAG do not solve.
+2. Open `ai_pipeline/colab_finetune_qwen25.ipynb` in Google Colab with a T4 GPU.
+3. The notebook installs Unsloth, trl, peft, and datasets in the ephemeral Colab runtime only. It never adds ML dependencies to this repository or a local developer environment.
+4. The notebook loads `Qwen/Qwen2.5-7B-Instruct` in 4-bit with LoRA (`r=16`, `lora_alpha=16`), trains on `train.jsonl`, and tracks validation loss on held-out `eval.jsonl`.
+5. A merged q4_k_m GGUF export is roughly 4.5-4.8 GB on disk. Prefer lightweight reuse of an existing local model or the small LoRA adapter so dev laptops stay fast. Ollama import notes are included only for teams that accept the disk cost.
+6. Keep tool dispatch, RAG citations, PII redaction, and local-only blocking in the API layer. Never invent tax rates or laws in examples or answers, and never commit model weights or real personal data.
