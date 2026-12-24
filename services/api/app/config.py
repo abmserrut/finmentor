@@ -22,6 +22,19 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
+    tutor_mode: str = "auto"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen2.5-coder:3b"
+    ollama_timeout_seconds: float = Field(default=30.0, gt=0)
+    tutor_cloud_provider: str = "none"
+    gemini_api_key: str = Field(default="", repr=False)
+    gemini_model: str = "gemini-2.5-flash"
+    groq_api_key: str = Field(default="", repr=False)
+    groq_model: str = "llama-3.3-70b-versatile"
+    tutor_cloud_timeout_seconds: float = Field(default=15.0, gt=0)
+    tutor_temperature: float = Field(default=0.15, ge=0.0)
+    tutor_rate_limit_per_minute: int = Field(default=12, gt=0)
+    tutor_rate_limit_per_day: int = Field(default=60, gt=0)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
