@@ -1313,7 +1313,7 @@ export default function App() {
         {/* Main Viewport */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Compact top bar: app mark on mobile and active page title on desktop. */}
-          <div className="fm-safe-top sticky top-0 z-30 pointer-events-none px-3 pb-1 sm:px-6">
+          <div className="fm-safe-top sticky top-0 z-30 bg-[var(--bg-canvas)] px-3 pt-2 pb-2 sm:px-6">
             <header className="pointer-events-auto flex h-14 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-3 shadow-sm backdrop-blur-md sm:gap-3 sm:px-4">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <button
@@ -1352,7 +1352,7 @@ export default function App() {
                     aria-label={lang === 'es' ? 'Abrir opciones de perfil' : 'Open profile options'}
                     aria-expanded={showDesktopProfileMenu}
                     aria-controls="desktop-profile-menu"
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-transparent hover:border-[var(--border-control)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-full p-[2px] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${showDesktopProfileMenu ? "bg-gradient-to-tr from-[#56D4C3] via-[#7AD692] to-[#FF8176]" : "hover:bg-gradient-to-tr hover:from-[#56D4C3] hover:via-[#7AD692] hover:to-[#FF8176]"}`}
                   >
                     <ProfileAvatar
                       name={getProfileDisplayName(profile, lang)}
@@ -1397,14 +1397,14 @@ export default function App() {
                         <p className="px-2 text-[11px] font-semibold text-[var(--text-secondary)]">
                           {copy.actions.languageGroupLabel}
                         </p>
-                        <div className="mt-1 grid grid-cols-2 gap-1">
+                        <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1">
                           {(['es', 'en'] as const).map((code) => (
                             <button
                               key={code}
                               type="button"
                               onClick={() => handleChangeWorkspaceLanguage(code)}
                               aria-pressed={lang === code}
-                              className={`min-h-[36px] rounded-lg text-xs font-semibold ${lang === code ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]'}`}
+                              className={`min-h-[32px] rounded-lg text-xs font-semibold transition-colors ${lang === code ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'}`}
                             >
                               {code.toUpperCase()}
                             </button>

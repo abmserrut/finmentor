@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {AlertTriangle, Bell, ChevronRight, MessageSquareText, Sparkles, Volume2, VolumeX, X} from 'lucide-react';
+import {AlertTriangle, Bell, BellOff, BellRing, ChevronRight, MessageSquareText, Sparkles, Vibrate, Volume2, VolumeX, X} from 'lucide-react';
 import type {AppState, NotificationSettings, WorkspaceTab} from '../types/finance';
 import {UI_COPY} from '../services/i18nService';
 import {
@@ -27,6 +27,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({state, onUpda
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [seenIds, setSeenIds] = useState<string[]>([]);
   const [perm, setPerm] = useState<BrowserNotifyStatus>(() => getBrowserNotificationPermission());
+  const [prefHint, setPrefHint] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo(
@@ -115,14 +116,72 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({state, onUpda
             ))}
           </div>
           <div className="mt-3 space-y-2 border-t border-[var(--border-hairline)] pt-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => {const v = !prefs.soundEnabled; if (v) playNotificationChime(); onUpdateSettings({...prefs, soundEnabled: v});}} className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--border-control)] px-2 text-[11px] font-medium">{prefs.soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-[var(--accent-emerald)]" /> : <VolumeX className="h-3.5 w-3.5" />}<span>{es ? 'Sonido' : 'Sound'}</span></button>
-              <button type="button" onClick={() => {const v = !prefs.vibrationEnabled; if (v) triggerNotificationVibration(); onUpdateSettings({...prefs, vibrationEnabled: v});}} className={`inline-flex min-h-[34px] items-center rounded-lg border px-2 text-[11px] font-medium ${prefs.vibrationEnabled ? 'border-[var(--accent-emerald)] text-[var(--accent-emerald)]' : 'border-[var(--border-control)]'}`}>{es ? 'Vibrar' : 'Vibrate'}</button>
-              {perm !== 'unsupported' && (
-                <button type="button" onClick={() => void toggleBrowser()} className={`inline-flex min-h-[34px] items-center rounded-lg border px-2 text-[11px] font-medium ${prefs.browserNotificationsEnabled && perm === 'granted' ? 'border-[var(--accent-emerald)] text-[var(--accent-emerald)]' : 'border-[var(--border-control)]'}`}>{es ? 'Aviso dispositivo' : 'Device alerts'}</button>
-              )}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = !prefs.soundEnabled;
+                    if (v) playNotificationChime();
+                    onUpdateSettings({...prefs, soundEnabled: v});
+                    setPrefHint(es ? (v ? 'Sonido: activo' : 'Sonido: silenciado') : (v ? 'Sound: on' : 'Sound: muted'));
+                  }}
+                  onMouseEnter={() => setPrefHint(es ? (prefs.soundEnabled ? 'Sonido: activo' : 'Sonido: silenciado') : (prefs.soundEnabled ? 'Sound: on' : 'Sound: muted'))}
+                  onFocus={() => setPrefHint(es ? (prefs.soundEnabled ? 'Sonido: activo' : 'Sonido: silenciado') : (prefs.soundEnabled ? 'Sound: on' : 'Sound: muted'))}
+                  onMouseLeave={() => setPrefHint(null)}
+                  onBlur={() => setPrefHint(null)}
+                  aria-pressed={prefs.soundEnabled}
+                  aria-label={es ? 'Sonido de alertas' : 'Alert sound'}
+                  title={es ? 'Sonido de alertas' : 'Alert sound'}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${prefs.soundEnabled ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald)]/15 text-[var(--accent-emerald)]' : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-emerald)]/60'}`}
+                >
+                  {prefs.soundEnabled ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const v = !prefs.vibrationEnabled;
+                    if (v) triggerNotificationVibration();
+                    onUpdateSettings({...prefs, vibrationEnabled: v});
+                    setPrefHint(es ? (v ? 'Vibración: activa' : 'Vibración: desactivada') : (v ? 'Vibration: on' : 'Vibration: off'));
+                  }}
+                  onMouseEnter={() => setPrefHint(es ? (prefs.vibrationEnabled ? 'Vibración: activa' : 'Vibración: desactivada') : (prefs.vibrationEnabled ? 'Vibration: on' : 'Vibration: off'))}
+                  onFocus={() => setPrefHint(es ? (prefs.vibrationEnabled ? 'Vibración: activa' : 'Vibración: desactivada') : (prefs.vibrationEnabled ? 'Vibration: on' : 'Vibration: off'))}
+                  onMouseLeave={() => setPrefHint(null)}
+                  onBlur={() => setPrefHint(null)}
+                  aria-pressed={prefs.vibrationEnabled}
+                  aria-label={es ? 'Vibración de alertas' : 'Alert vibration'}
+                  title={es ? 'Vibración de alertas' : 'Alert vibration'}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${prefs.vibrationEnabled ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald)]/15 text-[var(--accent-emerald)]' : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-emerald)]/60'}`}
+                >
+                  <Vibrate className="h-4 w-4" aria-hidden="true" />
+                </button>
+                {perm !== 'unsupported' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextExpected = perm === 'granted' ? !prefs.browserNotificationsEnabled : true;
+                      void toggleBrowser();
+                      setPrefHint(es ? (nextExpected ? 'Aviso en dispositivo: activo' : 'Aviso en dispositivo: desactivado') : (nextExpected ? 'Device alerts: on' : 'Device alerts: off'));
+                    }}
+                    onMouseEnter={() => setPrefHint(es ? (prefs.browserNotificationsEnabled && perm === 'granted' ? 'Aviso en dispositivo: activo' : 'Aviso en dispositivo: desactivado') : (prefs.browserNotificationsEnabled && perm === 'granted' ? 'Device alerts: on' : 'Device alerts: off'))}
+                    onFocus={() => setPrefHint(es ? (prefs.browserNotificationsEnabled && perm === 'granted' ? 'Aviso en dispositivo: activo' : 'Aviso en dispositivo: desactivado') : (prefs.browserNotificationsEnabled && perm === 'granted' ? 'Device alerts: on' : 'Device alerts: off'))}
+                    onMouseLeave={() => setPrefHint(null)}
+                    onBlur={() => setPrefHint(null)}
+                    aria-pressed={prefs.browserNotificationsEnabled && perm === 'granted'}
+                    aria-label={es ? 'Aviso en dispositivo' : 'Device alerts'}
+                    title={es ? 'Aviso en dispositivo' : 'Device alerts'}
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${prefs.browserNotificationsEnabled && perm === 'granted' ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald)]/15 text-[var(--accent-emerald)]' : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:border-[var(--accent-emerald)]/60'}`}
+                  >
+                    {prefs.browserNotificationsEnabled && perm === 'granted' ? <BellRing className="h-4 w-4" aria-hidden="true" /> : <BellOff className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                )}
+              </div>
+              <button type="button" onClick={() => {setOpen(false); onNavigate('profile');}} className="shrink-0 text-[11px] font-semibold text-[var(--accent-emerald)] hover:underline">{es ? 'Más ajustes' : 'More settings'}</button>
             </div>
-            <button type="button" onClick={() => {setOpen(false); onNavigate('profile');}} className="text-[11px] font-semibold text-[var(--accent-emerald)] hover:underline">{es ? 'Configurar en Mi perfil' : 'Configure in My profile'}</button>
+            <p className="min-h-[16px] text-[11px] text-[var(--text-muted)]" aria-live="polite">
+              {prefHint ?? (es ? 'Toca o pasa el cursor sobre un icono para ver su estado.' : 'Tap or hover an icon to see its status.')}
+            </p>
           </div>
         </div>
       )}
