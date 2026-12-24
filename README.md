@@ -76,6 +76,17 @@ Start instantly with sample profiles or your own numbers. Export backups, erase 
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Who it's for
+
+Six everyday money situations, one private workspace. Start from a sample profile or build your own.
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="public/landing/audiences/salaried.webp" alt="Salaried earner reviewing a paycheck plan" width="100%"><br><strong>Salaried earners</strong> | <img src="public/landing/audiences/freelancers.webp" alt="Freelancer separating business costs and taxes" width="100%"><br><strong>Freelancers</strong> | <img src="public/landing/audiences/families.webp" alt="Family planning groceries and shared savings goals" width="100%"><br><strong>Families</strong> |
+| <img src="public/landing/audiences/students.webp" alt="Student learning budgeting basics offline" width="100%"><br><strong>Students</strong> | <img src="public/landing/audiences/retirees.webp" alt="Retiree reading fixed income and health costs" width="100%"><br><strong>Retirees</strong> | <img src="public/landing/audiences/fresh-start.webp" alt="Person starting a budget from a blank workspace" width="100%"><br><strong>Fresh starts</strong> |
+
+<p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Privacy and disclaimers
 
 | Guarantee | What it means |
@@ -95,12 +106,55 @@ Start instantly with sample profiles or your own numbers. Export backups, erase 
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Quick start
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/term-head-en-dark.svg">
+  <img alt="Terminal header for FinMentor developer commands" src="docs/assets/readme/svg/term-head-en-light.svg" width="100%">
+</picture>
+
 ```bash
 npm install
 npm run dev
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/tree-en-dark.svg">
+  <img alt="FinMentor project directory tree with a short role comment for each top-level path" src="docs/assets/readme/svg/tree-en-light.svg" width="100%">
+</picture>
+
+<details>
+<summary>Copyable project directory tree</summary>
+
+```text
+finmentor/
+├─ src/                     # React 19 app, landing, components and services
+├─ services/api/            # FastAPI routers, schemas and pytest tests
+├─ crates/finmentor-core/   # Rust math engine with PyO3 bindings
+├─ database/migrations/     # Alembic PostgreSQL schema versions
+├─ packages/contracts/      # Shared golden numeric fixtures
+├─ e2e/                     # Playwright flows and accessibility checks
+├─ docs/                    # Guides, audits and README SVG assets
+├─ scripts/                 # Launch video capture and render pipeline
+├─ public/                  # PWA icons, videos and audience photos
+├─ .github/workflows/       # CI matrix for web, E2E, Rust and API
+├─ server.ts                # Express API and production static server
+├─ package.json             # Node scripts, build and test commands
+├─ vite.config.ts           # Vite, PWA manifest and Workbox config
+└─ playwright.config.ts     # Desktop and 360px mobile projects
+```
+
+</details>
+
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Verification suite
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/verify-en-dark.svg">
+  <img alt="Verification suite card: unit, E2E, API and Rust core, typecheck and lint, and PWA build budget all passing" src="docs/assets/readme/svg/verify-en-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/term-head-en-dark.svg">
+  <img alt="Terminal header for FinMentor verification commands" src="docs/assets/readme/svg/term-head-en-light.svg" width="100%">
+</picture>
 
 ```bash
 npm run lint
@@ -109,23 +163,13 @@ npm run build
 npm run test:e2e
 ```
 
-| Check | What it verifies | Current status |
-| :--- | :--- | :--- |
-| `npm run lint` | TypeScript strict type checking | Passing |
-| `npm test` | 148 unit tests across 19 suites | Passing |
-| `npm run build` | Vite + PWA bundle (`dist` under 4 MB, videos excluded from precache) | Passing |
-| `npm run test:e2e` | 32 Playwright checks (desktop & 360px mobile, WCAG 2.1 AA) | Passing |
-| CI backend & core | Rust (`crates/finmentor-core`), Python golden vectors, FastAPI + PostgreSQL 16 | Passing |
-
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Roadmap
 
-| Phase | Scope | Status |
-| :--- | :--- | :--- |
-| Phases 0 to 3 | Offline PWA, real pay cycles, debt planner, public landing, bilingual demo videos | Shipped |
-| Next | Human photography for profile cards & plain-language copy polish | In progress |
-| Phase 4 | Optional hybrid AI coaching router backed by verified core math | Planned |
-| Phase 5 | Production deployment on Vercel + Render and public release | Planned |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/roadmap-en-dark.svg">
+  <img alt="Animated FinMentor roadmap from Phase 1 to Phase 5: three phases done, Phase 4 active, Phase 5 planned" src="docs/assets/readme/svg/roadmap-en-light.svg" width="100%">
+</picture>
 
 <p align="center">
-  <a href="LICENSE">MIT License</a> · <a href="README.es.md">Leer en Español</a>
+  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/pill-mit-en-dark.svg"><img alt="MIT License" src="docs/assets/readme/svg/pill-mit-en-light.svg" width="116" height="28"></picture></a>&nbsp;&nbsp;<a href="README.es.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/pill-footer-es-dark.svg"><img alt="Leer en Español" src="docs/assets/readme/svg/pill-footer-es-light.svg" width="140" height="28"></picture></a>
 </p>
