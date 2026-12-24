@@ -13,21 +13,18 @@
 </picture>
 
 <p align="center">
-  <a href="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml/badge.svg?style=flat-square"></a>
-  <img alt="Version 0.1.0" src="https://img.shields.io/badge/version-0.1.0-086C75?style=flat-square">
-  <img alt="Offline PWA" src="https://img.shields.io/badge/PWA-offline%20ready-297A4D?style=flat-square">
-  <img alt="Zero bank logins" src="https://img.shields.io/badge/privacy-zero%20bank%20logins-18343B?style=flat-square">
+  <a href="https://github.com/abmserrut/finmentor/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ci-en-dark.svg"><img alt="CI Passing" src="docs/assets/readme/badge-ci-en-light.svg" width="118" height="28"></picture></a>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-ver-en-dark.svg"><img alt="v0.1.0" src="docs/assets/readme/badge-ver-en-light.svg" width="76" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-pwa-en-dark.svg"><img alt="Offline PWA" src="docs/assets/readme/badge-pwa-en-light.svg" width="112" height="28"></picture>&nbsp;&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/badge-priv-en-dark.svg"><img alt="Zero bank logins" src="docs/assets/readme/badge-priv-en-light.svg" width="138" height="28"></picture>
 </p>
 
 <br>
 
-## Watch FinMentor in action
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Watch FinMentor in action
 
 https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## What you can do
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;What you can do
 
 | Feature | How it helps |
 | :--- | :--- |
@@ -46,9 +43,9 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## A closer look
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;A closer look
 
-### Real pay cycles and monthly spending limits
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Real pay cycles and monthly spending limits
 
 Track how every paycheck divides across fixed bills, daily commute, occasional fuel, and personal savings goals.
 
@@ -56,7 +53,7 @@ Track how every paycheck divides across fixed bills, daily commute, occasional f
 
 <br>
 
-### Debt payoff planner
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Debt payoff planner
 
 Compare payoff speed and total interest between Avalanche and Snowball before putting an extra dollar toward any card or loan.
 
@@ -71,7 +68,7 @@ Compare payoff speed and total interest between Avalanche and Snowball before pu
 
 <br>
 
-### Private vault on your device
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Private vault on your device
 
 Start instantly with sample profiles or your own numbers. Export backups, erase local data in one click, and keep Local-Only mode on anytime.
 
@@ -79,7 +76,7 @@ Start instantly with sample profiles or your own numbers. Export backups, erase 
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## Privacy and disclaimers
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Privacy and disclaimers
 
 | Guarantee | What it means |
 | :--- | :--- |
@@ -89,21 +86,21 @@ Start instantly with sample profiles or your own numbers. Export backups, erase 
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
-## For developers
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;For developers
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/architecture-en-dark.svg">
   <img alt="FinMentor architecture flow: Browser PWA to FastAPI plus Rust PyO3 calculation engine to optional PostgreSQL and AI router." src="docs/assets/readme/architecture-en-light.svg" width="100%">
 </picture>
 
-### Quick start
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Quick start
 
 ```bash
 npm install
 npm run dev
 ```
 
-### Verification suite
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Verification suite
 
 ```bash
 npm run lint
@@ -120,7 +117,7 @@ npm run test:e2e
 | `npm run test:e2e` | 32 Playwright checks (desktop & 360px mobile, WCAG 2.1 AA) | Passing |
 | CI backend & core | Rust (`crates/finmentor-core`), Python golden vectors, FastAPI + PostgreSQL 16 | Passing |
 
-### Roadmap
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Roadmap
 
 | Phase | Scope | Status |
 | :--- | :--- | :--- |

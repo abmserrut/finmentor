@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 40" width="1200" height="40" role="img" aria-label="finmentor.app / deudas"><defs><linearGradient id="fmG" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#56D4C3"/><stop offset="38%" stop-color="#7AD692"/><stop offset="72%" stop-color="#FFC05A"/><stop offset="100%" stop-color="#FF8176"/></linearGradient><clipPath id="hc"><path d="M16 1 H1184 A15 15 0 0 1 1199 16 V40 H1 V16 A15 15 0 0 1 16 1 Z"/></clipPath></defs><style>
 .flow{stroke-dasharray:6 6;animation:fmF 2.2s linear infinite}
-.mflow{stroke-dasharray:10 12;animation:fmMF 2.8s linear infinite}
-.dot{animation:fmP 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.d1{animation-delay:.9s}.d2{animation-delay:1.7s}
-.swp{animation:fmS 5.2s ease-in-out infinite}
+.mflow{stroke-dasharray:8 10;animation:fmMF 2.6s linear infinite}
+.dot{animation:fmP 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.d1{animation-delay:.9s}.d2{animation-delay:1.8s}
+.swp{animation:fmS 5.6s ease-in-out infinite}
 @keyframes fmF{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
-@keyframes fmMF{from{stroke-dashoffset:44}to{stroke-dashoffset:0}}
-@keyframes fmP{0%,100%{opacity:.48;transform:scale(.92)}50%{opacity:1;transform:scale(1.18)}}
-@keyframes fmS{0%,100%{transform:translateX(-240px);opacity:0}20%{opacity:.8}50%{transform:translateX(1260px);opacity:.8}70%{opacity:0}}
+@keyframes fmMF{from{stroke-dashoffset:36}to{stroke-dashoffset:0}}
+@keyframes fmP{0%,100%{opacity:.5;transform:scale(.92)}50%{opacity:1;transform:scale(1.14)}}
+@keyframes fmS{0%,100%{transform:translateX(-240px);opacity:0}20%{opacity:.75}50%{transform:translateX(1260px);opacity:.75}70%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.flow,.mflow,.dot,.swp{animation:none!important}}
-</style><path d="M16 1 H1184 A15 15 0 0 1 1199 16 V40 H1 V16 A15 15 0 0 1 16 1 Z" fill="#FFFFFF" stroke="#D2D9D4" stroke-width="1.2"/><g clip-path="url(#hc)"><rect width="1200" height="3.5" fill="url(#fmG)"/><rect class="swp" width="220" height="3.5" fill="#FFF" fill-opacity=".65"/></g><circle class="dot" cx="24" cy="22" r="4.5" fill="#FF8176"/><circle class="dot d1" cx="40" cy="22" r="4.5" fill="#FFC05A"/><circle class="dot d2" cx="56" cy="22" r="4.5" fill="#7AD692"/><rect x="420" y="9" width="360" height="24" rx="12" fill="#F7F5EF" stroke="#DFE5E0"/><text x="600" y="25" text-anchor="middle" fill="#566B70" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="500">finmentor.app / deudas</text><circle class="dot d1" cx="1018" cy="21" r="4" fill="#086C75"/><text x="1030" y="25" fill="#086C75" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="600" letter-spacing="1.2">COMPARANDO PLANES</text></svg>
+</style><path d="M16 1 H1184 A15 15 0 0 1 1199 16 V40 H1 V16 A15 15 0 0 1 16 1 Z" fill="#FFFFFF"/><g clip-path="url(#hc)"><rect width="1200" height="3" fill="url(#fmG)"/><rect class="swp" width="220" height="3" fill="#FFF" fill-opacity=".6"/></g><path d="M16 1 H1184 A15 15 0 0 1 1199 16 V40 H1 V16 A15 15 0 0 1 16 1 Z" fill="none" stroke="#D2D9D4" stroke-width="1.2"/><circle class="dot" cx="24" cy="22" r="4.2" fill="#FF8176"/><circle class="dot d1" cx="40" cy="22" r="4.2" fill="#FFC05A"/><circle class="dot d2" cx="56" cy="22" r="4.2" fill="#7AD692"/><rect x="420" y="9" width="360" height="24" rx="12" fill="#F7F5EF" stroke="#DFE5E0"/><text x="600" y="25" text-anchor="middle" fill="#566B70" font-family="IBM Plex Mono,monospace" font-size="11.5" font-weight="500">finmentor.app / deudas</text><circle class="dot d1" cx="1014" cy="21" r="3.6" fill="#086C75"/><text x="1026" y="25" fill="#086C75" font-family="IBM Plex Mono,monospace" font-size="10.5" font-weight="600" letter-spacing="1.2">COMPARANDO PLANES</text></svg>
