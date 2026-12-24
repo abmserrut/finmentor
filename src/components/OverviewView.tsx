@@ -146,6 +146,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     return initialEnvelope ? String(initialEnvelope.monthlyLimit) : '';
   });
   const [goalTitle, setGoalTitle] = useState('');
+  const [showGoalForm, setShowGoalForm] = useState(false);
   const [goalTarget, setGoalTarget] = useState('');
   const [goalDeadline, setGoalDeadline] = useState('');
   const [goalAmountDrafts, setGoalAmountDrafts] = useState<Record<string, string>>({});
@@ -199,6 +200,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       ...(goalDeadline ? {deadline: goalDeadline} : {}),
     });
     setGoalTitle('');
+    setShowGoalForm(false);
     setGoalTarget('');
     setGoalDeadline('');
   };
@@ -434,9 +436,24 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   : 'Set a target and update how much you have saved.'}
               </p>
             </div>
-            <AmbientSparkles className="h-5 w-5 text-[var(--accent-ochre)]" />
+            <button
+              type="button"
+              onClick={() => setShowGoalForm((open) => !open)}
+              aria-expanded={showGoalForm}
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-emerald)]"
+            >
+              {showGoalForm ? (
+                <span>{lang === 'es' ? 'Cerrar' : 'Close'}</span>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
+                  <span>{lang === 'es' ? 'Nueva meta' : 'New goal'}</span>
+                </>
+              )}
+            </button>
           </div>
 
+          {showGoalForm && (
           <form onSubmit={handleAddGoal} className="mt-4 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="min-w-0 sm:col-span-2">
               <label htmlFor="savings-goal-title" className="sr-only">
@@ -500,6 +517,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {lang === 'es' ? 'Crear meta' : 'Create goal'}
             </button>
           </form>
+          )}
 
           <div className="mt-4 space-y-3">
             {(state.savingsGoals ?? []).length === 0 ? (

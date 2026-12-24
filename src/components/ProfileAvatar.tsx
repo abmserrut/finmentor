@@ -165,11 +165,12 @@ export const ProfileAvatar: React.FC<{
 
 export const ProfileAvatarPicker: React.FC<{
   name: string;
+  subtitle?: string;
   avatarDataUrl?: string;
   lang: LanguageCode;
   inputId: string;
   onChange: (next: string | undefined) => void;
-}> = ({name, avatarDataUrl, lang, inputId, onChange}) => {
+}> = ({name, subtitle, avatarDataUrl, lang, inputId, onChange}) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [cropSource, setCropSource] = useState<File | string | null>(null);
@@ -218,22 +219,31 @@ export const ProfileAvatarPicker: React.FC<{
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[var(--border-control)] bg-[var(--bg-canvas)] p-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        <ProfileAvatar name={name} avatarDataUrl={avatarDataUrl} size="lg" />
+    <div className="flex min-w-0 flex-col gap-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="shrink-0 rounded-full bg-gradient-to-tr from-[#56D4C3] via-[#7AD692] to-[#FF8176] p-[2px]">
+          <div className="rounded-full bg-[var(--bg-surface)] p-[2px]">
+            <ProfileAvatar name={name} avatarDataUrl={avatarDataUrl} size="xl" />
+          </div>
+        </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[var(--text-primary)]">
-            {lang === 'es' ? 'Tu foto o tus iniciales' : 'Your photo or initials'}
+          <p className="truncate font-display text-lg font-bold tracking-tight text-[var(--text-primary)] sm:text-xl">
+            {name}
           </p>
-          <p id={noteId} className="mt-0.5 text-[11px] leading-snug text-[var(--text-secondary)]">
+          {subtitle && (
+            <p className="mt-0.5 truncate text-xs font-medium text-[var(--text-secondary)]">
+              {subtitle}
+            </p>
+          )}
+          <p id={noteId} className="mt-1 text-[11px] leading-snug text-[var(--text-muted)]">
             {lang === 'es'
-              ? 'Ajusta el zoom y el encuadre aquí. Tu foto nunca se sube a un servidor.'
-              : 'Adjust zoom and framing here. Your photo is never uploaded to a server.'}
+              ? 'Tu foto nunca se sube a un servidor.'
+              : 'Your photo is never uploaded to a server.'}
           </p>
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-2 sm:shrink-0">
+      <div className="flex min-w-0 flex-col gap-2 sm:shrink-0 sm:items-end">
         <input
           ref={inputRef}
           id={inputId}
@@ -244,16 +254,15 @@ export const ProfileAvatarPicker: React.FC<{
           aria-describedby={`${noteId}${error ? ` ${errorId}` : ''}`}
           onChange={(event) => void handleFile(event.target.files?.[0])}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            aria-label={lang === 'es' ? 'Elegir foto' : 'Choose photo'}
+            title={lang === 'es' ? 'Elegir foto' : 'Choose photo'}
+            className="fm-btn-secondary fm-gradient-border inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--accent-emerald)]"
           >
-            <Camera className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-            <span>
-              {lang === 'es' ? 'Elegir foto' : 'Choose photo'}
-            </span>
+            <Camera className="h-4 w-4" aria-hidden="true" />
           </button>
           {avatarDataUrl && (
             <button
@@ -263,10 +272,11 @@ export const ProfileAvatarPicker: React.FC<{
                 setCropSource(avatarDataUrl);
                 setCropOpen(true);
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+              aria-label={lang === 'es' ? 'Ajustar encuadre' : 'Adjust framing'}
+              title={lang === 'es' ? 'Ajustar encuadre' : 'Adjust framing'}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-emerald)]/70"
             >
-              <Crop className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{lang === 'es' ? 'Ajustar' : 'Adjust'}</span>
+              <Crop className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           <button
@@ -276,14 +286,15 @@ export const ProfileAvatarPicker: React.FC<{
               onChange(undefined);
             }}
             disabled={!avatarDataUrl}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-45"
+            aria-label={lang === 'es' ? 'Usar iniciales' : 'Use initials'}
+            title={lang === 'es' ? 'Usar iniciales' : 'Use initials'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-primary)] hover:border-[var(--accent-emerald)]/70 disabled:opacity-40"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{lang === 'es' ? 'Usar iniciales' : 'Use initials'}</span>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         {error && (
-          <p id={errorId} role="status" className="max-w-[260px] text-[11px] text-[var(--accent-terracotta)]">
+          <p id={errorId} role="status" className="max-w-[240px] text-[11px] text-[var(--accent-terracotta)]">
             {error}
           </p>
         )}

@@ -203,19 +203,33 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       {activeSection === 'account' && (
         <div id="profile-panel-account" role="tabpanel" aria-labelledby="profile-tab-account" className="min-w-0 space-y-4">
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
-            <p className="text-xs text-[var(--text-secondary)]">
-              {getProfileDisplayName(profile, lang)} · {getRoleDisplayLabel(profile, lang)}
-            </p>
-            <div className="mt-3">
-              <ProfileAvatarPicker
-                inputId="profile-page-avatar"
-                name={getProfileDisplayName(profile, lang)}
-                avatarDataUrl={profile.avatarDataUrl}
-                lang={lang}
-                onChange={(avatarDataUrl) => onUpdateProfile({avatarDataUrl})}
-              />
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <ProfileAvatarPicker
+              inputId="profile-page-avatar"
+              name={(() => {
+                const raw = getProfileDisplayName(profile, lang);
+                if (lang === 'es' && raw === 'My personal profile') return 'Mi perfil personal';
+                if (lang === 'en' && raw === 'Mi perfil personal') return 'My personal profile';
+                return raw;
+              })()}
+              subtitle={(() => {
+                let raw = getRoleDisplayLabel(profile, lang);
+                if (lang === 'es') {
+                  raw = raw
+                    .replace('Retiree / Older adult', 'Jubilado / Adulto mayor')
+                    .replace('Salaried employee', 'Asalariado')
+                    .replace('Freelancer / Gig / Business', 'Independiente / Conductor / Negocio')
+                    .replace('Student', 'Estudiante')
+                    .replace('Family / Household', 'Familia / Hogar')
+                    .replace('Fresh start', 'Nuevo comienzo')
+                    .replace('Panama', 'Panamá');
+                }
+                return raw;
+              })()}
+              avatarDataUrl={profile.avatarDataUrl}
+              lang={lang}
+              onChange={(avatarDataUrl) => onUpdateProfile({avatarDataUrl})}
+            />
+            <div className="mt-5 grid gap-3 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="pf-name" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {es ? 'Nombre' : 'Display name'}
@@ -437,17 +451,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div id="profile-panel-preferences" role="tabpanel" aria-labelledby="profile-tab-preferences" className="space-y-4">
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
             <h2 className="font-display text-lg font-bold">{es ? 'Idioma y apariencia' : 'Language and appearance'}</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 flex flex-wrap items-end gap-4">
               <div>
                 <p className="text-xs font-medium text-[var(--text-secondary)]">{es ? 'Idioma' : 'Language'}</p>
-                <div role="group" aria-label={UI_COPY[lang].actions.languageGroupLabel} className="mt-1.5 grid grid-cols-2 gap-2">
+                <div role="group" aria-label={UI_COPY[lang].actions.languageGroupLabel} className="mt-1.5 inline-grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1">
                   {(['es', 'en'] as const).map((code) => (
                     <button
                       key={code}
                       type="button"
                       onClick={() => onChangeLanguage(code)}
                       aria-pressed={lang === code}
-                      className={`min-h-[40px] rounded-xl border text-xs font-semibold ${lang === code ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]' : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}
+                      className={`inline-flex h-9 min-w-[64px] items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-colors ${lang === code ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'}`}
                     >
                       {code.toUpperCase()}
                     </button>
@@ -456,17 +470,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
               <div>
                 <p className="text-xs font-medium text-[var(--text-secondary)]">{es ? 'Tema' : 'Theme'}</p>
-                <div role="group" aria-label={es ? 'Tema de la aplicación' : 'App theme'} className="mt-1.5 grid grid-cols-2 gap-2">
+                <div role="group" aria-label={es ? 'Tema de la aplicación' : 'App theme'} className="mt-1.5 inline-grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1">
                   {[
-                    {id: 'light', active: !isDark, label: es ? 'Claro' : 'Light', icon: <Sun className="h-3.5 w-3.5" aria-hidden="true" />},
-                    {id: 'dark', active: isDark, label: es ? 'Oscuro' : 'Dark', icon: <Moon className="h-3.5 w-3.5" aria-hidden="true" />},
+                    {id: 'light', active: !isDark, label: es ? 'Claro' : 'Light', icon: <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />},
+                    {id: 'dark', active: isDark, label: es ? 'Oscuro' : 'Dark', icon: <Moon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />},
                   ].map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => { if (!opt.active) onToggleTheme(); }}
                       aria-pressed={opt.active}
-                      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold ${opt.active ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]' : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'}`}
+                      className={`inline-flex h-9 min-w-[84px] items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition-colors ${opt.active ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)] shadow-sm' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'}`}
                     >
                       {opt.icon}
                       {opt.label}
@@ -475,21 +489,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               </div>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <PWAInstallButton label={UI_COPY[lang].actions.installApp} lang={lang} />
               <button
                 type="button"
                 onClick={onOpenTour}
-                className="fm-btn-secondary inline-flex min-h-[40px] items-center rounded-xl px-3.5 text-xs font-semibold"
+                className="inline-flex h-9 items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--bg-subtle)]"
               >
                 {es ? 'Guía rápida' : 'Quick tour'}
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('privacy')}
-                className="fm-btn-secondary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--bg-subtle)]"
               >
-                <Shield className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                <Shield className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
                 {es ? 'Privacidad y datos' : 'Privacy and data'}
               </button>
             </div>
