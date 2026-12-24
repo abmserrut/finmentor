@@ -1,5 +1,5 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Captions, CaptionsOff, Pause, Play} from 'lucide-react';
+import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
+import {Captions, ChevronDown, Pause, Play} from 'lucide-react';
 import type {LandingCopy, LandingLang} from './landingCopy';
 import {RevealTitle} from './RevealTitle';
 import {useInView, usePrefersReducedMotion} from './useInView';
@@ -62,8 +62,10 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) 
   const [isPlaying, setIsPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(FALLBACK_DURATION_SECONDS);
+  const detailsPanelId = useId();
 
   // Reset playback state cleanly whenever the landing language switches.
   useEffect(() => {
@@ -195,6 +197,23 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) 
     setCaptionsOn((previous) => !previous);
   }, []);
 
+  const seekToChapter = useCallback((time: string) => {
+    const [minutesPart, secondsPart] = time.split(':');
+    const minutes = Number(minutesPart);
+    const seconds = Number(secondsPart);
+    const target = minutes * 60 + seconds;
+    if (!Number.isFinite(target)) return;
+    const video = videoRef.current;
+    if (video) {
+      try {
+        video.currentTime = target;
+      } catch {
+        // Media controls stay usable even if the video is still loading.
+      }
+    }
+    setCurrentTime(target);
+  }, []);
+
   const safeDuration = duration > 0 ? duration : FALLBACK_DURATION_SECONDS;
   const progressPercent = Math.min(
     100,
@@ -234,7 +253,7 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) 
         >
           <div
             ref={inViewRef}
-            className="overflow-hidden rounded-[28px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-2 shadow-[0_30px_90px_-48px_rgba(0,0,0,0.9)]"
+            className="fm-gradient-border rounded-[28px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-2 shadow-[0_30px_90px_-48px_rgba(0,0,0,0.9)]"
           >
             <div className="relative aspect-video overflow-hidden rounded-[22px] border border-[var(--border-hairline)] bg-[var(--fm-canvas)]">
               <video
@@ -273,19 +292,19 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) 
             </div>
 
             <div className="px-1.5 pb-1.5 pt-3 sm:px-2.5">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={togglePlayback}
                   aria-label={playLabel}
-                  className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-transparent bg-[var(--fm-accion)] px-3 text-xs font-semibold text-[var(--fm-tinta-accion)] transition-colors hover:bg-[var(--fm-mint)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+                  title={playLabel}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-transparent bg-[var(--fm-accion)] text-[var(--fm-tinta-accion)] transition-colors hover:bg-[var(--fm-mint)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
                 >
                   {isPlaying ? (
                     <Pause className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <Play className="h-4 w-4" aria-hidden="true" />
                   )}
-                  <span className="hidden sm:inline">{playLabel}</span>
                 </button>
 
                 <div className="min-w-0 flex-1">
@@ -303,7 +322,7 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) 
                     />
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2 text-[11px] leading-none text-[var(--fm-secundario)]">
-                    <span className="font-mono">
+                    <span className="font-mono tabular-nums whitespace-nowrap">
                       {formatTime(currentTime)} / {formatTime(safeDuration)}
                     </span>
                     <span className="hidden truncate sm:inline">
@@ -318,65 +337,94 @@ export const WalkthroughVideo: React.FC<WalkthroughVideoProps> = ({lang, copy}) 
                   aria-label={copy.walkthrough.captionsToggleLabel}
                   aria-pressed={captionsOn}
                   title={copy.walkthrough.captionsToggleLabel}
-                  className={`inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] ${
+                  className={`inline-flex h-9 shrink-0 items-center justify-center rounded-full border px-2.5 text-xs font-semibold tracking-wider transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] ${
                     captionsOn
                       ? 'border-[var(--fm-accion)] bg-[var(--accent-emerald-soft)] text-[var(--fm-accion)]'
                       : 'border-[var(--fm-borde)] bg-[var(--fm-superficie)] text-[var(--fm-secundario)] hover:text-[var(--fm-texto)]'
                   }`}
                 >
-                  {captionsOn ? (
-                    <Captions className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <CaptionsOff className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span className="hidden sm:inline">
-                    {copy.walkthrough.captionsButtonLabel}
+                  <span aria-hidden="true" className={captionsOn ? undefined : 'opacity-60'}>
+                    CC
                   </span>
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
 
-        <div className="mx-auto mt-6 grid max-w-4xl gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--fm-superficie)] p-5">
-            <h3 className="text-xs font-semibold tracking-[0.14em] text-[var(--fm-secundario)] uppercase">
-              {copy.walkthrough.kicker}
-            </h3>
-            <ol className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              {copy.walkthrough.chapters.map((chapter) => (
-                <li key={chapter.time} className="flex items-baseline gap-3 text-sm">
-                  <span className="font-mono text-xs text-[var(--fm-accion)]">
-                    {chapter.time}
-                  </span>
-                  <span className="text-[var(--fm-texto)]">{chapter.label}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--fm-superficie)] p-5">
-            <h3 className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[var(--fm-secundario)] uppercase">
-              <Captions className="h-4 w-4 text-[var(--fm-accion)]" aria-hidden="true" />
-              {copy.walkthrough.captionsTitle}
-            </h3>
-            <ul className="mt-3 space-y-3">
-              {copy.walkthrough.captions.map((caption, index) => (
-                <li
-                  key={caption.time}
-                  className={`grid grid-cols-[2.8rem_1fr] gap-3 text-sm leading-snug ${
-                    index === 0
-                      ? 'text-[var(--fm-texto)]'
-                      : 'text-[var(--fm-secundario)]'
-                  }`}
+              <div className="mt-2 border-t border-[var(--border-hairline)] pt-1.5">
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen((open) => !open)}
+                  aria-expanded={detailsOpen}
+                  aria-controls={detailsPanelId}
+                  className="inline-flex items-center gap-1.5 rounded-full px-1.5 py-1 text-[11px] font-medium text-[var(--fm-secundario)] transition-colors hover:text-[var(--fm-texto)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
                 >
-                  <span className="font-mono text-xs text-[var(--fm-accion)]">
-                    {caption.time}
-                  </span>
-                  <span>{caption.text}</span>
-                </li>
-              ))}
-            </ul>
+                  <span>{copy.walkthrough.chaptersTranscriptLabel}</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                      detailsOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {detailsOpen ? (
+                  <div
+                    id={detailsPanelId}
+                    className="mt-2 grid gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 sm:grid-cols-2"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="text-[10px] font-semibold tracking-[0.14em] text-[var(--fm-secundario)] uppercase">
+                        {copy.walkthrough.kicker}
+                      </h3>
+                      <ol className="mt-2 grid gap-1">
+                        {copy.walkthrough.chapters.map((chapter) => (
+                          <li key={chapter.time}>
+                            <button
+                              type="button"
+                              onClick={() => seekToChapter(chapter.time)}
+                              className="flex w-full items-baseline gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] leading-snug transition-colors hover:bg-[var(--fm-superficie)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+                            >
+                              <span className="shrink-0 font-mono text-[11px] text-[var(--fm-accion)]">
+                                {chapter.time}
+                              </span>
+                              <span className="text-[var(--fm-texto)]">
+                                {chapter.label}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="min-w-0 border-t border-[var(--border-hairline)] pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-3">
+                      <h3 className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-[var(--fm-secundario)] uppercase">
+                        <Captions
+                          className="h-3.5 w-3.5 text-[var(--fm-accion)]"
+                          aria-hidden="true"
+                        />
+                        {copy.walkthrough.captionsTitle}
+                      </h3>
+                      <ul className="mt-2 space-y-2">
+                        {copy.walkthrough.captions.map((caption, index) => (
+                          <li
+                            key={caption.time}
+                            className={`grid grid-cols-[2.6rem_1fr] gap-2 text-[13px] leading-snug ${
+                              index === 0
+                                ? 'text-[var(--fm-texto)]'
+                                : 'text-[var(--fm-secundario)]'
+                            }`}
+                          >
+                            <span className="font-mono text-[11px] text-[var(--fm-accion)]">
+                              {caption.time}
+                            </span>
+                            <span>{caption.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
           </div>
         </div>
 

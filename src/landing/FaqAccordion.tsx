@@ -40,7 +40,7 @@ export const FaqAccordion: React.FC<FaqAccordionProps> = ({copy, theme}) => {
             return (
               <div
                 key={item.question}
-                className="overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--fm-superficie)] shadow-[0_16px_40px_-32px_rgba(24,52,59,0.45)]"
+                className="fm-gradient-border rounded-2xl border border-[var(--border-hairline)] bg-[var(--fm-superficie)] shadow-[0_16px_40px_-32px_rgba(24,52,59,0.45)]"
               >
                 <h3>
                   <button
