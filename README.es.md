@@ -170,7 +170,9 @@ npm run test:e2e
   <img alt="Hoja de ruta animada de FinMentor de la Fase 1 a la Fase 5: tres fases listas, Fase 4 activa, Fase 5 planeada" src="docs/assets/readme/svg/roadmap-es-light.svg" width="100%">
 </picture>
 
-<br>
+<p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
+
+<p>&nbsp;</p>
 
 <p align="center">
   <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/pill-mit-es-dark.svg"><img alt="Licencia MIT" src="docs/assets/readme/svg/pill-mit-es-light.svg" width="122" height="28"></picture></a>&nbsp;&nbsp;<a href="README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/svg/pill-footer-en-dark.svg"><img alt="Read in English" src="docs/assets/readme/svg/pill-footer-en-light.svg" width="140" height="28"></picture></a>
