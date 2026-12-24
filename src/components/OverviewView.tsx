@@ -295,7 +295,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="font-display text-base font-semibold">
-                {lang === 'es' ? 'Límites por categoría' : 'Category envelopes'}
+                {lang === 'es' ? 'Límites por categoría' : 'Category budgets'}
               </h2>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {lang === 'es'

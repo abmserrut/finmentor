@@ -246,7 +246,7 @@ export const LAUNCHPAD_MICRO_MISSIONS: LaunchpadMission[] = [
       en: 'Day 2: Pause non-essential subscriptions & check relief rates',
     },
     action: {
-      es: 'Pausa plataformas de video y aplicaciones pagas temporalmente para estirar tus semanas de tranquilidad.',
+      es: 'Pausa plataformas de video y aplicaciones pagas temporalmente para estirar tus semanas de estabilidad.',
       en: 'Pause paid apps temporarily and check local student or job-seeker transit discounts.',
     },
     capitalRequired: 0,

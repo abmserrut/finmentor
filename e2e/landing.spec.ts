@@ -439,7 +439,7 @@ test('keeps walkthrough controls compact and collapses chapters and transcript b
   ).toBeVisible();
 
   const chapter = panel.getByRole('button', {
-    name: /0:06.*Pay cycles and envelopes/,
+    name: /0:06.*Pay cycles and category budgets/,
   });
   await expect(chapter).toBeVisible();
   await chapter.click();

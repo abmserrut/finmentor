@@ -70,8 +70,8 @@ const PRIORITY_COPY: Record<MonthlyPriority, {es: string; en: string}> = {
     en: 'Pay down interest-bearing debt',
   },
   category_envelopes: {
-    es: 'Sobres por categoría',
-    en: 'Category envelopes',
+    es: 'Presupuestos por categoría',
+    en: 'Category budgets',
   },
   hybrid_commute: {
     es: 'Transporte y combustible',
@@ -291,7 +291,7 @@ export const GuidedOnboardingWizard: React.FC<GuidedOnboardingWizardProps> = ({
         : 'Enter what you receive per pay. If you are unsure, pick an estimate and adjust it later.',
     4:
       lang === 'es'
-        ? 'Revisa cada dato con calma. Nada se guarda hasta que confirmes.'
+        ? 'Revisa cada dato paso a paso. Nada se guarda hasta que confirmes.'
         : 'Review every detail at your own pace. Nothing is saved until you confirm.',
   };
 

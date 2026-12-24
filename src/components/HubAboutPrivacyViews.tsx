@@ -230,8 +230,8 @@ export const AboutMissionView: React.FC<{
 
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
           {lang === 'es'
-            ? 'La mayoría de las aplicaciones financieras ganan dinero vendiéndote tarjetas, préstamos caros o fondos con 2% de comisión. FinMentor hace lo contrario: te da cuentas claras directamente en tu propio equipo para que entiendas cada quincena, protejas tu salud y ocio sin culpa, y compares alternativas reales con calma.'
-            : 'Most finance apps earn money by pushing high-interest credit cards, payday advances, or 2% fee funds. FinMentor puts clear, exact math on your own device so you understand every paycheck, protect health and guilt-free fun, and evaluate bank offers calmly.'}
+            ? 'La mayoría de las aplicaciones financieras ganan dinero vendiéndote tarjetas, préstamos caros o fondos con 2% de comisión. FinMentor hace lo contrario: te da cuentas claras directamente en tu propio equipo para que entiendas cada quincena, protejas tu salud y ocio sin culpa, y compares alternativas reales con claridad.'
+            : 'Most finance apps earn money by pushing high-interest credit cards, payday advances, or 2% fee funds. FinMentor puts clear, exact math on your own device so you understand every paycheck, protect health and guilt-free fun, and evaluate bank offers clearly.'}
         </p>
       </section>
 
