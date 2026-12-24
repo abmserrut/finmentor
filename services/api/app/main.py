@@ -17,6 +17,8 @@ from app.routers.analytics import router as analytics_router
 from app.routers.auth import router as auth_router
 from app.routers.backup import router as backup_router
 from app.routers.crud import router as crud_router
+from app.routers.tutor import router as tutor_router
+from app.tutor.rate_limit import SlidingWindowRateLimiter
 
 logger = logging.getLogger(__name__)
 api_router = APIRouter(prefix="/api/v1")
@@ -60,6 +62,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = app_settings
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.state.tutor_rate_limiter = SlidingWindowRateLimiter(
+        app_settings.tutor_rate_limit_per_minute,
+        app_settings.tutor_rate_limit_per_day,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=app_settings.cors_origins,
@@ -98,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(crud_router)
     app.include_router(analytics_router)
     app.include_router(backup_router)
+    app.include_router(tutor_router)
     return app
 
 
