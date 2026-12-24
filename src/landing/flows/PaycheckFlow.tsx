@@ -68,7 +68,7 @@ export const PaycheckFlow: React.FC<PaycheckFlowProps> = ({lang, copy}) => {
     <article
       ref={ref}
       aria-labelledby="paycheck-flow-title"
-      className={`fm-flow-card relative overflow-hidden rounded-[30px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-4 shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)] sm:p-6 lg:p-8 ${
+      className={`fm-flow-card fm-gradient-border relative rounded-[30px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-4 shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)] sm:p-6 lg:p-8 ${
         !inView ? 'fm-flow-paused' : ''
       } ${reducedMotion ? 'fm-flow-settled' : ''}`}
     >

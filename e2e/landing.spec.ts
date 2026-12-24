@@ -400,6 +400,64 @@ test('switches walkthrough video poster, source, and captions track with ES | EN
   runtimeErrors.expectNoErrors();
 });
 
+test('keeps walkthrough controls compact and collapses chapters and transcript by default', async ({
+  page,
+}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/landing');
+
+  const playButton = page.getByRole('button', {name: 'Play walkthrough'});
+  await expect(playButton).toBeVisible();
+  await expect(playButton).toHaveAttribute('title', 'Play walkthrough');
+  await expect(playButton).toHaveCSS('width', '36px');
+  await expect(playButton).toHaveCSS('height', '36px');
+  expect((await playButton.textContent())?.trim()).toBe('');
+
+  const captionsButton = page.getByRole('button', {name: 'Toggle captions'});
+  await expect(captionsButton).toBeVisible();
+  await expect(captionsButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(captionsButton).toHaveText('CC');
+  await captionsButton.click();
+  await expect(captionsButton).toHaveAttribute('aria-pressed', 'false');
+
+  const toggle = page.getByRole('button', {name: 'Chapters & transcript'});
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    page.getByRole('heading', {name: 'Captions preview'}),
+  ).toHaveCount(0);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const panelId = await toggle.getAttribute('aria-controls');
+  expect(panelId).toBeTruthy();
+  const panel = page.locator(`[id="${panelId}"]`);
+  await expect(panel).toBeVisible();
+  await expect(
+    panel.getByRole('heading', {name: 'Captions preview'}),
+  ).toBeVisible();
+
+  const chapter = panel.getByRole('button', {
+    name: /0:06.*Pay cycles and envelopes/,
+  });
+  await expect(chapter).toBeVisible();
+  await chapter.click();
+  await expect(
+    page.locator('#walkthrough').getByText('0:06 / 0:20', {exact: true}),
+  ).toBeVisible();
+
+  await page
+    .getByRole('group', {name: 'Language'})
+    .getByRole('button', {name: 'ES', exact: true})
+    .click();
+  await expect(
+    page.getByRole('button', {name: 'Capítulos y transcripción'}),
+  ).toBeVisible();
+
+  runtimeErrors.expectNoErrors();
+});
+
 test('loading /app never requests the LandingPage chunk', async ({page}) => {
   const landingChunkRequests: string[] = [];
   page.on('request', (request) => {

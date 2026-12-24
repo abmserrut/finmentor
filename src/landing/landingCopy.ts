@@ -87,6 +87,7 @@ export interface LandingCopy {
     captionsButtonLabel: string;
     captionsToggleLabel: string;
     captionsTrackLabel: string;
+    chaptersTranscriptLabel: string;
     chapters: {time: string; label: string}[];
     captionsTitle: string;
     captions: {time: string; text: string}[];
@@ -321,6 +322,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       captionsButtonLabel: 'Captions',
       captionsToggleLabel: 'Toggle captions',
       captionsTrackLabel: 'Español',
+      chaptersTranscriptLabel: 'Chapters & transcript',
       chapters: [
         {time: '0:00', label: 'Zero bank logins'},
         {time: '0:03', label: 'Six realistic profiles'},
@@ -737,6 +739,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       captionsButtonLabel: 'Subtítulos',
       captionsToggleLabel: 'Activar o desactivar subtítulos',
       captionsTrackLabel: 'Español',
+      chaptersTranscriptLabel: 'Capítulos y transcripción',
       chapters: [
         {time: '0:00', label: 'Cero accesos bancarios'},
         {time: '0:03', label: 'Seis perfiles realistas'},

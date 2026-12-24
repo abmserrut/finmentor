@@ -22,7 +22,7 @@ const PipelineStrip: React.FC<{copy: LandingCopy}> = ({copy}) => {
       ref={ref}
       role="group"
       aria-label={copy.flows.pipelineAriaLabel}
-      className={`mt-8 overflow-hidden rounded-[26px] border border-[var(--border-hairline)] bg-[var(--fm-superficie)] p-4 sm:p-5 ${
+      className={`fm-gradient-border mt-8 rounded-[26px] border border-[var(--border-hairline)] bg-[var(--fm-superficie)] p-4 sm:p-5 ${
         !inView ? 'fm-flow-paused' : ''
       } ${reducedMotion ? 'fm-flow-settled' : ''}`}
     >

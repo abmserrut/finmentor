@@ -141,7 +141,7 @@ export const DebtFlow: React.FC<DebtFlowProps> = ({lang, copy}) => {
     <article
       ref={ref}
       aria-labelledby="debt-flow-title"
-      className={`fm-flow-card relative flex h-full flex-col overflow-hidden rounded-[30px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-4 shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)] sm:p-6 ${
+      className={`fm-flow-card fm-gradient-border relative flex h-full flex-col rounded-[30px] border border-[var(--fm-borde)] bg-[var(--fm-superficie)] p-4 shadow-[0_30px_80px_-52px_rgba(0,0,0,0.95)] sm:p-6 ${
         !inView ? 'fm-flow-paused' : ''
       } ${reducedMotion ? 'fm-flow-settled' : ''}`}
     >
