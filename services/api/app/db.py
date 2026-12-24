@@ -9,9 +9,17 @@ from sqlalchemy.ext.asyncio import (
 )
 
 
+def normalize_database_url(database_url: str) -> str:
+    if database_url.startswith("postgres://"):
+        return "postgresql+asyncpg://" + database_url.removeprefix("postgres://")
+    if database_url.startswith("postgresql://"):
+        return "postgresql+asyncpg://" + database_url.removeprefix("postgresql://")
+    return database_url
+
+
 def create_database_engine(database_url: str) -> AsyncEngine:
     return create_async_engine(
-        database_url,
+        normalize_database_url(database_url),
         pool_pre_ping=True,
     )
 
