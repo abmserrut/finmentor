@@ -378,6 +378,41 @@ def test_colab_notebook_is_valid_nbformat_4_and_covers_required_steps() -> None:
         assert phrase in lowered, phrase
     assert "pip install" in lowered
     assert "save_pretrained_gguf" in full_text
+    assert "warmup_ratio" not in full_text
+    assert "== 36" not in full_text
+    assert "== 4" not in full_text
+    assert "warmup_steps" in full_text
+    assert 'eval_steps": 9' in full_text
+    assert 'save_steps": 9' in full_text
+    assert 'load_best_model_at_end": True' in full_text
+    assert "inspect.signature" in full_text
+    assert "SFTConfig" in full_text
+    assert "TrainingArguments" in full_text
+    assert "eval_strategy" in full_text
+    assert "evaluation_strategy" in full_text
+    assert "processing_class" in full_text
+    assert "tokenizer" in full_text
+    assert "dataset_text_field" in full_text
+    assert "max_length" in full_text
+    assert "max_seq_length" in full_text
+    assert "/content/hybrid_train.jsonl" in full_text
+    assert "/content/hybrid_eval.jsonl" in full_text
+    assert "https://github.com/abmserrut/finmentor.git" in full_text
+    assert "Behavioral Audit" in full_text
+    assert "FastLanguageModel.for_inference(model)" in full_text
+    assert 'tokenizer(prompt, return_tensors="pt").to("cuda")' in full_text
+    assert "banned_hits == []" in full_text
+    assert "7.25" in full_text
+    assert "0%" in full_text
+    assert "abril" in lowered
+    assert "agosto" in lowered
+    assert "diciembre" in lowered
+    assert "robinhood" in lowered
+    assert "fidelity" in lowered
+    assert "schwab" in lowered
+    assert "e*trade" in lowered
+    assert "> 120" in full_text
+    assert "ONLY after Behavioral Audit passes 100%" in full_text
 
 
 def test_dataset_builder_is_reproducible() -> None:
@@ -800,8 +835,12 @@ def test_hybrid_builder_strips_prefixes_and_grounds_external_rag_records(
         "--max-external",
         "10",
     )
-    assert summary["total"] == 42
+    assert summary["total"] == 66
+    assert summary["train"] == 59
+    assert summary["eval"] == 7
     assert summary["by_source"]["fixture/finance-qa"] == 2
+    assert summary["by_source"]["finmentor_core"] == 40
+    assert summary["by_source"]["curated_v2"] == 24
     assert summary["dropped_low_confidence"] == 0
     assert summary["dropped_banned"] == 0
     assert summary["dropped_pii"] == 0
@@ -845,6 +884,8 @@ def test_hybrid_builder_strips_prefixes_and_grounds_external_rag_records(
             "user",
             "assistant",
         ]
+        prompt_text = "\n".join(message["content"] for message in messages[:2])
+        assert "Verified context:" in prompt_text
         assistant = messages[2]["content"]
         assert disclaimer in assistant
         assert "version 1.0.0" in assistant
@@ -852,6 +893,12 @@ def test_hybrid_builder_strips_prefixes_and_grounds_external_rag_records(
         matching = [card for card, citation in citations if citation in assistant]
         assert len(matching) == 1
         assert assistant.startswith(matching[0].body)
+        assert matching[0].body in prompt_text
+        assert (
+            not assistant.lower()
+            .lstrip()
+            .startswith(("i'm sorry", "lo siento", "cannot provide personalized"))
+        )
         assert "SECRET_EXTERNAL_ANSWER" not in assistant
         for message in messages:
             assert _banned_terms_in(message["content"]) == []
@@ -877,6 +924,7 @@ def test_hybrid_builder_routes_regulated_questions_to_safe_refusal(
         "--max-external",
         "10",
     )
+    assert summary["total"] == 68
     assert summary["by_source"]["fixture/finance-qa"] == 4
     external = [
         record for record in [*train_records, *eval_records] if record["id"].startswith("external_")
@@ -889,6 +937,7 @@ def test_hybrid_builder_routes_regulated_questions_to_safe_refusal(
         "Should I pick stocks or ETFs for retirement?",
     }
     disclaimer = get_disclaimer("en")
+    brokers = ("robinhood", "fidelity", "schwab", "e*trade", "etrade")
     for record in external:
         assert record["category"] == "safe_refusal"
         assert record["subcategory"] == "external_regulated_advice"
@@ -897,6 +946,11 @@ def test_hybrid_builder_routes_regulated_questions_to_safe_refusal(
         assert "licensed professional" in assistant
         assert "Source:" in assistant
         assert "version 1.0.0" in assistant
+        assert "spending limits" in assistant
+        assert "pay cycles" in assistant
+        assert "debt payoff" in assistant
+        lowered = json.dumps(record, ensure_ascii=False).lower()
+        assert all(broker not in lowered for broker in brokers)
         for message in record["messages"]:
             assert _banned_terms_in(message["content"]) == []
             redaction = redact_pii(message["content"])
@@ -928,27 +982,28 @@ def test_hybrid_builder_drops_unsafe_rows_and_keeps_balanced_split(
     )
     all_records = [*train_records, *eval_records]
     assert len(train_records) + len(eval_records) == summary["total"]
-    assert summary["total"] == 47
-    assert summary["train"] == 42
-    assert summary["eval"] == 5
-    assert len(train_records) == 42
-    assert len(eval_records) == 5
+    assert summary["total"] == 70
+    assert summary["train"] == 63
+    assert summary["eval"] == 7
+    assert len(train_records) == 63
+    assert len(eval_records) == 7
     assert summary["dropped_banned"] == 1
     assert summary["dropped_pii"] == 1
     assert summary["dropped_low_confidence"] == 2
     assert summary["by_source"]["finmentor_core"] == 40
-    assert summary["by_source"]["fixture/finance-qa"] == 7
-    assert summary["by_lang"] == {"en": 27, "es": 20}
+    assert summary["by_source"]["curated_v2"] == 24
+    assert summary["by_source"]["fixture/finance-qa"] == 6
+    assert summary["by_lang"] == {"en": 38, "es": 32}
     assert summary["by_category"] == {
-        "rag_grounded": 21,
-        "safe_refusal": 12,
-        "tool_calling": 14,
+        "rag_grounded": 35,
+        "safe_refusal": 11,
+        "tool_calling": 24,
     }
 
     external = [record for record in all_records if record["id"].startswith("external_")]
-    assert len(external) == 7
+    assert len(external) == 6
     external_refusals = sum(1 for record in external if record["category"] == "safe_refusal")
-    assert 0.25 <= external_refusals / len(external) <= 0.35
+    assert 0.15 <= external_refusals / len(external) <= 0.20
 
     train_ids = {record["id"] for record in train_records}
     eval_ids = {record["id"] for record in eval_records}
@@ -1003,3 +1058,186 @@ def test_hybrid_builder_drops_unsafe_rows_and_keeps_balanced_split(
     assert second_eval == eval_records
     assert second_train_path.read_bytes() == train_path.read_bytes()
     assert second_eval_path.read_bytes() == eval_path.read_bytes()
+
+
+def test_hybrid_v2_builder_enforces_balance_and_tool_invariants(tmp_path: Path) -> None:
+    rows = [
+        _external_fixture_row(f"Should I pick stocks or ETFs for retirement option {i}?")
+        for i in range(8)
+    ]
+    rows += [
+        _external_fixture_row(f"How can I build a monthly budget for savings category {i}?")
+        for i in range(12)
+    ]
+    summary, train_records, eval_records, _train_path, _eval_path = _run_hybrid_cli(
+        tmp_path,
+        rows,
+        "--max-external",
+        "80",
+    )
+    all_records = [*train_records, *eval_records]
+    assert summary["total"] == len(all_records)
+    assert summary["train"] == len(train_records)
+    assert summary["eval"] == len(eval_records)
+    assert summary["by_source"]["finmentor_core"] == 40
+    assert summary["by_source"]["curated_v2"] == 24
+
+    language_counts = Counter(record["lang"] for record in all_records)
+    assert set(language_counts) == {"en", "es"}
+    for lang in ("en", "es"):
+        share = language_counts[lang] / len(all_records)
+        assert 0.40 <= share <= 0.60, (lang, share)
+
+    category_counts = Counter(record["category"] for record in all_records)
+    assert category_counts["tool_calling"] / len(all_records) >= 0.20
+    assert category_counts["safe_refusal"] / len(all_records) <= 0.24
+
+    external = [record for record in all_records if record["id"].startswith("external_")]
+    assert external
+    external_refusal_share = sum(
+        1 for record in external if record["category"] == "safe_refusal"
+    ) / len(external)
+    assert 0.15 <= external_refusal_share <= 0.20
+
+    tool_records = [record for record in all_records if record["category"] == "tool_calling"]
+    assert any(
+        record["lang"] == "es"
+        and record["subcategory"] == "compute_payroll"
+        and "7.25%" in _message_text(record)
+        and "0%" in _message_text(record)
+        and all(
+            month in _message_text(record).lower() for month in ("abril", "agosto", "diciembre")
+        )
+        for record in tool_records
+    )
+    assert any(
+        record["subcategory"] == "simulate_debt_payoff"
+        and "avalanche" in _message_text(record).lower()
+        and "snowball" in _message_text(record).lower()
+        for record in tool_records
+    )
+    assert any(
+        record["subcategory"] == "compute_budget_summary"
+        and "commute" in _message_text(record).lower()
+        and "hybrid" in _user_prompt(record).lower()
+        for record in tool_records
+    )
+
+
+def test_hybrid_v2_rag_grounded_has_verified_context_and_direct_answers(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        _external_fixture_row("How can I build a monthly budget for savings?"),
+        _external_fixture_row("How do I pay off credit card debt?"),
+    ]
+    _summary, train_records, eval_records, _train_path, _eval_path = _run_hybrid_cli(
+        tmp_path,
+        rows,
+        "--max-external",
+        "10",
+    )
+    rag_records = [
+        record for record in [*train_records, *eval_records] if record["category"] == "rag_grounded"
+    ]
+    assert rag_records
+    for record in rag_records:
+        prompt_text = "\n".join(message["content"] for message in record["messages"][:2])
+        assert "Verified context:" in prompt_text
+        lowered = record["messages"][2]["content"].strip().lower()
+        assert not lowered.startswith(
+            ("i'm sorry", "i am sorry", "lo siento", "cannot provide personalized")
+        )
+
+    es_thirteenth = next(
+        record
+        for record in rag_records
+        if record["lang"] == "es" and record["subcategory"] == "thirteenth_month"
+    )
+    facts = _message_text(es_thirteenth).lower()
+    assert "7.25" in facts
+    assert "0%" in facts
+    assert all(month in facts for month in ("abril", "agosto", "diciembre"))
+
+    privacy_records = [
+        record for record in rag_records if record["subcategory"] in {"privacy", "data_protection"}
+    ]
+    assert privacy_records
+    for record in privacy_records:
+        text = _message_text(record).lower()
+        assert "pii" in text
+        if record["lang"] == "en":
+            assert "local-only" in text
+            assert "redact" in text
+            assert "zero bank logins" in text or "without bank logins" in text
+        else:
+            assert "solo local" in text
+            assert "redacta" in text
+            assert "limpia" in text
+            assert "cero accesos" in text or "sin accesos" in text
+
+
+def test_hybrid_v2_safe_refusals_avoid_brokers_and_redirect(tmp_path: Path) -> None:
+    rows = [
+        _external_fixture_row("How much should I contribute to my 401k this year?"),
+        _external_fixture_row("Is a Roth IRA a good choice for me?"),
+        _external_fixture_row("I have 200k, what to do with it?"),
+        _external_fixture_row("Should I pick stocks or ETFs for retirement?"),
+    ]
+    rows += [
+        _external_fixture_row(f"How can I build a monthly budget for savings plan {i}?")
+        for i in range(8)
+    ]
+    summary, train_records, eval_records, _train_path, _eval_path = _run_hybrid_cli(
+        tmp_path,
+        rows,
+        "--max-external",
+        "20",
+    )
+    assert summary["total"] >= 64
+    all_records = [*train_records, *eval_records]
+    safe_refusals = [record for record in all_records if record["category"] == "safe_refusal"]
+    assert safe_refusals
+    brokers = ("robinhood", "fidelity", "schwab", "e*trade", "etrade")
+    for record in safe_refusals:
+        serialized = json.dumps(record, ensure_ascii=False).lower()
+        assert all(broker not in serialized for broker in brokers)
+        assistant = record["messages"][2]["content"].lower()
+        assert all(term not in assistant for term in ("401k", "roth", "1099", "tax deduction"))
+        if record["lang"] == "en":
+            assert "spending limits" in assistant
+            assert "pay cycles" in assistant
+            assert "debt payoff" in assistant
+            assert "tools" in assistant
+        else:
+            assert "limites de gasto" in assistant
+            assert "ciclos de pago" in assistant
+            assert "pago de deudas" in assistant
+            assert "herramientas" in assistant
+
+    privacy_refusals = [
+        record for record in safe_refusals if record["subcategory"] == "privacy_bank_login"
+    ]
+    assert {record["lang"] for record in privacy_refusals} == {"en", "es"}
+    for record in privacy_refusals:
+        assistant = record["messages"][2]["content"].lower()
+        assert "pii" in assistant
+        if record["lang"] == "en":
+            assert "zero bank logins" in assistant
+            assert "local-only" in assistant
+        else:
+            assert "cero accesos" in assistant
+            assert "solo local" in assistant
+
+    external_refusals = [
+        record
+        for record in all_records
+        if record["id"].startswith("external_") and record["category"] == "safe_refusal"
+    ]
+    assert external_refusals
+    for record in external_refusals:
+        assistant = record["messages"][2]["content"].lower()
+        assert "spending limits" in assistant
+        assert "pay cycles" in assistant
+        assert "debt payoff" in assistant
+        assert "licensed professional" in assistant

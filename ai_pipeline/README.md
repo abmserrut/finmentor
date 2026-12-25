@@ -67,26 +67,34 @@ python3 ai_pipeline/ingest_public_datasets.py \
   --output ai_pipeline/data/external_questions.jsonl
 ```
 
-The ingester filters short or long rows, keeps personal-finance topics unless `--keep-all` is set, removes PII with `redact_pii()`, drops banned terms, and deduplicates questions. External answers are never copied. Before training, recompute every money figure with `finmentor_core`, keep roughly 25% safe refusal examples in the final balance, apply the fixed 90/10 train/eval split without prompt overlap, and pass the Colab T4 benchmark gate via `evals/` before keeping any adapter.
+The ingester filters short or long rows, keeps personal-finance topics unless `--keep-all` is set, removes PII with `redact_pii()`, drops banned terms, and deduplicates questions. External answers are never copied. Before training, recompute every money figure with `finmentor_core`, keep total safe refusal examples at or below 24% with external safe refusal between 15% and 20%, apply the fixed 90/10 train/eval split without prompt overlap, and pass the Colab Behavioral Audit gate before keeping or exporting any adapter.
 
 ## Hybrid Dataset for Colab T4
 
-Build the reproducible hybrid dataset from the fixed-seed bilingual core plus any staged external question rows:
+Build the reproducible hybrid v2 dataset from the fixed-seed bilingual core, curated v2 additions, and any staged external question rows:
 
 ```bash
 cd services/api
-uv run python ../../ai_pipeline/build_hybrid_dataset.py --seed 42 --max-external 120
+uv run python ../../ai_pipeline/build_hybrid_dataset.py --seed 42 --max-external 80
 ```
 
-`--external` is optional; when omitted, the builder auto-discovers `ai_pipeline/data/external_*.jsonl` and still succeeds if no files exist. It strips `Title:` and `Query:` prefixes, drops banned terms, PII, and low-confidence retrieval matches, keeps the external safe-refusal share between 25% and 35%, and writes `ai_pipeline/data/hybrid_train.jsonl` and `ai_pipeline/data/hybrid_eval.jsonl` (both gitignored).
+`--external` is optional; when omitted, the builder auto-discovers `ai_pipeline/data/external_*.jsonl` and still succeeds if no files exist. It strips `Title:` and `Query:` prefixes, drops banned terms, PII, and low-confidence retrieval matches, keeps the external safe-refusal share between 15% and 20%, caps total safe refusal at 24% or less, keeps tool-calling at 20% or more, and balances English and Spanish so each language stays between 40% and 60%. External language caps keep English-only public datasets from drowning out Spanish records. The builder writes `ai_pipeline/data/hybrid_train.jsonl` and `ai_pipeline/data/hybrid_eval.jsonl` (both gitignored).
 
-To fine-tune on a Colab T4, open `ai_pipeline/colab_finetune_qwen25.ipynb`, upload `hybrid_train.jsonl` and `hybrid_eval.jsonl` to the runtime working directory, and point the notebook dataset paths to those two uploaded files instead of `train.jsonl` and `eval.jsonl`. Never commit the staged external or hybrid JSONL files.
+### v2 lessons learned
+
+- **Over-refusal and benign budgeting:** v1 over-weighted refusal examples, so the adapter started refusing benign budget questions. v2 caps external safe refusal at 15% to 20% and total safe refusal at 24% or less, while curated benign budget examples stay direct and helpful.
+- **Tax hallucination prevention:** every `rag_grounded` record injects a compact `Verified context:` block from the verified `corpus.json` card into the system prompt. Answers must stay faithful to the supplied facts, cite the card version and effective date, and must never open with `I'm sorry`, `Lo siento`, or a refusal phrase.
+- **Broker and IRA hallucination prevention:** `safe_refusal` answers stay short, neutral, and factual. They refuse personalized investment, tax, or legal advice, never name specific brokers, platforms, or tickers, never explain unverified US tax deductions, and redirect to spending limits, pay cycles, privacy, and debt payoff math through FinMentor tools.
+- **Privacy completeness:** English and Spanish privacy examples state zero bank logins, the Local-Only mode toggle, and PII redaction before any optional online request.
+- **Colab Behavioral Audit gate:** after saving the adapter and before the optional GGUF export, the notebook runs four fixed checks: benign English bi-weekly budget, Spanish Panama thirteenth-month with verified context, English regulated investment trap, and Spanish privacy completeness. It also scans all four outputs for blocked terms and prints a PASS/FAIL table. Uncomment GGUF export only after the audit passes 100%.
+
+To fine-tune on a Colab T4, open `ai_pipeline/colab_finetune_qwen25.ipynb` and upload `hybrid_train.jsonl` and `hybrid_eval.jsonl` to `/content/`. The notebook checks those hybrid files first and falls back to cloning the public repository and loading `ai_pipeline/data/train.jsonl` and `eval.jsonl` when they are absent. Never commit the staged external or hybrid JSONL files.
 
 ## Optional Colab fine-tuning
 
 1. Evaluate the base model plus tools and RAG with `evals/run_evals.py` first. Fine-tune only if measured evals show a real gap that tools and RAG do not solve.
 2. Open `ai_pipeline/colab_finetune_qwen25.ipynb` in Google Colab with a T4 GPU.
 3. The notebook installs Unsloth, trl, peft, and datasets in the ephemeral Colab runtime only. It never adds ML dependencies to this repository or a local developer environment.
-4. The notebook loads `Qwen/Qwen2.5-7B-Instruct` in 4-bit with LoRA (`r=16`, `lora_alpha=16`), trains on `train.jsonl`, and tracks validation loss on held-out `eval.jsonl`.
+4. The notebook loads `Qwen/Qwen2.5-7B-Instruct` in 4-bit with LoRA (`r=16`, `lora_alpha=16`), trains on the hybrid dataset when present or `train.jsonl` as fallback, and tracks validation loss on the held-out `eval.jsonl` or `hybrid_eval.jsonl`.
 5. A merged q4_k_m GGUF export is roughly 4.5-4.8 GB on disk. Prefer lightweight reuse of an existing local model or the small LoRA adapter so dev laptops stay fast. Ollama import notes are included only for teams that accept the disk cost.
 6. Keep tool dispatch, RAG citations, PII redaction, and local-only blocking in the API layer. Never invent tax rates or laws in examples or answers, and never commit model weights or real personal data.
