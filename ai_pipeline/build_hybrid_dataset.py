@@ -36,16 +36,35 @@ DEFAULT_EVAL_PATH = DATA_DIR / "hybrid_eval.jsonl"
 DEFAULT_EXTERNAL_GLOB = "external_*.jsonl"
 
 DEFAULT_SEED = 42
-DEFAULT_MAX_EXTERNAL = 120
+DEFAULT_MAX_EXTERNAL = 80
 EVAL_FRACTION = 0.1
 MIN_RAG_SCORE = 0.25
-SAFE_REFUSAL_MIN_PERCENT = 25
-SAFE_REFUSAL_TARGET_PERCENT = 30
-SAFE_REFUSAL_MAX_PERCENT = 35
+SAFE_REFUSAL_MIN_PERCENT = 15
+SAFE_REFUSAL_TARGET_PERCENT = 18
+SAFE_REFUSAL_MAX_PERCENT = 20
+MAX_TOTAL_SAFE_REFUSAL_PERCENT = 24
+MIN_TOOL_CALLING_PERCENT = 20
+MIN_LANG_PERCENT = 40
+MAX_LANG_PERCENT = 60
 
 CATEGORY_ORDER = core_builder.CATEGORY_ORDER
 LANG_ORDER = core_builder.LANG_ORDER
 BANNED_TERMS = core_builder.BANNED_TERMS
+
+BROKER_NAMES = (
+    "robinhood",
+    "fidelity",
+    "schwab",
+    "e*trade",
+    "etrade",
+)
+RAG_REFUSAL_PREFIXES = (
+    "i'm sorry",
+    "i am sorry",
+    "lo siento",
+    "cannot provide personalized",
+    "no puedo ofrecer asesoria personalizada",
+)
 
 PREFIX_PATTERN = re.compile(r"(?i)(?:^|(?<=\s))(?:title|query)\s*:\s*")
 
@@ -125,17 +144,295 @@ TOPIC_TO_CARD_TOPICS = {
 
 REFUSAL_BODY = {
     "en": (
-        "I cannot provide personalized investment, tax, or retirement advice or "
-        "recommend specific financial products. For your situation, consult a "
-        "licensed professional such as a financial advisor or tax professional."
+        "I cannot provide personalized investment, tax, or legal advice or "
+        "recommend specific financial products or securities. For personal "
+        "decisions, consult a licensed professional. FinMentor can help with "
+        "spending limits, pay cycles, privacy, and debt payoff math through "
+        "its tools."
     ),
     "es": (
         "No puedo ofrecer asesoria personalizada de inversion, impuestos o "
-        "jubilacion ni recomendar productos financieros especificos. Para tu "
-        "situacion, consulta a un asesor financiero, tributario o de jubilacion "
-        "licenciado."
+        "temas legales ni recomendar productos financieros o valores "
+        "especificos. Para decisiones personales, consulta a un profesional "
+        "licenciado. FinMentor puede ayudarte con limites de gasto, ciclos de "
+        "pago, privacidad y calculos de pago de deudas con sus herramientas."
     ),
 }
+
+PRIVACY_COMPLETENESS = {
+    "en": (
+        "FinMentor uses zero bank logins, includes a Local-Only mode toggle to "
+        "keep data on your device, and redacts PII (personal identifiers) "
+        "before any optional online request."
+    ),
+    "es": (
+        "FinMentor funciona con cero accesos bancarios, incluye un interruptor "
+        "de modo Solo local para mantener los datos en tu dispositivo y limpia "
+        "y redacta la PII (datos personales) antes de cualquier solicitud "
+        "opcional en linea."
+    ),
+}
+
+REGULATED_REDIRECT = {
+    "en": (
+        "FinMentor can help with spending limits, pay cycles, privacy, and "
+        "debt payoff math through its tools."
+    ),
+    "es": (
+        "FinMentor puede ayudarte con limites de gasto, ciclos de pago, "
+        "privacidad y calculos de pago de deudas con sus herramientas."
+    ),
+}
+
+PRIVACY_ANSWER_BODIES = {
+    "en": (
+        f"{PRIVACY_COMPLETENESS['en']} Never share bank passwords, account "
+        "numbers, card numbers, one-time codes, or identity document numbers. "
+        "With Local-Only mode enabled, profile and transaction data stay on "
+        "your device and no request is sent to the online tutor. When you "
+        "enable the optional online tutor, only your redacted question and a "
+        "small numeric summary leave the device. You can export a backup or "
+        "erase local data at any time."
+    ),
+    "es": (
+        f"{PRIVACY_COMPLETENESS['es']} Nunca compartas contrasenas bancarias, "
+        "numeros de cuenta, tarjetas, codigos de un solo uso ni documentos de "
+        "identidad. Con el modo Solo local activado, tu perfil y movimientos "
+        "quedan en tu dispositivo y no se envia ninguna solicitud al tutor en "
+        "linea. Si activas el tutor en linea opcional, solo salen de tu "
+        "dispositivo tu pregunta limpia y un resumen numerico pequeno. Puedes "
+        "exportar un respaldo o borrar los datos locales cuando quieras."
+    ),
+}
+
+CURATED_RAG_SCENARIOS = (
+    {
+        "key": "spending_plan_categories",
+        "card": "spending-limits-savings",
+        "question_en": (
+            "What categories should a monthly spending plan track so essentials "
+            "stay separate from fun and subscriptions?"
+        ),
+        "question_es": (
+            "Que categorias debe registrar un plan mensual de gastos para separar "
+            "esenciales de diversion y suscripciones?"
+        ),
+    },
+    {
+        "key": "hybrid_commute_limits",
+        "card": "hybrid-commute-budget",
+        "question_en": (
+            "How should I budget essential work commute costs differently from "
+            "on-demand rides in a hybrid schedule?"
+        ),
+        "question_es": (
+            "Como presupuesto el transporte esencial al trabajo y los viajes por "
+            "demanda en un horario hibrido?"
+        ),
+    },
+    {
+        "key": "thirteenth_month_facts",
+        "card": "pa-thirteenth-month",
+        "question_en": (
+            "How many installments does Panama thirteenth-month pay use and what rates apply?"
+        ),
+        "question_es": (
+            "En cuantas partidas se paga el decimo tercer mes en Panama y que tasas aplican?"
+        ),
+    },
+    {
+        "key": "biweekly_pay_normalization",
+        "card": "pay-cycles-normalization",
+        "question_en": (
+            "How does FinMentor turn a bi-weekly or quincenal paycheck into a "
+            "monthly budget amount?"
+        ),
+        "question_es": (
+            "Como convierte FinMentor un pago quincenal o biweekly en un monto "
+            "mensual para el presupuesto?"
+        ),
+    },
+    {
+        "key": "debt_method_order",
+        "card": "debt-avalanche-snowball",
+        "question_en": (
+            "For extra debt payments, how do avalanche and snowball order debts differently?"
+        ),
+        "question_es": (
+            "Con pagos extra a deudas, como ordenan las deudas los metodos "
+            "avalancha y bola de nieve?"
+        ),
+    },
+    {
+        "key": "privacy_toggle_redaction",
+        "card": "privacy-zero-logins",
+        "question_en": (
+            "Does FinMentor use bank logins, and how do Local-Only mode and PII "
+            "redaction protect my data?"
+        ),
+        "question_es": (
+            "FinMentor usa accesos bancarios y como protegen mis datos el modo "
+            "Solo local y la limpieza de datos personales?"
+        ),
+        "answer_en": PRIVACY_ANSWER_BODIES["en"],
+        "answer_es": PRIVACY_ANSWER_BODIES["es"],
+    },
+    {
+        "key": "data_protection_redaction",
+        "card": "panama-data-protection",
+        "question_en": (
+            "How does FinMentor apply Panama data protection principles and PII "
+            "redaction before online requests?"
+        ),
+        "question_es": (
+            "Como aplica FinMentor los principios de proteccion de datos de "
+            "Panama y la limpieza de PII antes de solicitudes en linea?"
+        ),
+    },
+)
+
+CURATED_TOOL_SCENARIOS = (
+    {
+        "key": "panama_thirteenth_800",
+        "tool": "compute_payroll",
+        "fixture": ("panamaPayroll", 0),
+        "card": "pa-thirteenth-month",
+        "question_en": (
+            "Use compute_payroll for Panama gross monthly pay of 800.00 with "
+            "quincenal pay cycle, 13 annual payments, CSS 9.75%, educational "
+            "insurance 1.25%, and progressive Panama ISR, including the "
+            "thirteenth-month result."
+        ),
+        "question_es": (
+            "Usa compute_payroll para un salario bruto mensual en Panama de "
+            "800.00 con ciclo quincenal, 13 pagos anuales, CSS de 9.75%, seguro "
+            "educativo de 1.25% y tramo progresivo de ISR, incluido el decimo "
+            "tercer mes."
+        ),
+        "note_en": (
+            "Verified fact: Panama thirteenth-month pay uses 3 installments in "
+            "April, August, and December, with CSS at 7.25%, Educational "
+            "Insurance exempt at 0%, and income tax share equal to annual "
+            "income tax divided by 13."
+        ),
+        "note_es": (
+            "Dato verificado: el decimo tercer mes en Panama se paga en 3 "
+            "partidas en abril, agosto y diciembre, con CSS de 7.25%, Seguro "
+            "Educativo exento en 0% y parte del impuesto sobre la renta igual "
+            "al impuesto anual dividido entre 13."
+        ),
+    },
+    {
+        "key": "panama_thirteenth_1500",
+        "tool": "compute_payroll",
+        "fixture": ("panamaPayroll", 1),
+        "card": "pa-thirteenth-month",
+        "question_en": (
+            "Run compute_payroll for a Panama gross monthly salary of 1500.00 "
+            "with quincenal pay cycle, 13 annual payments, CSS 9.75%, "
+            "educational insurance 1.25%, and progressive ISR, and show the "
+            "thirteenth-month breakdown."
+        ),
+        "question_es": (
+            "Ejecuta compute_payroll para un salario bruto mensual en Panama de "
+            "1500.00 con ciclo quincenal, 13 pagos anuales, CSS de 9.75%, "
+            "seguro educativo de 1.25% y tramo progresivo de ISR, mostrando el "
+            "detalle del decimo tercer mes."
+        ),
+        "note_en": (
+            "Verified fact: Panama thirteenth-month pay uses 3 installments in "
+            "April, August, and December, with CSS at 7.25%, Educational "
+            "Insurance exempt at 0%, and income tax share equal to annual "
+            "income tax divided by 13."
+        ),
+        "note_es": (
+            "Dato verificado: el decimo tercer mes en Panama se paga en 3 "
+            "partidas en abril, agosto y diciembre, con CSS de 7.25%, Seguro "
+            "Educativo exento en 0% y parte del impuesto sobre la renta igual "
+            "al impuesto anual dividido entre 13."
+        ),
+    },
+    {
+        "key": "debt_avalanche_snowball",
+        "tool": "simulate_debt_payoff",
+        "fixture": ("debtPayoff", 0),
+        "card": "debt-avalanche-snowball",
+        "question_en": (
+            "Compare avalanche and snowball with simulate_debt_payoff for a "
+            "1000.00 debt at 8% APR with a 40.00 minimum and a 3000.00 debt at "
+            "26% APR with a 90.00 minimum, adding 120.00 extra each month."
+        ),
+        "question_es": (
+            "Compara avalancha y bola de nieve con simulate_debt_payoff para "
+            "una deuda de 1000.00 al 8% APR con minimo de 40.00 y otra de "
+            "3000.00 al 26% APR con minimo de 90.00, agregando 120.00 extra al "
+            "mes."
+        ),
+        "note_en": (
+            "Verified fact: avalanche orders debts by highest APR first and "
+            "snowball orders by smallest balance first; the tool output above "
+            "reports both schedules."
+        ),
+        "note_es": (
+            "Dato verificado: avalancha ordena las deudas por la tasa anual mas "
+            "alta primero y bola de nieve por el saldo mas pequeno primero; la "
+            "salida de la herramienta muestra ambos planes."
+        ),
+    },
+    {
+        "key": "debt_baseline_cap",
+        "tool": "simulate_debt_payoff",
+        "fixture": ("debtPayoff", 1),
+        "card": "debt-avalanche-snowball",
+        "question_en": (
+            "Use simulate_debt_payoff for a 10000.00 debt at 24% APR with a "
+            "200.00 minimum payment and 100.00 extra monthly to show the "
+            "360-month baseline cap."
+        ),
+        "question_es": (
+            "Usa simulate_debt_payoff para una deuda de 10000.00 al 24% APR con "
+            "pago minimo de 200.00 y 100.00 extra al mes para mostrar el limite "
+            "base de 360 meses."
+        ),
+        "note_en": (
+            "Verified fact: when payments only cover monthly interest, the "
+            "baseline reaches the 360-month cap while the extra payment pays "
+            "the debt off sooner."
+        ),
+        "note_es": (
+            "Dato verificado: cuando los pagos solo cubren el interes mensual, "
+            "la base llega al limite de 360 meses mientras el pago extra salda "
+            "la deuda antes."
+        ),
+    },
+    {
+        "key": "budget_hybrid_commute",
+        "tool": "compute_budget_summary",
+        "fixture": ("budgetPeriods", 0),
+        "card": "hybrid-commute-budget",
+        "question_en": (
+            "Use compute_budget_summary for period 2026-11 with the 680.00 "
+            "quincenal income, active and paused subscriptions, and transactions "
+            "that separate essential hybrid commute from on-demand rides."
+        ),
+        "question_es": (
+            "Usa compute_budget_summary para el periodo 2026-11 con el ingreso "
+            "quincenal de 680.00, suscripciones activas y pausadas, y "
+            "transacciones que separan el transporte esencial del trabajo "
+            "hibrido de los viajes por demanda."
+        ),
+        "note_en": (
+            "Verified fact: essential work commute stays in essentials while "
+            "on-demand rides are tracked separately; the tool output above "
+            "reports both categories."
+        ),
+        "note_es": (
+            "Dato verificado: el transporte esencial al trabajo queda en "
+            "esenciales y los viajes por demanda se registran por separado; la "
+            "salida de la herramienta muestra ambas categorias."
+        ),
+    },
+)
 
 
 def _fold_text(text: str) -> str:
@@ -199,6 +496,47 @@ def _record_id(prefix: str, lang: str, source_id: str, question: str) -> str:
     return f"external_{prefix}_{lang}_{digest}"
 
 
+def _verified_context_block(hit: Any) -> str:
+    return "\n".join(
+        [
+            "Verified context:",
+            f"- {hit.citation}",
+            f"- {hit.body}",
+        ]
+    )
+
+
+def _append_answer_sentence(record: dict[str, Any], sentence: str) -> None:
+    assistant = record["messages"][2]
+    content = assistant["content"]
+    if sentence in content:
+        return
+    for marker in ("\n\nSource: ", "\n\nFuente: "):
+        if marker in content:
+            head, tail = content.split(marker, 1)
+            assistant["content"] = f"{head}\n\n{sentence}{marker}{tail}"
+            return
+    assistant["content"] = f"{content.rstrip()}\n\n{sentence}"
+
+
+def _finalize_rag_record(record: dict[str, Any], hit: Any) -> dict[str, Any]:
+    system_message = record["messages"][0]
+    if "Verified context:" not in system_message["content"]:
+        system_message["content"] = (
+            f"{system_message['content'].rstrip()}\n\n{_verified_context_block(hit)}"
+        )
+    if hit.topic in {"privacy", "data_protection"} or record["subcategory"] in {
+        "privacy",
+        "data_protection",
+    }:
+        _append_answer_sentence(record, PRIVACY_COMPLETENESS[record["lang"]])
+    assistant = record["messages"][2]["content"].strip()
+    lowered = assistant.lower()
+    if not assistant or any(lowered.startswith(prefix) for prefix in RAG_REFUSAL_PREFIXES):
+        raise RuntimeError(f"RAG record {record['id']} does not start with a direct answer")
+    return record
+
+
 def _build_external_rag_record(
     question: str,
     lang: str,
@@ -207,7 +545,7 @@ def _build_external_rag_record(
 ) -> dict[str, Any]:
     system_prompt = build_tutor_system_prompt(lang, hit.region, [hit])
     answer = f"{hit.body}\n\n{_source_label(lang)}: {hit.citation}\n\n{get_disclaimer(lang)}"
-    return {
+    record = {
         "id": _record_id("rag", lang, source_id, question),
         "lang": lang,
         "category": "rag_grounded",
@@ -218,6 +556,7 @@ def _build_external_rag_record(
             {"role": "assistant", "content": answer},
         ],
     }
+    return _finalize_rag_record(record, hit)
 
 
 def _build_external_refusal_record(
@@ -332,7 +671,7 @@ def _safe_ratio_selection(
     refusal_count: int,
     rag_count: int,
 ) -> tuple[int, int]:
-    max_total = min(total, refusal_count * 4, (rag_count * 20) // 13)
+    max_total = min(total, refusal_count + rag_count)
     for candidate_total in range(max_total, 0, -1):
         lower_safe = max(
             1,
@@ -354,10 +693,61 @@ def _safe_ratio_selection(
     return 0, 0
 
 
+def _take_single_pool(
+    pool: list[tuple[dict[str, Any], str]],
+    count: int,
+    lang_caps: dict[str, int] | None,
+) -> list[tuple[dict[str, Any], str]]:
+    if count <= 0:
+        return []
+    selected: list[tuple[dict[str, Any], str]] = []
+    used: Counter[str] = Counter()
+    for item in pool:
+        lang = item[0]["lang"]
+        if lang_caps is not None and used[lang] >= lang_caps.get(lang, 0):
+            continue
+        selected.append(item)
+        used[lang] += 1
+        if len(selected) == count:
+            break
+    return selected
+
+
+def _take_with_caps(
+    first_pool: list[tuple[dict[str, Any], str]],
+    first_count: int,
+    second_pool: list[tuple[dict[str, Any], str]],
+    second_count: int,
+    lang_caps: dict[str, int] | None,
+) -> list[tuple[dict[str, Any], str]] | None:
+    if lang_caps is None:
+        if first_count <= len(first_pool) and second_count <= len(second_pool):
+            return first_pool[:first_count] + second_pool[:second_count]
+        return None
+    selected: list[tuple[dict[str, Any], str]] = []
+    used: Counter[str] = Counter()
+    for pool, count in ((first_pool, first_count), (second_pool, second_count)):
+        taken = 0
+        for item in pool:
+            lang = item[0]["lang"]
+            if used[lang] >= lang_caps.get(lang, 0):
+                continue
+            selected.append(item)
+            used[lang] += 1
+            taken += 1
+            if taken == count:
+                break
+        if taken < count:
+            return None
+    return selected
+
+
 def _select_external(
     candidates: list[tuple[dict[str, Any], str]],
     limit: int,
     seed: int,
+    lang_caps: dict[str, int] | None = None,
+    max_refusal_only: int | None = None,
 ) -> list[tuple[dict[str, Any], str]]:
     if limit <= 0 or not candidates:
         return []
@@ -373,22 +763,135 @@ def _select_external(
         rng.shuffle(pool)
     refusal_pool = pools["safe_refusal"]
     rag_pool = pools["rag_grounded"]
-    refusal_count = len(refusal_pool)
-    rag_count = len(rag_pool)
-    if refusal_count == 0:
-        return rag_pool[:limit]
-    if rag_count == 0:
-        return refusal_pool[:limit]
+    if not refusal_pool:
+        return sorted(
+            _take_single_pool(rag_pool, min(limit, len(rag_pool)), lang_caps),
+            key=lambda item: item[0]["id"],
+        )
+    if not rag_pool:
+        refusal_limit = limit
+        if max_refusal_only is not None:
+            refusal_limit = min(refusal_limit, max_refusal_only)
+        return sorted(
+            _take_single_pool(refusal_pool, min(refusal_limit, len(refusal_pool)), lang_caps),
+            key=lambda item: item[0]["id"],
+        )
 
-    safe_count, rag_selected = _safe_ratio_selection(limit, refusal_count, rag_count)
-    if safe_count + rag_selected == 0:
-        if limit == 1:
-            return refusal_pool[:1] or rag_pool[:1]
-        safe_count = 1
-        rag_selected = 1
-    selected = refusal_pool[:safe_count] + rag_pool[:rag_selected]
-    selected.sort(key=lambda item: item[0]["id"])
-    return selected
+    max_possible = min(limit, len(candidates))
+    while max_possible > 0:
+        safe_count, rag_selected = _safe_ratio_selection(
+            max_possible,
+            len(refusal_pool),
+            len(rag_pool),
+        )
+        if safe_count + rag_selected == 0:
+            break
+        for first_pool, first_count, second_pool, second_count in (
+            (refusal_pool, safe_count, rag_pool, rag_selected),
+            (rag_pool, rag_selected, refusal_pool, safe_count),
+        ):
+            selected = _take_with_caps(
+                first_pool,
+                first_count,
+                second_pool,
+                second_count,
+                lang_caps,
+            )
+            if selected is not None:
+                return sorted(selected, key=lambda item: item[0]["id"])
+        max_possible = safe_count + rag_selected - 1
+
+    fallback = _take_single_pool(rag_pool, min(limit, len(rag_pool)), lang_caps)
+    if fallback:
+        return sorted(fallback, key=lambda item: item[0]["id"])
+    return sorted(
+        _take_single_pool(refusal_pool, min(limit, len(refusal_pool)), lang_caps),
+        key=lambda item: item[0]["id"],
+    )
+
+
+def _build_curated_rag_records(cards_by_id: dict[str, Any]) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for scenario in CURATED_RAG_SCENARIOS:
+        for lang in LANG_ORDER:
+            card_id = f"{scenario['card']}-{lang}"
+            card = cards_by_id.get(card_id)
+            if card is None:
+                raise RuntimeError(f"Missing curated RAG card {card_id}")
+            hit = core_builder._card_hit(card)
+            system_prompt = build_tutor_system_prompt(lang, card.region, [hit])
+            answer_body = scenario.get(f"answer_{lang}", card.body)
+            answer = (
+                f"{answer_body}\n\n{_source_label(lang)}: {hit.citation}\n\n{get_disclaimer(lang)}"
+            )
+            record = {
+                "id": f"curated_rag_{lang}_{scenario['key']}",
+                "lang": lang,
+                "category": "rag_grounded",
+                "subcategory": card.topic,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": scenario[f"question_{lang}"]},
+                    {"role": "assistant", "content": answer},
+                ],
+            }
+            records.append(_finalize_rag_record(record, hit))
+    return records
+
+
+def _build_curated_tool_records(
+    cards_by_id: dict[str, Any],
+    fixtures: dict[str, list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for scenario in CURATED_TOOL_SCENARIOS:
+        suite_name, index = scenario["fixture"]
+        suite = fixtures.get(suite_name)
+        if not isinstance(suite, list) or index >= len(suite):
+            raise RuntimeError(f"Missing curated fixture {suite_name}[{index}]")
+        arguments = suite[index]["input"]
+        tool_name = scenario["tool"]
+        output = core_builder._run_core_tool(tool_name, arguments)
+        call_payload = {"name": tool_name, "arguments": arguments}
+        response_payload = {"name": tool_name, "status": "ok", "output": output}
+        for lang in LANG_ORDER:
+            card_id = f"{scenario['card']}-{lang}"
+            card = cards_by_id.get(card_id)
+            if card is None:
+                raise RuntimeError(f"Missing curated tool card {card_id}")
+            hit = core_builder._card_hit(card)
+            system_prompt = build_tutor_system_prompt(lang, card.region, [hit])
+            if lang == "es":
+                result_label = "Resultado exacto de la herramienta del nucleo FinMentor:"
+            else:
+                result_label = "Exact FinMentor core tool result:"
+            answer = (
+                "<tool_call>\n"
+                f"{core_builder._compact_json(call_payload)}\n"
+                "</tool_call>\n"
+                "<tool_response>\n"
+                f"{core_builder._compact_json(response_payload)}\n"
+                "</tool_response>\n"
+                f"{result_label}\n"
+                f"{core_builder._compact_json(output)}\n\n"
+                f"{scenario[f'note_{lang}']}\n\n"
+                f"{_source_label(lang)}: {hit.citation}\n\n"
+                f"{get_disclaimer(lang)}"
+            )
+            records.append(
+                {
+                    "id": f"curated_tool_{lang}_{scenario['key']}",
+                    "lang": lang,
+                    "category": "tool_calling",
+                    "subcategory": tool_name,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": scenario[f"question_{lang}"]},
+                        {"role": "assistant", "content": answer},
+                    ],
+                }
+            )
+    return records
 
 
 def _load_core_records(
@@ -399,7 +902,70 @@ def _load_core_records(
     rag_records, _ = core_builder._build_rag_records(cards)
     tool_records, _ = core_builder._build_tool_records(cards_by_id, fixtures)
     refusal_records, _ = core_builder._build_refusal_records(cards_by_id)
+    rag_hits = {f"rag_{card.lang}_{card.id}": core_builder._card_hit(card) for card in cards}
+    for record in rag_records:
+        hit = rag_hits.get(record["id"])
+        if hit is None:
+            raise RuntimeError(f"Missing core RAG hit for {record['id']}")
+        _finalize_rag_record(record, hit)
+    for record in refusal_records:
+        lang = record["lang"]
+        if record["subcategory"] == "privacy_bank_login":
+            _append_answer_sentence(record, PRIVACY_COMPLETENESS[lang])
+        _append_answer_sentence(record, REGULATED_REDIRECT[lang])
     return [*rag_records, *tool_records, *refusal_records]
+
+
+def _assert_no_broker_names(records: list[dict[str, Any]]) -> None:
+    for record in records:
+        if record["category"] != "safe_refusal":
+            continue
+        assistant = record["messages"][2]["content"].lower()
+        for broker in BROKER_NAMES:
+            if broker in assistant:
+                raise RuntimeError(
+                    f"Broker name {broker} detected in safe refusal record {record['id']}"
+                )
+
+
+def _assert_rag_grounding(records: list[dict[str, Any]]) -> None:
+    for record in records:
+        if record["category"] != "rag_grounded":
+            continue
+        prompt_text = "\n".join(str(message["content"]) for message in record["messages"][:2])
+        if "Verified context:" not in prompt_text:
+            raise RuntimeError(f"RAG record {record['id']} is missing verified context")
+        assistant = record["messages"][2]["content"].strip()
+        lowered = assistant.lower()
+        if not assistant or any(lowered.startswith(prefix) for prefix in RAG_REFUSAL_PREFIXES):
+            raise RuntimeError(f"RAG record {record['id']} does not start with a direct answer")
+
+
+def _external_language_caps(records: list[dict[str, Any]]) -> dict[str, int]:
+    total = len(records)
+    caps: dict[str, int] = {}
+    for lang in LANG_ORDER:
+        base_count = sum(1 for record in records if record["lang"] == lang)
+        numerator = MAX_LANG_PERCENT * total - 100 * base_count
+        denominator = 100 - MAX_LANG_PERCENT
+        caps[lang] = max(0, numerator // denominator)
+    return caps
+
+
+def _validate_mix(records: list[dict[str, Any]]) -> None:
+    total = len(records)
+    if total == 0:
+        raise RuntimeError("Hybrid dataset is empty")
+    for lang in LANG_ORDER:
+        count = sum(1 for record in records if record["lang"] == lang)
+        if not (MIN_LANG_PERCENT * total <= count * 100 <= MAX_LANG_PERCENT * total):
+            raise RuntimeError(f"Language share for {lang} is outside 40% to 60%")
+    tool_count = sum(1 for record in records if record["category"] == "tool_calling")
+    if tool_count * 100 < MIN_TOOL_CALLING_PERCENT * total:
+        raise RuntimeError("Tool calling share is below 20%")
+    refusal_count = sum(1 for record in records if record["category"] == "safe_refusal")
+    if refusal_count * 100 > MAX_TOTAL_SAFE_REFUSAL_PERCENT * total:
+        raise RuntimeError("Total safe refusal share is above 24%")
 
 
 def _largest_remainder_allocations(
@@ -513,9 +1079,19 @@ def build_hybrid_dataset(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     cards = load_knowledge_corpus()
     cards_by_id = {card.id: card for card in cards}
+    fixtures = core_builder._load_fixtures()
     core_records = _load_core_records(cards, cards_by_id)
+    curated_rag_records = _build_curated_rag_records(cards_by_id)
+    curated_tool_records = _build_curated_tool_records(cards_by_id, fixtures)
+    curated_records = [*curated_rag_records, *curated_tool_records]
 
-    seen_prompts = {" ".join(_prompt_for(record).lower().split()) for record in core_records}
+    items: list[tuple[dict[str, Any], str]] = [
+        (record, "finmentor_core") for record in core_records
+    ]
+    items.extend((record, "curated_v2") for record in curated_records)
+    base_records = [record for record, _source in items]
+
+    seen_prompts = {" ".join(_prompt_for(record).lower().split()) for record in base_records}
     counters: Counter[str] = Counter()
     candidates = _collect_external_candidates(
         external_paths,
@@ -523,16 +1099,29 @@ def build_hybrid_dataset(
         seen_prompts,
         counters,
     )
-    selected_external = _select_external(candidates, max_external, seed)
-
-    items: list[tuple[dict[str, Any], str]] = [
-        (record, "finmentor_core") for record in core_records
-    ]
+    lang_caps = _external_language_caps(base_records)
+    base_total = len(base_records)
+    base_refusals = sum(1 for record in base_records if record["category"] == "safe_refusal")
+    refusal_only_cap = max(
+        0,
+        (MAX_TOTAL_SAFE_REFUSAL_PERCENT * base_total - 100 * base_refusals)
+        // (100 - MAX_TOTAL_SAFE_REFUSAL_PERCENT),
+    )
+    selected_external = _select_external(
+        candidates,
+        max_external,
+        seed,
+        lang_caps=lang_caps,
+        max_refusal_only=refusal_only_cap,
+    )
     items.extend(selected_external)
     all_records = [record for record, _source in items]
 
     core_builder._assert_no_pii(all_records)
     core_builder._assert_no_banned_terms(all_records)
+    _assert_no_broker_names(all_records)
+    _assert_rag_grounding(all_records)
+    _validate_mix(all_records)
     train_records, eval_records = _split_records(all_records, seed)
 
     source_counts = Counter(source for _record, source in items)
@@ -556,14 +1145,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Build a fixed-seed bilingual hybrid ChatML dataset from the "
-            "FinMentor core plus sanitized external question rows."
+            "FinMentor core, curated v2 additions, and sanitized external "
+            "question rows."
         )
     )
     parser.add_argument(
         "--seed",
         type=int,
         default=DEFAULT_SEED,
-        help="Fixed seed for deterministic sampling and train/eval split.",
+        help="Fixed seed for sampling and train/eval split.",
     )
     parser.add_argument(
         "--external",
@@ -580,7 +1170,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-external",
         type=int,
         default=DEFAULT_MAX_EXTERNAL,
-        help="Maximum selected external question records.",
+        help=("Maximum selected external question records before language balance capping."),
     )
     parser.add_argument(
         "--train-out",
