@@ -27,3 +27,6 @@ test-results/
 
 # Staged external public dataset questions (generated, never commit)
 ai_pipeline/data/external_*.jsonl
+
+# Staged hybrid training dataset outputs (generated, never commit)
+ai_pipeline/data/hybrid_*.jsonl
