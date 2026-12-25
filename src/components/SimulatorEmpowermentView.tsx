@@ -271,6 +271,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               viewBox={`0 0 ${svgW} ${svgH}`}
               className="h-44 w-full"
               role="img"
+              aria-describedby="what-if-chart-summary"
               aria-label={
                 lang === 'es'
                   ? 'Gráfico comparativo de proyección de ahorro'
@@ -294,6 +295,11 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                 points={optPolyline}
               />
             </svg>
+            <p id="what-if-chart-summary" className="sr-only">
+              {lang === 'es'
+                ? `Ruta actual final: ${formatCurrency(whatIf.finalBaseline, curr)}. Ruta mejorada final: ${formatCurrency(whatIf.finalOptimized, curr)}.`
+                : `Current final path: ${formatCurrency(whatIf.finalBaseline, curr)}. Improved final path: ${formatCurrency(whatIf.finalOptimized, curr)}.`}
+            </p>
           </div>
         </div>
       </section>
@@ -458,6 +464,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               viewBox={`0 0 ${svgW} 120`}
               className="h-28 w-full"
               role="img"
+              aria-describedby="debt-chart-summary"
               aria-label={
                 lang === 'es'
                   ? 'Gráfico comparativo de pago de deuda'
@@ -481,6 +488,11 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
                 points={debtAccelLine}
               />
             </svg>
+            <p id="debt-chart-summary" className="sr-only">
+              {lang === 'es'
+                ? `Pago de deuda estimado en ${activeDebtRes.monthsToPayoff} meses.`
+                : `Debt payoff estimated in ${activeDebtRes.monthsToPayoff} months.`}
+            </p>
           </div>
         )}
 

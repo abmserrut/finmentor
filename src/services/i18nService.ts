@@ -402,11 +402,68 @@ export function getLanguage(region: RegionCode): LanguageCode {
 }
 
 export function getProfileDisplayName(profile: UserProfile, lang: LanguageCode): string {
-  return profile.localizedName ? profile.localizedName[lang] : profile.name;
+  if (profile.localizedName) return profile.localizedName[lang];
+
+  const builtInNames: Record<string, LocalizedText> = {
+    'My personal profile': {es: 'Mi perfil personal', en: 'My personal profile'},
+    'Mi perfil personal': {es: 'Mi perfil personal', en: 'My personal profile'},
+    'My FinMentor profile': {es: 'Mi perfil FinMentor', en: 'My FinMentor profile'},
+    'Mi perfil FinMentor': {es: 'Mi perfil FinMentor', en: 'My FinMentor profile'},
+    'Personal profile': {es: 'Perfil personal', en: 'Personal profile'},
+    'Perfil personal': {es: 'Perfil personal', en: 'Personal profile'},
+  };
+  return builtInNames[profile.name]?.[lang] ?? profile.name;
 }
 
 export function getRoleDisplayLabel(profile: UserProfile, lang: LanguageCode): string {
-  return profile.localizedRole ? profile.localizedRole[lang] : profile.roleLabel;
+  if (profile.localizedRole) return profile.localizedRole[lang];
+
+  const builtInRoles: Record<string, LocalizedText> = {
+    'Analista administrativa · Panamá': {es: 'Analista administrativa · Panamá', en: 'Operations analyst · Panama'},
+    'Operations analyst · Panama': {es: 'Analista administrativa · Panamá', en: 'Operations analyst · Panama'},
+    'Diseñador independiente y conductor': {es: 'Diseñador independiente y conductor', en: 'Independent designer and driver'},
+    'Hogar de 4 personas · Ingreso combinado': {es: 'Hogar de 4 personas · Ingreso combinado', en: '4-person household · Combined income'},
+    'Estudiante universitaria y trabajo de medio tiempo': {
+      es: 'Estudiante universitaria y trabajo de medio tiempo',
+      en: 'College student and part-time worker',
+    },
+    'Jubilado · Cuidado de ahorros': {es: 'Jubilado · Cuidado de ahorros', en: 'Retiree · Protecting savings'},
+    'En búsqueda de empleo · Reimpulso': {es: 'En búsqueda de empleo · Reimpulso', en: 'Job seeker · Fresh start'},
+    'Perfil personal': {es: 'Perfil personal', en: 'Personal profile'},
+    'Personal profile': {es: 'Perfil personal', en: 'Personal profile'},
+    'Perfil personalizado': {es: 'Perfil personalizado', en: 'Custom profile'},
+    'Custom profile': {es: 'Perfil personalizado', en: 'Custom profile'},
+  };
+  if (builtInRoles[profile.roleLabel]) return builtInRoles[profile.roleLabel][lang];
+
+  const separatorIndex = profile.roleLabel.lastIndexOf(' · ');
+  if (separatorIndex > -1) {
+    const title = profile.roleLabel.slice(0, separatorIndex);
+    const region = profile.roleLabel.slice(separatorIndex + 3);
+    const mode = (Object.values(PROFILE_MODE_LABELS) as Array<Record<LanguageCode, {title: string; subtitle: string}>>)
+      .find((labels) => labels.es.title === title || labels.en.title === title);
+    if (mode) {
+      const regionLabels: Record<LanguageCode, Record<string, string>> = {
+        es: {
+          Panama: 'Panamá',
+          Spain: 'España',
+          Mexico: 'México',
+          Brazil: 'Brasil',
+          Peru: 'Perú',
+        },
+        en: {
+          Panamá: 'Panama',
+          España: 'Spain',
+          México: 'Mexico',
+          Brasil: 'Brazil',
+          Perú: 'Peru',
+        },
+      };
+      const localizedRegion = regionLabels[lang][region] ?? region;
+      return `${mode[lang].title} · ${localizedRegion}`;
+    }
+  }
+  return profile.roleLabel;
 }
 
 export function getTxDisplayDescription(tx: Transaction, lang: LanguageCode): string {
