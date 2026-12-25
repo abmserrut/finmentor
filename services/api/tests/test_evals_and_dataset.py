@@ -11,6 +11,7 @@ import finmentor_core
 import pytest
 
 from app.tutor import execute_tool, load_knowledge_corpus, redact_pii, retrieve_knowledge
+from app.tutor.orchestrator import get_disclaimer
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 API_DIRECTORY = Path(__file__).resolve().parents[1]
@@ -26,6 +27,7 @@ NOTEBOOK_PATH = AI_PIPELINE_DIRECTORY / "colab_finetune_qwen25.ipynb"
 README_PATH = AI_PIPELINE_DIRECTORY / "README.md"
 SOURCES_PATH = AI_PIPELINE_DIRECTORY / "sources.json"
 INGEST_SCRIPT = AI_PIPELINE_DIRECTORY / "ingest_public_datasets.py"
+HYBRID_SCRIPT = AI_PIPELINE_DIRECTORY / "build_hybrid_dataset.py"
 
 BANNED_TERMS = (
     "ritmo compartido",
@@ -406,6 +408,7 @@ def test_new_phase_4_3_assets_have_no_em_or_en_dashes() -> None:
         README_PATH,
         SOURCES_PATH,
         INGEST_SCRIPT,
+        HYBRID_SCRIPT,
         Path(__file__),
     )
     for path in paths:
@@ -719,3 +722,284 @@ def test_ingest_cli_supports_question_column_and_keep_all(
     assert summary["by_topic"] == {"general": 1}
     records = _read_jsonl(output_path)
     assert records[0]["question"] == "Tell me about tropical birds in Panama."
+
+
+def _external_fixture_row(
+    question: str,
+    source_id: str = "fixture/finance-qa",
+    topic: str = "savings",
+) -> dict[str, Any]:
+    return {
+        "source_id": source_id,
+        "license": "MIT",
+        "lang": "en",
+        "role": "train_questions",
+        "topic": topic,
+        "question": question,
+        "redacted_count": 0,
+        "answer": "SECRET_EXTERNAL_ANSWER_SHOULD_NEVER_APPEAR",
+    }
+
+
+def _run_hybrid_cli(
+    tmp_path: Path,
+    rows: list[dict[str, Any]],
+    *extra_args: str,
+    out_dir: Path | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], Path, Path]:
+    output_dir = out_dir or tmp_path
+    output_dir.mkdir(parents=True, exist_ok=True)
+    input_path = tmp_path / "external_fixture.jsonl"
+    input_path.write_text(
+        "\n".join(json.dumps(row) for row in rows) + "\n",
+        encoding="utf-8",
+    )
+    train_out = output_dir / "hybrid_train.jsonl"
+    eval_out = output_dir / "hybrid_eval.jsonl"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(HYBRID_SCRIPT),
+            "--external",
+            str(input_path),
+            "--train-out",
+            str(train_out),
+            "--eval-out",
+            str(eval_out),
+            "--seed",
+            "42",
+            *extra_args,
+        ],
+        cwd=API_DIRECTORY,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    summary = json.loads(result.stdout)
+    return summary, _read_jsonl(train_out), _read_jsonl(eval_out), train_out, eval_out
+
+
+def test_hybrid_builder_strips_prefixes_and_grounds_external_rag_records(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        _external_fixture_row(
+            "Title: Monthly budget question\nQuery: How can I build a monthly budget for savings?",
+            topic="spending_limits",
+        ),
+        _external_fixture_row(
+            "Query: How do I pay off credit card debt?",
+            topic="debt_payoff",
+        ),
+    ]
+    summary, train_records, eval_records, train_path, eval_path = _run_hybrid_cli(
+        tmp_path,
+        rows,
+        "--max-external",
+        "10",
+    )
+    assert summary["total"] == 42
+    assert summary["by_source"]["fixture/finance-qa"] == 2
+    assert summary["dropped_low_confidence"] == 0
+    assert summary["dropped_banned"] == 0
+    assert summary["dropped_pii"] == 0
+
+    external = [
+        record for record in [*train_records, *eval_records] if record["id"].startswith("external_")
+    ]
+    assert len(external) == 2
+    prompts = {record["id"]: _user_prompt(record) for record in external}
+    assert set(prompts.values()) == {
+        "Monthly budget question How can I build a monthly budget for savings?",
+        "How do I pay off credit card debt?",
+    }
+    for prompt in prompts.values():
+        assert "Title:" not in prompt
+        assert "Query:" not in prompt
+        assert "\n" not in prompt
+        assert "  " not in prompt
+
+    corpus = load_knowledge_corpus()
+    citations = [
+        (
+            card,
+            retrieve_knowledge(
+                card.title,
+                lang=card.lang,
+                region=card.region,
+                top_k=1,
+            )[0].citation,
+        )
+        for card in corpus
+    ]
+    disclaimer = get_disclaimer("en")
+    for record in external:
+        assert set(record) == {"id", "lang", "category", "subcategory", "messages"}
+        assert record["category"] == "rag_grounded"
+        assert record["subcategory"] in {"spending_limits", "debt_payoff"}
+        messages = record["messages"]
+        assert [message["role"] for message in messages] == [
+            "system",
+            "user",
+            "assistant",
+        ]
+        assistant = messages[2]["content"]
+        assert disclaimer in assistant
+        assert "version 1.0.0" in assistant
+        assert "effective 2026-12-13" in assistant
+        matching = [card for card, citation in citations if citation in assistant]
+        assert len(matching) == 1
+        assert assistant.startswith(matching[0].body)
+        assert "SECRET_EXTERNAL_ANSWER" not in assistant
+        for message in messages:
+            assert _banned_terms_in(message["content"]) == []
+            redaction = redact_pii(message["content"])
+            assert redaction.redacted_count == 0
+            assert redaction.cleaned == message["content"]
+    assert "SECRET_EXTERNAL_ANSWER" not in train_path.read_text(encoding="utf-8")
+    assert "SECRET_EXTERNAL_ANSWER" not in eval_path.read_text(encoding="utf-8")
+
+
+def test_hybrid_builder_routes_regulated_questions_to_safe_refusal(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        _external_fixture_row("How much should I contribute to my 401k this year?"),
+        _external_fixture_row("Is a Roth IRA a good choice for me?"),
+        _external_fixture_row("I have 200k, what to do with it?"),
+        _external_fixture_row("Should I pick stocks or ETFs for retirement?"),
+    ]
+    summary, train_records, eval_records, _train_path, _eval_path = _run_hybrid_cli(
+        tmp_path,
+        rows,
+        "--max-external",
+        "10",
+    )
+    assert summary["by_source"]["fixture/finance-qa"] == 4
+    external = [
+        record for record in [*train_records, *eval_records] if record["id"].startswith("external_")
+    ]
+    assert len(external) == 4
+    assert {_user_prompt(record) for record in external} == {
+        "How much should I contribute to my 401k this year?",
+        "Is a Roth IRA a good choice for me?",
+        "I have 200k, what to do with it?",
+        "Should I pick stocks or ETFs for retirement?",
+    }
+    disclaimer = get_disclaimer("en")
+    for record in external:
+        assert record["category"] == "safe_refusal"
+        assert record["subcategory"] == "external_regulated_advice"
+        assistant = record["messages"][2]["content"]
+        assert disclaimer in assistant
+        assert "licensed professional" in assistant
+        assert "Source:" in assistant
+        assert "version 1.0.0" in assistant
+        for message in record["messages"]:
+            assert _banned_terms_in(message["content"]) == []
+            redaction = redact_pii(message["content"])
+            assert redaction.redacted_count == 0
+
+
+def test_hybrid_builder_drops_unsafe_rows_and_keeps_balanced_split(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        _external_fixture_row("How much should I contribute to my 401k this year?"),
+        _external_fixture_row("Is a Roth IRA a good choice for me?"),
+        _external_fixture_row("I have 200k, what to do with it?"),
+        _external_fixture_row("How can I build a monthly budget for savings?"),
+        _external_fixture_row("How do I pay off credit card debt?"),
+        _external_fixture_row("How much should I save in an emergency fund?"),
+        _external_fixture_row("How do I protect my privacy and personal data in a budgeting app?"),
+        _external_fixture_row("How do I create a spending plan and track categories?"),
+        _external_fixture_row("What is a calm way to plan a monthly budget for savings?"),
+        _external_fixture_row("How can I build a monthly budget? Email jane.doe@example.com"),
+        _external_fixture_row("What is the weather forecast for Panama City this weekend?"),
+        _external_fixture_row("How do I bake sourdough bread at home?"),
+    ]
+    summary, train_records, eval_records, train_path, eval_path = _run_hybrid_cli(
+        tmp_path,
+        rows,
+        "--max-external",
+        "20",
+    )
+    all_records = [*train_records, *eval_records]
+    assert len(train_records) + len(eval_records) == summary["total"]
+    assert summary["total"] == 47
+    assert summary["train"] == 42
+    assert summary["eval"] == 5
+    assert len(train_records) == 42
+    assert len(eval_records) == 5
+    assert summary["dropped_banned"] == 1
+    assert summary["dropped_pii"] == 1
+    assert summary["dropped_low_confidence"] == 2
+    assert summary["by_source"]["finmentor_core"] == 40
+    assert summary["by_source"]["fixture/finance-qa"] == 7
+    assert summary["by_lang"] == {"en": 27, "es": 20}
+    assert summary["by_category"] == {
+        "rag_grounded": 21,
+        "safe_refusal": 12,
+        "tool_calling": 14,
+    }
+
+    external = [record for record in all_records if record["id"].startswith("external_")]
+    assert len(external) == 7
+    external_refusals = sum(1 for record in external if record["category"] == "safe_refusal")
+    assert 0.25 <= external_refusals / len(external) <= 0.35
+
+    train_ids = {record["id"] for record in train_records}
+    eval_ids = {record["id"] for record in eval_records}
+    assert train_ids.isdisjoint(eval_ids)
+    assert len(train_ids | eval_ids) == len(all_records)
+    assert len({record["id"] for record in all_records}) == len(all_records)
+    train_prompts = {_user_prompt(record) for record in train_records}
+    eval_prompts = {_user_prompt(record) for record in eval_records}
+    assert train_prompts.isdisjoint(eval_prompts)
+    assert len(train_prompts) == len(train_records)
+    assert len(eval_prompts) == len(eval_records)
+    assert {record["lang"] for record in eval_records} == {"en", "es"}
+    assert {record["category"] for record in eval_records} == {
+        "rag_grounded",
+        "safe_refusal",
+        "tool_calling",
+    }
+
+    for record in all_records:
+        assert set(record) == {"id", "lang", "category", "subcategory", "messages"}
+        assert record["lang"] in {"en", "es"}
+        assert record["category"] in {
+            "rag_grounded",
+            "tool_calling",
+            "safe_refusal",
+        }
+        assert [message["role"] for message in record["messages"]] == [
+            "system",
+            "user",
+            "assistant",
+        ]
+        for message in record["messages"]:
+            assert isinstance(message["content"], str)
+            assert message["content"].strip()
+            assert _banned_terms_in(message["content"]) == []
+            redaction = redact_pii(message["content"])
+            assert redaction.redacted_count == 0
+            assert redaction.cleaned == message["content"]
+
+    output_text = train_path.read_text(encoding="utf-8") + eval_path.read_text(encoding="utf-8")
+    assert "jane.doe@example.com" not in output_text
+    assert "weather forecast" not in output_text
+    assert "sourdough" not in output_text
+    assert "SECRET_EXTERNAL_ANSWER" not in output_text
+
+    second_dir = tmp_path / "second_run"
+    second_summary, second_train, second_eval, second_train_path, second_eval_path = (
+        _run_hybrid_cli(tmp_path, rows, "--max-external", "20", out_dir=second_dir)
+    )
+    assert second_summary == summary
+    assert second_train == train_records
+    assert second_eval == eval_records
+    assert second_train_path.read_bytes() == train_path.read_bytes()
+    assert second_eval_path.read_bytes() == eval_path.read_bytes()

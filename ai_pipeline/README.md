@@ -69,6 +69,19 @@ python3 ai_pipeline/ingest_public_datasets.py \
 
 The ingester filters short or long rows, keeps personal-finance topics unless `--keep-all` is set, removes PII with `redact_pii()`, drops banned terms, and deduplicates questions. External answers are never copied. Before training, recompute every money figure with `finmentor_core`, keep roughly 25% safe refusal examples in the final balance, apply the fixed 90/10 train/eval split without prompt overlap, and pass the Colab T4 benchmark gate via `evals/` before keeping any adapter.
 
+## Hybrid Dataset for Colab T4
+
+Build the reproducible hybrid dataset from the fixed-seed bilingual core plus any staged external question rows:
+
+```bash
+cd services/api
+uv run python ../../ai_pipeline/build_hybrid_dataset.py --seed 42 --max-external 120
+```
+
+`--external` is optional; when omitted, the builder auto-discovers `ai_pipeline/data/external_*.jsonl` and still succeeds if no files exist. It strips `Title:` and `Query:` prefixes, drops banned terms, PII, and low-confidence retrieval matches, keeps the external safe-refusal share between 25% and 35%, and writes `ai_pipeline/data/hybrid_train.jsonl` and `ai_pipeline/data/hybrid_eval.jsonl` (both gitignored).
+
+To fine-tune on a Colab T4, open `ai_pipeline/colab_finetune_qwen25.ipynb`, upload `hybrid_train.jsonl` and `hybrid_eval.jsonl` to the runtime working directory, and point the notebook dataset paths to those two uploaded files instead of `train.jsonl` and `eval.jsonl`. Never commit the staged external or hybrid JSONL files.
+
 ## Optional Colab fine-tuning
 
 1. Evaluate the base model plus tools and RAG with `evals/run_evals.py` first. Fine-tune only if measured evals show a real gap that tools and RAG do not solve.
