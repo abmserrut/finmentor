@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "flamiinngo/personal-finance-advice-qa",
+      "license": "MIT",
+      "lang": "en",
+      "role": "train_questions",
+      "allowed": true,
+      "reason": "permissive license"
+    },
+    {
+      "id": "Akhil-Theerthala/Personal-Finance-Queries",
+      "license": "MIT",
+      "lang": "en",
+      "role": "train_questions",
+      "allowed": true,
+      "reason": "permissive license",
+      "verify_card_license_before_prod": true,
+      "note": "verify_card_license_before_prod: true"
+    },
+    {
+      "id": "Finance-Agentic-AI/Personal-Finance-Data",
+      "license": "MIT",
+      "lang": "en",
+      "role": "train_questions",
+      "allowed": true,
+      "reason": "permissive license"
+    },
+    {
+      "id": "BEE-spoke-data/consumer-finance-complaints",
+      "license": "CC0-1.0",
+      "lang": "en",
+      "role": "eval_only",
+      "allowed": true,
+      "reason": "public domain dedication"
+    },
+    {
+      "id": "saul1917/FEINA",
+      "license": "CC-unspecified",
+      "lang": "es",
+      "role": "candidate_es",
+      "allowed": false,
+      "reason": "license not verified",
+      "note": "confirm commercial-use CC variant on Hugging Face card before enabling"
+    },
+    {
+      "id": "bitext/Bitext-retail-banking-llm-chatbot-training-dataset",
+      "license": "CDLA-Sharing-1.0",
+      "allowed": false,
+      "reason": "share-alike obligations"
+    },
+    {
+      "id": "FinLang/investopedia-instruction-tuning-dataset",
+      "license": "CC-BY-NC-4.0",
+      "allowed": false,
+      "reason": "non-commercial license"
+    }
+  ]
+}
