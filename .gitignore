@@ -24,3 +24,6 @@ test-results/
 
 # Generated launch media master outputs (keep public/launch tracked)
 /launch/
+
+# Staged external public dataset questions (generated, never commit)
+ai_pipeline/data/external_*.jsonl

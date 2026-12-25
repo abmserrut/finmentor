@@ -53,6 +53,22 @@ For a running API endpoint:
 uv run python ../../evals/run_evals.py --mode api --url http://127.0.0.1:8000
 ```
 
+## Public Dataset Ingestion (Phase 4.4)
+
+`ai_pipeline/sources.json` is the license registry for reviewed public datasets. Only sources marked `allowed: true` with a permissive license (`MIT`, `Apache-2.0`, `CC0-1.0`, or `CC-BY-4.0`) can be ingested; blocked and unverified sources stay disabled.
+
+Use the offline ingester to extract user questions only. Staged corpora are ignored by git and never committed:
+
+```bash
+python3 ai_pipeline/ingest_public_datasets.py --list
+python3 ai_pipeline/ingest_public_datasets.py \
+  --source flamiinngo/personal-finance-advice-qa \
+  --input /tmp/raw_questions.jsonl \
+  --output ai_pipeline/data/external_questions.jsonl
+```
+
+The ingester filters short or long rows, keeps personal-finance topics unless `--keep-all` is set, removes PII with `redact_pii()`, drops banned terms, and deduplicates questions. External answers are never copied. Before training, recompute every money figure with `finmentor_core`, keep roughly 25% safe refusal examples in the final balance, apply the fixed 90/10 train/eval split without prompt overlap, and pass the Colab T4 benchmark gate via `evals/` before keeping any adapter.
+
 ## Optional Colab fine-tuning
 
 1. Evaluate the base model plus tools and RAG with `evals/run_evals.py` first. Fine-tune only if measured evals show a real gap that tools and RAG do not solve.

@@ -24,6 +24,8 @@ TRAIN_PATH = AI_PIPELINE_DIRECTORY / "data" / "train.jsonl"
 EVAL_PATH = AI_PIPELINE_DIRECTORY / "data" / "eval.jsonl"
 NOTEBOOK_PATH = AI_PIPELINE_DIRECTORY / "colab_finetune_qwen25.ipynb"
 README_PATH = AI_PIPELINE_DIRECTORY / "README.md"
+SOURCES_PATH = AI_PIPELINE_DIRECTORY / "sources.json"
+INGEST_SCRIPT = AI_PIPELINE_DIRECTORY / "ingest_public_datasets.py"
 
 BANNED_TERMS = (
     "ritmo compartido",
@@ -402,9 +404,318 @@ def test_new_phase_4_3_assets_have_no_em_or_en_dashes() -> None:
         EVAL_PATH,
         NOTEBOOK_PATH,
         README_PATH,
+        SOURCES_PATH,
+        INGEST_SCRIPT,
         Path(__file__),
     )
     for path in paths:
         text = path.read_text(encoding="utf-8")
         assert EM_DASH not in text, str(path)
         assert EN_DASH not in text, str(path)
+
+
+def test_public_dataset_registry_allows_permissive_and_blocks_restricted() -> None:
+    registry = json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
+    sources = {entry["id"]: entry for entry in registry["sources"]}
+    approved = {
+        "flamiinngo/personal-finance-advice-qa": (
+            "MIT",
+            "en",
+            "train_questions",
+        ),
+        "Akhil-Theerthala/Personal-Finance-Queries": (
+            "MIT",
+            "en",
+            "train_questions",
+        ),
+        "Finance-Agentic-AI/Personal-Finance-Data": (
+            "MIT",
+            "en",
+            "train_questions",
+        ),
+        "BEE-spoke-data/consumer-finance-complaints": (
+            "CC0-1.0",
+            "en",
+            "eval_only",
+        ),
+    }
+    for source_id, (license_name, lang, role) in approved.items():
+        source = sources[source_id]
+        assert source["allowed"] is True
+        assert source["license"] == license_name
+        assert source["lang"] == lang
+        assert source["role"] == role
+
+    akhil = sources["Akhil-Theerthala/Personal-Finance-Queries"]
+    assert akhil["verify_card_license_before_prod"] is True
+
+    feina = sources["saul1917/FEINA"]
+    assert feina["allowed"] is False
+    assert feina["license"] == "CC-unspecified"
+    assert feina["lang"] == "es"
+    assert feina["role"] == "candidate_es"
+    assert "confirm commercial-use CC variant" in feina["note"]
+
+    blocked = {
+        "bitext/Bitext-retail-banking-llm-chatbot-training-dataset": (
+            "CDLA-Sharing-1.0",
+            "share-alike obligations",
+        ),
+        "FinLang/investopedia-instruction-tuning-dataset": (
+            "CC-BY-NC-4.0",
+            "non-commercial license",
+        ),
+    }
+    for source_id, (license_name, reason) in blocked.items():
+        source = sources[source_id]
+        assert source["allowed"] is False
+        assert source["license"] == license_name
+        assert source["reason"] == reason
+
+    result = subprocess.run(
+        [sys.executable, str(INGEST_SCRIPT), "--list"],
+        cwd=API_DIRECTORY,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    listing = {entry["id"]: entry for entry in json.loads(result.stdout)["sources"]}
+    assert listing["flamiinngo/personal-finance-advice-qa"]["status"] == "eligible"
+    assert listing["saul1917/FEINA"]["status"] == "blocked"
+    assert (
+        listing["bitext/Bitext-retail-banking-llm-chatbot-training-dataset"]["status"] == "blocked"
+    )
+    assert listing["FinLang/investopedia-instruction-tuning-dataset"]["status"] == "blocked"
+
+
+@pytest.mark.parametrize(
+    "source_id",
+    [
+        "saul1917/FEINA",
+        "bitext/Bitext-retail-banking-llm-chatbot-training-dataset",
+        "FinLang/investopedia-instruction-tuning-dataset",
+        "unknown/source",
+    ],
+)
+def test_ingest_cli_rejects_disallowed_sources(tmp_path: Path, source_id: str) -> None:
+    input_path = tmp_path / "raw.jsonl"
+    input_path.write_text(
+        json.dumps({"question": "How can I build a monthly budget for savings?"}) + "\n",
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "out.jsonl"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(INGEST_SCRIPT),
+            "--source",
+            source_id,
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=API_DIRECTORY,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode != 0
+    assert not output_path.exists()
+
+
+def test_ingest_cli_sanitizes_questions_offline(tmp_path: Path) -> None:
+    secret_answer = "SECRET_EXTERNAL_ANSWER_SHOULD_NEVER_APPEAR"
+    rows = [
+        {
+            "question": (
+                "What is the fastest way to pay off my personal loan? Contact jane.doe@example.com"
+            ),
+            "answer": secret_answer,
+        },
+        {
+            "question": ("How much should I save in an emergency fund? Call +507 6123-4567."),
+            "answer": secret_answer,
+        },
+        {
+            "question": (
+                "How do I protect my privacy if a budget app asks for "
+                "cedula 8-123-4567 and card 4111 1111 1111 1111?"
+            ),
+            "answer": secret_answer,
+        },
+        {
+            "question": (
+                "  what is the fastest way to pay off my personal loan? "
+                "contact jane.doe@example.com  "
+            ),
+            "answer": secret_answer,
+        },
+        {"question": "Budget?", "answer": secret_answer},
+        {
+            "question": "How should I plan a monthly budget? " + "detail " * 100,
+            "answer": secret_answer,
+        },
+        {
+            "question": "What is the weather forecast for Panama City this weekend?",
+            "answer": secret_answer,
+        },
+        {
+            "question": "What is a calm way to plan a monthly budget for savings?",
+            "answer": secret_answer,
+        },
+    ]
+    input_path = tmp_path / "raw.jsonl"
+    input_path.write_text(
+        "\n".join(json.dumps(row) for row in rows) + "\n",
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "external_questions.jsonl"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(INGEST_SCRIPT),
+            "--source",
+            "flamiinngo/personal-finance-advice-qa",
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+        ],
+        cwd=API_DIRECTORY,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    summary = json.loads(result.stdout)
+    assert summary == {
+        "kept": 3,
+        "dropped_length": 2,
+        "dropped_topic": 1,
+        "dropped_banned": 1,
+        "dropped_duplicate": 1,
+        "redacted_rows": 3,
+        "by_topic": {
+            "debt_payoff": 1,
+            "privacy": 1,
+            "savings": 1,
+        },
+    }
+    output_text = output_path.read_text(encoding="utf-8")
+    assert secret_answer not in output_text
+    assert "jane.doe@example.com" not in output_text
+    assert "+507 6123-4567" not in output_text
+    assert "8-123-4567" not in output_text
+    assert "4111 1111 1111 1111" not in output_text
+    assert "[EMAIL]" in output_text
+    assert "[PHONE]" in output_text
+    assert "[CARD]" in output_text
+    assert "[ID]" in output_text
+
+    records = _read_jsonl(output_path)
+    assert len(records) == 3
+    expected_keys = {
+        "source_id",
+        "license",
+        "lang",
+        "role",
+        "topic",
+        "question",
+        "redacted_count",
+    }
+    for record in records:
+        assert set(record) == expected_keys
+        assert record["source_id"] == "flamiinngo/personal-finance-advice-qa"
+        assert record["license"] == "MIT"
+        assert record["lang"] == "en"
+        assert record["role"] == "train_questions"
+        assert isinstance(record["question"], str)
+    assert sum(record["redacted_count"] for record in records) == 4
+
+
+def test_ingest_cli_reads_csv_with_limit(tmp_path: Path) -> None:
+    input_path = tmp_path / "complaints.csv"
+    input_path.write_text(
+        "consumer_complaint_narrative,answer\n"
+        '"How can I set a monthly budget and spending limits? '
+        'Call +507 6000-0000.","SECRET_CSV_ANSWER_1"\n'
+        '"What is the best way to pay off credit card debt?",'
+        '"SECRET_CSV_ANSWER_2"\n',
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "out.jsonl"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(INGEST_SCRIPT),
+            "--source",
+            "BEE-spoke-data/consumer-finance-complaints",
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+            "--limit",
+            "1",
+        ],
+        cwd=API_DIRECTORY,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    summary = json.loads(result.stdout)
+    assert summary["kept"] == 1
+    assert summary["by_topic"] == {"spending_limits": 1}
+    assert summary["redacted_rows"] == 1
+    records = _read_jsonl(output_path)
+    assert len(records) == 1
+    record = records[0]
+    assert record["source_id"] == "BEE-spoke-data/consumer-finance-complaints"
+    assert record["license"] == "CC0-1.0"
+    assert record["role"] == "eval_only"
+    assert record["topic"] == "spending_limits"
+    assert "[PHONE]" in record["question"]
+    assert "SECRET_CSV_ANSWER" not in output_path.read_text(encoding="utf-8")
+
+
+def test_ingest_cli_supports_question_column_and_keep_all(
+    tmp_path: Path,
+) -> None:
+    input_path = tmp_path / "custom.csv"
+    input_path.write_text(
+        'narrative,answer\n"Tell me about tropical birds in Panama.","SECRET_ANSWER"\n',
+        encoding="utf-8",
+    )
+    output_path = tmp_path / "out.jsonl"
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(INGEST_SCRIPT),
+            "--source",
+            "flamiinngo/personal-finance-advice-qa",
+            "--input",
+            str(input_path),
+            "--output",
+            str(output_path),
+            "--question-column",
+            "narrative",
+            "--keep-all",
+        ],
+        cwd=API_DIRECTORY,
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    summary = json.loads(result.stdout)
+    assert summary["kept"] == 1
+    assert summary["by_topic"] == {"general": 1}
+    records = _read_jsonl(output_path)
+    assert records[0]["question"] == "Tell me about tropical birds in Panama."
