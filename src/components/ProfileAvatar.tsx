@@ -16,11 +16,11 @@ const ImageCropEditorModal = lazy(() =>
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 const AVATAR_SIZE_CLASSES: Record<AvatarSize, string> = {
-  xs: 'h-7 w-7 text-[10px]',
-  sm: 'h-9 w-9 text-xs',
-  md: 'h-12 w-12 text-sm',
-  lg: 'h-16 w-16 text-lg',
-  xl: 'h-24 w-24 text-2xl',
+  xs: 'h-7 w-7 aspect-square text-[10px]',
+  sm: 'h-9 w-9 aspect-square text-xs',
+  md: 'h-12 w-12 aspect-square text-sm',
+  lg: 'h-16 w-16 aspect-square text-lg',
+  xl: 'h-24 w-24 aspect-square text-2xl',
 };
 
 export function getProfileInitials(name: string): string {
@@ -138,7 +138,7 @@ export const ProfileAvatar: React.FC<{
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${AVATAR_SIZE_CLASSES[size]} ${frameClass} ${className}`}
+      className={`inline-flex box-border shrink-0 items-center justify-center overflow-hidden rounded-full ${AVATAR_SIZE_CLASSES[size]} ${frameClass} ${className}`}
     >
       {avatarDataUrl ? (
         <img
@@ -221,9 +221,9 @@ export const ProfileAvatarPicker: React.FC<{
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-4">
-        <div className="shrink-0 rounded-full bg-gradient-to-tr from-[#56D4C3] via-[#7AD692] to-[#FF8176] p-[2px]">
-          <div className="rounded-full bg-[var(--bg-surface)] p-[2px]">
-            <ProfileAvatar name={name} avatarDataUrl={avatarDataUrl} size="xl" />
+        <div className="h-[104px] w-[104px] aspect-square shrink-0 overflow-hidden rounded-full bg-gradient-to-tr from-[#56D4C3] via-[#7AD692] to-[#FF8176] p-[2px]">
+          <div className="h-full w-full aspect-square overflow-hidden rounded-full bg-[var(--bg-surface)] p-[2px]">
+            <ProfileAvatar name={name} avatarDataUrl={avatarDataUrl} size="xl" showRing={false} />
           </div>
         </div>
         <div className="min-w-0">

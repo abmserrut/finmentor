@@ -205,26 +205,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
             <ProfileAvatarPicker
               inputId="profile-page-avatar"
-              name={(() => {
-                const raw = getProfileDisplayName(profile, lang);
-                if (lang === 'es' && raw === 'My personal profile') return 'Mi perfil personal';
-                if (lang === 'en' && raw === 'Mi perfil personal') return 'My personal profile';
-                return raw;
-              })()}
-              subtitle={(() => {
-                let raw = getRoleDisplayLabel(profile, lang);
-                if (lang === 'es') {
-                  raw = raw
-                    .replace('Retiree / Older adult', 'Jubilado / Adulto mayor')
-                    .replace('Salaried employee', 'Asalariado')
-                    .replace('Freelancer / Gig / Business', 'Independiente / Conductor / Negocio')
-                    .replace('Student', 'Estudiante')
-                    .replace('Family / Household', 'Familia / Hogar')
-                    .replace('Fresh start', 'Nuevo comienzo')
-                    .replace('Panama', 'Panamá');
-                }
-                return raw;
-              })()}
+              name={getProfileDisplayName(profile, lang)}
+              subtitle={getRoleDisplayLabel(profile, lang)}
               avatarDataUrl={profile.avatarDataUrl}
               lang={lang}
               onChange={(avatarDataUrl) => onUpdateProfile({avatarDataUrl})}
@@ -238,10 +220,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   id="pf-name"
                   type="text"
                   maxLength={60}
-                  value={profile.name}
+                  value={getProfileDisplayName(profile, lang)}
+                  placeholder={es ? 'Mi perfil personal' : 'My personal profile'}
                   onChange={(event) => onUpdateProfile({name: event.target.value, localizedName: undefined})}
                   className="mt-1 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-sm"
                 />
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  {es ? 'Se muestra en el idioma seleccionado.' : 'Shown in the selected language.'}
+                </p>
               </div>
               <div>
                 <label htmlFor="pf-role" className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -251,10 +237,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                   id="pf-role"
                   type="text"
                   maxLength={80}
-                  value={profile.localizedRole?.[lang] ?? profile.roleLabel}
+                  value={getRoleDisplayLabel(profile, lang)}
+                  placeholder={es ? 'Perfil personalizado' : 'Custom profile'}
                   onChange={(event) => onUpdateProfile({roleLabel: event.target.value, localizedRole: undefined})}
                   className="mt-1 min-h-[42px] w-full rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 text-sm"
                 />
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  {es ? 'Los valores incluidos se traducen automáticamente.' : 'Built-in values are translated automatically.'}
+                </p>
               </div>
               <div>
                 <label htmlFor="pf-mode" className="text-xs font-medium text-[var(--text-secondary)]">
