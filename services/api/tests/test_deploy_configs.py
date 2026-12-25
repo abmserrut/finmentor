@@ -71,3 +71,10 @@ def test_phase5_deploy_files_have_no_long_dashes() -> None:
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert "\u2013" not in text, f"en-dash found in {rel}"
         assert "\u2014" not in text, f"em-dash found in {rel}"
+
+
+def test_alembic_env_normalizes_database_url() -> None:
+    root = Path(__file__).resolve().parents[3]
+    env_src = (root / "database" / "migrations" / "env.py").read_text(encoding="utf-8")
+    assert "from app.db import normalize_database_url" in env_src
+    assert "return normalize_database_url(value)" in env_src
