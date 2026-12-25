@@ -897,6 +897,144 @@ export function redactPromptPii(input: string): {cleaned: string; redactedCount:
   return {cleaned, redactedCount};
 }
 
+export interface TutorApiRequest {
+  question: string;
+  lang: LanguageCode;
+  region: string;
+  localOnly: false;
+  useLocalLlm: false;
+}
+
+export interface TutorApiCitation {
+  id?: string;
+  title?: string;
+  version?: string;
+  effectiveDate?: string;
+  sourceTitle?: string;
+  score?: number;
+}
+
+export interface TutorApiToolResult {
+  name?: string;
+  ok?: boolean;
+  output?: Record<string, unknown> | null;
+  error?: string | null;
+}
+
+export interface TutorApiResponse {
+  answer?: string;
+  source?: string;
+  citations?: TutorApiCitation[];
+  toolResults?: TutorApiToolResult[];
+  warningFlag?: string | null;
+  disclaimer?: string;
+}
+
+const TUTOR_API_PATH = '/api/v1/tutor/ask';
+
+function resolveTutorApiUrl(): string | undefined {
+  try {
+    const env = import.meta.env as Record<string, string | undefined> | undefined;
+    const raw = env?.VITE_TUTOR_API_URL;
+    if (typeof raw !== 'string') {
+      return undefined;
+    }
+    const trimmed = raw.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function buildTutorApiRequest(
+  safeRequest: MentorRequest,
+  activeLang: LanguageCode,
+): TutorApiRequest {
+  return {
+    question: safeRequest.question,
+    lang: activeLang,
+    region: safeRequest.region,
+    localOnly: false,
+    useLocalLlm: false,
+  };
+}
+
+function summarizeToolResults(
+  toolResults: TutorApiToolResult[] | undefined,
+  activeLang: LanguageCode,
+): string | undefined {
+  if (!Array.isArray(toolResults)) {
+    return undefined;
+  }
+  for (const result of toolResults) {
+    if (!result || result.ok === false) {
+      continue;
+    }
+    const output = result.output;
+    if (!output || typeof output !== 'object') {
+      continue;
+    }
+    for (const key of ['summary', 'mathHighlight', 'highlight']) {
+      const candidate = output[key];
+      if (typeof candidate === 'string' && candidate.trim().length > 0) {
+        return candidate.trim();
+      }
+    }
+    const netMonthly = output.netMonthly;
+    if (typeof netMonthly === 'string' && netMonthly.trim().length > 0) {
+      return activeLang === 'es'
+        ? `Salario neto mensual: ${netMonthly.trim()}`
+        : `Net monthly pay: ${netMonthly.trim()}`;
+    }
+    const netCashflow = output.netMonthlyCashflow;
+    if (typeof netCashflow === 'string' && netCashflow.trim().length > 0) {
+      return activeLang === 'es'
+        ? `Flujo neto mensual: ${netCashflow.trim()}`
+        : `Net monthly cashflow: ${netCashflow.trim()}`;
+    }
+    const avalanche = output.avalanche;
+    if (avalanche && typeof avalanche === 'object') {
+      const months = (avalanche as Record<string, unknown>).monthsToPayoff;
+      if (typeof months === 'number' || typeof months === 'string') {
+        return activeLang === 'es'
+          ? `Meses para liquidar la deuda: ${String(months)}`
+          : `Months to pay off debt: ${String(months)}`;
+      }
+    }
+  }
+  return undefined;
+}
+
+export function mapTutorApiResponse(
+  data: TutorApiResponse,
+  fallback: MentorResponse,
+  activeLang: LanguageCode,
+): MentorResponse {
+  const answer =
+    typeof data.answer === 'string' && data.answer.trim().length > 0
+      ? data.answer
+      : fallback.answer;
+  const citationTakeaways = (Array.isArray(data.citations) ? data.citations : [])
+    .map((citation) => {
+      if (!citation) {
+        return '';
+      }
+      if (typeof citation.title === 'string' && citation.title.trim().length > 0) {
+        return citation.title.trim();
+      }
+      return typeof citation.sourceTitle === 'string' ? citation.sourceTitle.trim() : '';
+    })
+    .filter((title) => title.length > 0);
+  const toolSummary = summarizeToolResults(data.toolResults, activeLang);
+  return {
+    answer,
+    keyTakeaways: citationTakeaways.length > 0 ? citationTakeaways : fallback.keyTakeaways,
+    mathHighlight: toolSummary ?? fallback.mathHighlight,
+    warningFlag: data.warningFlag ?? undefined,
+    source: data.source === 'offline_rag' ? 'offline_deterministic' : 'gemini_api',
+  };
+}
+
 export async function askFinMentor(
   request: MentorRequest,
   aiEnabled: boolean,
@@ -914,28 +1052,48 @@ export async function askFinMentor(
 
   const {cleaned} = redactPromptPii(request.question);
   const safeRequest: MentorRequest = {...request, question: cleaned};
+  const tutorApiUrl = resolveTutorApiUrl();
+  const useTutorApi = Boolean(tutorApiUrl && tutorApiUrl.includes(TUTOR_API_PATH));
+  const endpoint = useTutorApi && tutorApiUrl ? tutorApiUrl : '/api/mentor';
+  const payload = useTutorApi ? buildTutorApiRequest(safeRequest, activeLang) : safeRequest;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), useTutorApi ? 25000 : 18000);
 
   try {
-    const res = await fetch('/api/mentor', {
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(safeRequest),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
 
     if (!res.ok) {
-      const errData = (await res.json().catch(() => ({}))) as {error?: string};
+      const errData = (await res.json().catch(() => ({}))) as {error?: unknown; detail?: unknown};
       const fallback = generateOfflineMentorResponse(safeRequest, activeLang);
+      const apiError =
+        typeof errData.error === 'string'
+          ? errData.error
+          : typeof errData.detail === 'string'
+            ? errData.detail
+            : undefined;
       return {
         ...fallback,
         warningFlag:
-          errData.error ??
-          (activeLang === 'es'
-            ? 'El tutor en línea no está disponible ahora; te mostramos la guía exacta sin conexión.'
-            : 'The online tutor is unavailable right now; showing exact offline guidance instead.'),
+          apiError ??
+          (res.status === 429
+            ? activeLang === 'es'
+              ? 'El tutor alcanzó su límite temporal; te mostramos la guía guardada en tu equipo.'
+              : 'The tutor hit its temporary limit; showing built-in offline guidance instead.'
+            : activeLang === 'es'
+              ? 'El tutor en línea no está disponible ahora; te mostramos la guía exacta sin conexión.'
+              : 'The online tutor is unavailable right now; showing exact offline guidance instead.'),
       };
+    }
+
+    if (useTutorApi) {
+      const data = (await res.json()) as TutorApiResponse;
+      const fallback = generateOfflineMentorResponse(safeRequest, activeLang);
+      return mapTutorApiResponse(data, fallback, activeLang);
     }
 
     const data = (await res.json()) as MentorResponse;

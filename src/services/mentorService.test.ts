@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   TUTOR_MODE_TABS,
   askFinMentor,
+  buildTutorApiRequest,
   generateOfflineMentorResponse,
+  mapTutorApiResponse,
   redactPromptPii,
   getContextualTutorPrompts,
 } from './mentorService';
@@ -13,6 +15,7 @@ import type {
   AnnualPaymentsCount,
   LanguageCode,
   MentorRequest,
+  MentorResponse,
   WorkspaceTab,
 } from '../types/finance';
 
@@ -288,5 +291,95 @@ describe('mentorService: contextual prompts & offline guides (Phase 3)', () => {
     const paQuincenal = getContextualTutorPrompts('teacher', 'PA', 13, 'concept_teacher', 'quincenal');
     assert.match(paQuincenal[0].en, /semi-monthly pay \(24 pays per year plus the 13th-month bonus\)/);
     assert.match(paQuincenal[0].es, /24 pagos al año y décimo tercer mes/);
+  });
+});
+
+describe('mentorService: FastAPI tutor adapter', () => {
+  const fallback: MentorResponse = {
+    answer: 'Offline answer',
+    keyTakeaways: ['Fallback one', 'Fallback two'],
+    mathHighlight: 'Fallback math highlight',
+    warningFlag: 'Fallback warning',
+    source: 'offline_deterministic',
+  };
+
+  it('builds the camelCase /api/v1/tutor/ask request payload', () => {
+    const payload = buildTutorApiRequest(makeRequest('How do I save?', {region: 'es-419'}), 'en');
+    assert.deepEqual(payload, {
+      question: 'How do I save?',
+      lang: 'en',
+      region: 'es-419',
+      localOnly: false,
+      useLocalLlm: false,
+    });
+  });
+
+  it('maps offline_rag responses with citations and warningFlag passthrough', () => {
+    const mapped = mapTutorApiResponse(
+      {
+        answer: 'Grounded answer',
+        source: 'offline_rag',
+        citations: [
+          {
+            id: 'css-rates',
+            title: 'CSS employee contribution rates',
+            version: '2026-01',
+            effectiveDate: '2026-01-01',
+            sourceTitle: 'Official payroll guide',
+            score: 0.92,
+          },
+          {id: 'isr', title: 'Income tax brackets'},
+        ],
+        toolResults: [],
+        warningFlag: 'offline_mode',
+        disclaimer: 'Educational guidance only',
+      },
+      fallback,
+      'es',
+    );
+
+    assert.equal(mapped.answer, 'Grounded answer');
+    assert.equal(mapped.source, 'offline_deterministic');
+    assert.deepEqual(mapped.keyTakeaways, ['CSS employee contribution rates', 'Income tax brackets']);
+    assert.equal(mapped.mathHighlight, 'Fallback math highlight');
+    assert.equal(mapped.warningFlag, 'offline_mode');
+  });
+
+  it('maps cloud sources to gemini_api and falls back when citations are empty', () => {
+    const gemini = mapTutorApiResponse(
+      {
+        answer: 'Cloud answer',
+        source: 'gemini',
+        citations: [],
+        toolResults: [],
+        warningFlag: null,
+      },
+      fallback,
+      'en',
+    );
+    assert.equal(gemini.source, 'gemini_api');
+    assert.equal(gemini.answer, 'Cloud answer');
+    assert.deepEqual(gemini.keyTakeaways, fallback.keyTakeaways);
+    assert.equal(gemini.mathHighlight, fallback.mathHighlight);
+    assert.equal(gemini.warningFlag, undefined);
+
+    const groq = mapTutorApiResponse({answer: 'Groq answer', source: 'groq'}, fallback, 'en');
+    assert.equal(groq.source, 'gemini_api');
+    assert.deepEqual(groq.keyTakeaways, fallback.keyTakeaways);
+  });
+
+  it('uses a concise tool result summary for mathHighlight when available', () => {
+    const mapped = mapTutorApiResponse(
+      {
+        answer: 'Payroll answer',
+        source: 'gemini',
+        citations: [{id: 'payroll', title: 'Payroll guide'}],
+        toolResults: [{name: 'compute_payroll', ok: true, output: {netMonthly: '$1,250.00'}}],
+      },
+      fallback,
+      'en',
+    );
+    assert.equal(mapped.mathHighlight, 'Net monthly pay: $1,250.00');
+    assert.deepEqual(mapped.keyTakeaways, ['Payroll guide']);
   });
 });
