@@ -10,6 +10,7 @@ This directory contains dataset generation and optional Google Colab fine-tuning
 - `ai_pipeline/data/train.jsonl`: 36 training records.
 - `ai_pipeline/data/eval.jsonl`: 4 held-out evaluation records.
 - `ai_pipeline/colab_finetune_qwen25.ipynb`: optional Qwen2.5-7B-Instruct LoRA notebook for a Google Colab T4 GPU.
+- [MODEL_CARD.md](MODEL_CARD.md): Phase 4.4 completion record with data licenses, Colab T4 v1 to v2.2 results, and the production boundary; experimental LoRA v2.2 passed the Behavioral Audit, while the core-driven Render stack stays authoritative in production.
 
 ## Dataset mix and split
 

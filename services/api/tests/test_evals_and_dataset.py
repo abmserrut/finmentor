@@ -24,6 +24,7 @@ BUILD_SCRIPT = AI_PIPELINE_DIRECTORY / "build_dataset.py"
 TRAIN_PATH = AI_PIPELINE_DIRECTORY / "data" / "train.jsonl"
 EVAL_PATH = AI_PIPELINE_DIRECTORY / "data" / "eval.jsonl"
 NOTEBOOK_PATH = AI_PIPELINE_DIRECTORY / "colab_finetune_qwen25.ipynb"
+MODEL_CARD_PATH = AI_PIPELINE_DIRECTORY / "MODEL_CARD.md"
 README_PATH = AI_PIPELINE_DIRECTORY / "README.md"
 SOURCES_PATH = AI_PIPELINE_DIRECTORY / "sources.json"
 INGEST_SCRIPT = AI_PIPELINE_DIRECTORY / "ingest_public_datasets.py"
@@ -450,6 +451,20 @@ def test_new_phase_4_3_assets_have_no_em_or_en_dashes() -> None:
         text = path.read_text(encoding="utf-8")
         assert EM_DASH not in text, str(path)
         assert EN_DASH not in text, str(path)
+
+
+def test_phase_4_4_model_card_and_audit_sync() -> None:
+    assert MODEL_CARD_PATH.is_file()
+    model_card = MODEL_CARD_PATH.read_text(encoding="utf-8")
+    assert "v2.2" in model_card
+    assert EM_DASH not in model_card
+    assert EN_DASH not in model_card
+
+    notebook_text = NOTEBOOK_PATH.read_text(encoding="utf-8")
+    notebook = json.loads(notebook_text)
+    assert isinstance(notebook, dict)
+    assert "nunca solicita" in notebook_text
+    assert "consider opening" in notebook_text
 
 
 def test_public_dataset_registry_allows_permissive_and_blocks_restricted() -> None:
