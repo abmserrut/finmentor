@@ -41,7 +41,6 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
   // What-If Simulator Controls
   const [extraMonthly, setExtraMonthly] = useState(curr === 'MXN' ? 1200 : 80);
   const [leakCutPct, setLeakCutPct] = useState(50);
-  const [applyRotation, setApplyRotation] = useState(true);
   const [yearsHorizon, setYearsHorizon] = useState(10);
 
   const whatIf = computeWhatIfProjection(
@@ -50,7 +49,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
     extraMonthly,
     summary.microLeaks,
     leakCutPct,
-    applyRotation ? summary.pausedSubscriptionsMonthly : 0,
+    0,
     yearsHorizon,
     6.5,
   );
@@ -235,19 +234,13 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
               />
             </div>
 
-            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs">
-              <input
-                type="checkbox"
-                checked={applyRotation}
-                onChange={(e) => setApplyRotation(e.target.checked)}
-                className="h-4 w-4 accent-[var(--accent-emerald)]"
-              />
-              <span>
+            {summary.pausedSubscriptionsMonthly > 0 && (
+              <p className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-secondary)]">
                 {lang === 'es'
-                  ? `Sumar ahorro de suscripciones pausadas (${formatCurrency(summary.pausedSubscriptionsMonthly, curr)}/mes)`
-                  : `Include paused subscription savings (${formatCurrency(summary.pausedSubscriptionsMonthly, curr)}/mo)`}
-              </span>
-            </label>
+                  ? `Suscripciones pausadas (${formatCurrency(summary.pausedSubscriptionsMonthly, curr)}/mes) ya están reflejadas en tu dinero disponible.`
+                  : `Paused subscriptions (${formatCurrency(summary.pausedSubscriptionsMonthly, curr)}/mo) are already reflected in your available cashflow.`}
+              </p>
+            )}
           </div>
 
           {/* Crisp SVG Chart */}

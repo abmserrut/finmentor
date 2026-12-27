@@ -1139,6 +1139,13 @@ export default function App() {
     });
   };
 
+  const handleDeleteSubscription = (id: string) => {
+    persistState({
+      ...appState,
+      subscriptions: appState.subscriptions.filter((s) => s.id !== id),
+    });
+  };
+
   const handleAddDebt = (debt: DebtAccount) => {
     persistState({...appState, debts: [...appState.debts, debt]});
   };
@@ -1865,6 +1872,7 @@ export default function App() {
                     onDeleteTransaction={handleDeleteTx}
                     onEditTransaction={handleEditTx}
                     onToggleSubscriptionRotation={handleToggleSubRotation}
+                    onDeleteSubscription={handleDeleteSubscription}
                     onConfirmRecurringCandidate={handleConfirmRecurringCandidate}
                     onDismissRecurringCandidate={handleDismissRecurringCandidate}
                     debts={appState.debts}

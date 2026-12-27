@@ -58,6 +58,7 @@ interface LedgerCsvViewProps {
   onDeleteTransaction: (id: string) => void;
   onEditTransaction: (transaction: Transaction) => void;
   onToggleSubscriptionRotation: (id: string) => void;
+  onDeleteSubscription: (id: string) => void;
   onConfirmRecurringCandidate: (candidate: RecurringCandidate) => void;
   onDismissRecurringCandidate: (key: string) => void;
   debts: DebtAccount[];
@@ -95,12 +96,14 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   onDeleteTransaction,
   onEditTransaction,
   onToggleSubscriptionRotation,
+  onDeleteSubscription,
   onConfirmRecurringCandidate,
   onDismissRecurringCandidate,
   debts,
   onOpenQuickLog,
 }) => {
   const {profile, transactions, subscriptions} = state;
+  const [pendingDeleteSubId, setPendingDeleteSubId] = useState<string | null>(null);
   const lang = profile.language;
   const curr = profile.currency;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1003,42 +1006,83 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
               return (
                 <div
                   key={sub.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5"
+                  className="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{subName}</p>
-                    <p className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-                      {formatCurrency(sub.monthlyCost, curr)}
-                      {perMonthSuffix} · {formatCurrency(sub.monthlyCost * 12, curr)}
-                      {perYearSuffix}
-                    </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{subName}</p>
+                      <p className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                        {formatCurrency(sub.monthlyCost, curr)}
+                        {perMonthSuffix} · {formatCurrency(sub.monthlyCost * 12, curr)}
+                        {perYearSuffix}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleSubscriptionRotation(sub.id)}
+                        aria-label={
+                          lang === 'es'
+                            ? `${sub.activeInRotation ? 'Pausar' : 'Activar'} ${subName}`
+                            : `${sub.activeInRotation ? 'Pause' : 'Activate'} ${subName}`
+                        }
+                        className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                          sub.activeInRotation
+                            ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]'
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {sub.activeInRotation ? (
+                          <>
+                            <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{lang === 'es' ? 'Activa' : 'Active'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{lang === 'es' ? 'Pausada' : 'Paused'}</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteSubId(pendingDeleteSubId === sub.id ? null : sub.id)}
+                        aria-label={lang === 'es' ? `Eliminar ${subName}` : `Delete ${subName}`}
+                        title={lang === 'es' ? 'Eliminar suscripción' : 'Delete subscription'}
+                        className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] transition-colors hover:border-[var(--accent-coral)]/50 hover:text-[var(--accent-coral)]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onToggleSubscriptionRotation(sub.id)}
-                    aria-label={
-                      lang === 'es'
-                        ? `${sub.activeInRotation ? 'Pausar' : 'Activar'} ${subName}`
-                        : `${sub.activeInRotation ? 'Pause' : 'Activate'} ${subName}`
-                    }
-                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      sub.activeInRotation
-                        ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]'
-                        : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {sub.activeInRotation ? (
-                      <>
-                        <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{lang === 'es' ? 'Activa' : 'Active'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{lang === 'es' ? 'Pausada' : 'Paused'}</span>
-                      </>
-                    )}
-                  </button>
+                  {pendingDeleteSubId === sub.id && (
+                    <div className="rounded-lg border border-[var(--accent-coral)]/30 bg-[var(--accent-coral-soft)] p-2.5 text-xs">
+                      <p className="text-[var(--text-primary)]">
+                        {lang === 'es'
+                          ? 'Se quitará de futuras proyecciones. Tu historial pasado se conserva.'
+                          : 'Removed from future projections. Past transactions stay saved.'}
+                      </p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteSubscription(sub.id);
+                            setPendingDeleteSubId(null);
+                          }}
+                          className="min-h-[34px] rounded-md bg-[var(--accent-coral)] px-2.5 font-semibold text-white"
+                        >
+                          {lang === 'es' ? 'Confirmar' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteSubId(null)}
+                          className="min-h-[34px] rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-2.5 font-medium text-[var(--text-primary)]"
+                        >
+                          {lang === 'es' ? 'Cancelar' : 'Cancel'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

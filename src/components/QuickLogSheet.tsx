@@ -52,6 +52,7 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
   onSave,
 }) => {
   const [txType, setTxType] = useState<'expense' | 'income'>('expense');
+  const [incomeKind, setIncomeKind] = useState<'extra' | 'salary'>('extra');
   const [category, setCategory] = useState<TransactionCategory>('essentials_grocery');
   const [wallet, setWallet] = useState<WalletType>('personal');
   const [debtId, setDebtId] = useState('');
@@ -91,6 +92,7 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
       description: description.trim(),
       amount: Math.round(numeric * 100) / 100,
       type: txType,
+      ...(txType === 'income' ? {incomeKind, isRecurring: false} : {}),
       category: txType === 'income' ? 'savings' : category,
       wallet: profileMode === 'freelancer' ? wallet : 'personal',
       ...(txType === 'expense' && category === 'debt_payment' && debtId ? {debtId} : {}),
@@ -99,6 +101,7 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
     setDescription('');
     setAmountStr('');
     setDebtId('');
+    setIncomeKind('extra');
     setError('');
     onClose();
   };
@@ -176,6 +179,35 @@ export const QuickLogSheet: React.FC<QuickLogSheetProps> = ({
               {lang === 'es' ? 'Ingreso' : 'Income'}
             </button>
           </div>
+
+          {txType === 'income' && (
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1">
+              <button
+                type="button"
+                aria-pressed={incomeKind === 'extra'}
+                onClick={() => setIncomeKind('extra')}
+                className={`min-h-[38px] rounded-md px-2 text-xs font-semibold transition-colors ${
+                  incomeKind === 'extra'
+                    ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {lang === 'es' ? 'Ingreso extra' : 'Extra income'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={incomeKind === 'salary'}
+                onClick={() => setIncomeKind('salary')}
+                className={`min-h-[38px] rounded-md px-2 text-xs font-semibold transition-colors ${
+                  incomeKind === 'salary'
+                    ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {lang === 'es' ? 'Salario base' : 'Base salary'}
+              </button>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

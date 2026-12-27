@@ -65,7 +65,8 @@ pub fn compute_budget_summary(input: &Value) -> CoreResult<Value> {
         .get("transactions")
         .and_then(Value::as_array)
         .ok_or_else(|| CoreError::InvalidInput("transactions must be an array".to_owned()))?;
-    let mut transaction_income = Decimal::ZERO;
+    let mut salary_transaction_income = Decimal::ZERO;
+    let mut extra_transaction_income = Decimal::ZERO;
     let mut categories = std::collections::BTreeMap::<String, Decimal>::new();
     for transaction in transactions {
         let date = transaction
@@ -81,7 +82,11 @@ pub fn compute_budget_summary(input: &Value) -> CoreResult<Value> {
             .and_then(Value::as_str)
             .unwrap_or_default();
         if transaction_type == "income" {
-            transaction_income += amount;
+            if transaction.get("incomeKind").and_then(Value::as_str) == Some("extra") {
+                extra_transaction_income += amount;
+            } else {
+                salary_transaction_income += amount;
+            }
         } else if transaction_type == "expense" {
             let category = transaction
                 .get("category")
@@ -92,9 +97,9 @@ pub fn compute_budget_summary(input: &Value) -> CoreResult<Value> {
         }
     }
     let monthly_income = if profile.get("mode").and_then(Value::as_str) == Some("launchpad") {
-        transaction_income
+        salary_transaction_income + extra_transaction_income
     } else {
-        base_monthly_income.max(transaction_income)
+        base_monthly_income.max(salary_transaction_income) + extra_transaction_income
     };
 
     let category = |name: &str| *categories.get(name).unwrap_or(&Decimal::ZERO);
