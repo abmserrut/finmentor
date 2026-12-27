@@ -144,6 +144,11 @@ Subject to external legal/tax review; references `Ley 462 de 2025` / `Art. 700 F
 ## 5. Budget Ratios, Gig Economy, Debt Amortization & Investment Ladder
 
 ### 5.1 Budget Summary & Hybrid Commute
+- **Monthly Income (Base vs. Extra):**
+  - `salaryTxIncome = sum(t.amount for t in periodTransactions if t.type == 'income' and t.incomeKind != 'extra')`
+  - `extraTxIncome = sum(t.amount for t in periodTransactions if t.type == 'income' and t.incomeKind == 'extra')`
+  - For `launchpad` mode (`baseSalaryMonthly == 0`), `monthlyIncome = salaryTxIncome + extraTxIncome`.
+  - Otherwise `monthlyIncome = max(baseSalaryMonthly, salaryTxIncome) + extraTxIncome` so extra income adds cleanly while a manually logged paycheck does not double-count base salary. Extraordinary income is never auto-promoted to recurring.
 - **Essentials Total:** `essentialsTotal = housingUtilities + groceries + essentialCommute`
   - Essential weekday transit (`commute_essential`) stays protected inside Essentials; on-demand rides/delivery (`commute_ondemand`) stay separate.
 - **Subscriptions Rotation:**
@@ -151,6 +156,7 @@ Subject to external legal/tax review; references `Ley 462 de 2025` / `Art. 700 F
   - `pausedSubscriptionsMonthly = sum(s.monthlyCost for s in subscriptions if not s.activeInRotation)`
   - `reclaimedSubscriptionsAnnual = pausedSubscriptionsMonthly * 12`
   - If `subscriptions.length === 0`, fall back to period transactions in `subscriptions` category.
+  - Deleting a subscription removes it from active lists and future projections without deleting historical transactions.
 - **Freelancer Tax Reserve:** When `profile.mode === 'freelancer'`, `taxReserveRecommended = max(0, (monthlyIncome - businessExpenses) * (businessTaxReserveRate / 100))`, else `0`.
 - **Net Monthly Cashflow:** `netMonthlyCashflow = monthlyIncome - totalOutflows - taxReserveRecommended`.
 - **Emergency Buffer & Runway:**

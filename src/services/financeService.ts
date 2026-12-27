@@ -80,11 +80,16 @@ export function computeBudgetSummary(
   const baseSalaryMonthly =
     profile.mode === 'launchpad' ? 0 : normalizeToMonthly(profile.incomePerCycle, profile.payCycle);
 
-  const txIncome = periodTransactions
-    .filter((t) => t.type === 'income')
+  const salaryTxIncome = periodTransactions
+    .filter((t) => t.type === 'income' && t.incomeKind !== 'extra')
+    .reduce((sum, t) => sum + t.amount, 0);
+  const extraTxIncome = periodTransactions
+    .filter((t) => t.type === 'income' && t.incomeKind === 'extra')
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const monthlyIncome = baseSalaryMonthly > 0 ? Math.max(baseSalaryMonthly, txIncome) : txIncome;
+  const baseIncome =
+    baseSalaryMonthly > 0 ? Math.max(baseSalaryMonthly, salaryTxIncome) : salaryTxIncome;
+  const monthlyIncome = baseIncome + extraTxIncome;
 
   const byCat = (cat: Transaction['category']) =>
     periodTransactions

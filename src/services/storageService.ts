@@ -195,6 +195,10 @@ function sanitizeTx(raw: unknown): Transaction | null {
     description: o.description,
     amount: o.amount,
     type: o.type === 'income' ? 'income' : 'expense',
+    incomeKind:
+      o.type === 'income' && (o.incomeKind === 'salary' || o.incomeKind === 'extra')
+        ? o.incomeKind
+        : undefined,
     category: cat,
     wallet: o.wallet === 'business' ? 'business' : 'personal',
     debtId:

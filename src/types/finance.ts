@@ -146,6 +146,7 @@ export interface Transaction {
   localizedDescription?: LocalizedText;
   amount: number;
   type: 'income' | 'expense';
+  incomeKind?: 'salary' | 'extra';
   category: TransactionCategory;
   wallet: WalletType;
   isRecurring?: boolean;

@@ -84,6 +84,51 @@ test('getDefaultBudgetPeriod falls back to latest prior month when current month
   assert.equal(getDefaultBudgetPeriod(transactions, '2026-12'), '2026-10');
 });
 
+test('extra income adds on top of base salary while salary transactions do not double-count', () => {
+  const profile = {
+    ...PERSONA_PRESETS[0].state.profile,
+    mode: 'salaried' as const,
+    payCycle: 'monthly_12' as const,
+    incomePerCycle: 2000,
+  };
+  const extraTx: Transaction = {
+    id: 'extra-freelance',
+    date: '2026-11-10',
+    description: 'Freelance project',
+    amount: 500,
+    type: 'income',
+    incomeKind: 'extra',
+    category: 'savings',
+    wallet: 'personal',
+    isRecurring: false,
+  };
+  const paycheckTx: Transaction = {
+    id: 'salary-paycheck',
+    date: '2026-11-15',
+    description: 'Monthly salary',
+    amount: 2000,
+    type: 'income',
+    incomeKind: 'salary',
+    category: 'savings',
+    wallet: 'personal',
+  };
+  const legacyIncomeTx: Transaction = {
+    id: 'legacy-paycheck',
+    date: '2026-11-20',
+    description: 'Legacy income entry',
+    amount: 2000,
+    type: 'income',
+    category: 'savings',
+    wallet: 'personal',
+  };
+
+  assert.equal(computeBudgetSummary(profile, [extraTx], [], '2026-11').monthlyIncome, 2500);
+  assert.equal(computeBudgetSummary(profile, [paycheckTx, extraTx], [], '2026-11').monthlyIncome, 2500);
+  assert.equal(computeBudgetSummary(profile, [legacyIncomeTx], [], '2026-11').monthlyIncome, 2000);
+  const launchpad = {...profile, mode: 'launchpad' as const};
+  assert.equal(computeBudgetSummary(launchpad, [paycheckTx, extraTx], [], '2026-11').monthlyIncome, 2500);
+});
+
 test('computeGigNetEarnings deducts platform fees, fuel, and maintenance accurately', () => {
   const res = computeGigNetEarnings({
     grossMonthly: 2000,
