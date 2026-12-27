@@ -1,5 +1,5 @@
 import React, {useRef, useState} from 'react';
-import {Trash2} from 'lucide-react';
+import {ChevronDown, Trash2} from 'lucide-react';
 import type {AppState, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
 import {buildAnonymizedSummary} from '../services/financeService';
 import {UI_COPY} from '../services/i18nService';
@@ -13,6 +13,9 @@ import {getCountryPayrollPreset, getEffectiveAnnualPayments, getProfileCountryCo
 import type {TutorExchange, TutorSavedNote} from '../services/tutorSessionService';
 import {TutorCompassIcon} from './BrandLogo';
 import {TutorToolsPanel} from './TutorToolsPanel';
+import {InlineNotice} from './ui/InlineNotice';
+import {TutorAnswerCard} from './ui/TutorAnswerCard';
+import {useCollapsibleSuggestions} from '../hooks/useCollapsibleSuggestions';
 import type {TutorNotesErrorCode} from '../services/tutorNotesVaultService';
 
 interface TeacherViewProps {
@@ -73,6 +76,13 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   const shouldFocusQuestionRef = useRef(false);
   const contextPrompts = getContextualTutorPrompts('teacher', activeCountry, annualPayments, activeMode, profile.payCycle);
   const copy = UI_COPY[lang];
+  const hasConversation = exchanges.length > 0;
+  const {
+    suggestionsOpen,
+    showSuggestionsToggle,
+    toggleSuggestions,
+    collapseSuggestions,
+  } = useCollapsibleSuggestions({hasConversation});
 
   React.useEffect(() => {
     const trimmed = prefilledQuestion?.text.trim();
@@ -89,6 +99,7 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   const runPrompt = async (prompt: string, mode: MentorMode = activeMode) => {
     const trimmed = prompt.trim();
     if (!trimmed || loading) return;
+    collapseSuggestions();
     setLoading(true);
     setRequestError('');
     setQuestion('');
@@ -216,12 +227,33 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
               ))}
             </div>
 
-            <div className="mt-3 flex min-w-0 flex-wrap gap-2">
-              {contextPrompts.map((prompt) => (
-                <button key={prompt.id} type="button" disabled={loading} onClick={() => void runPrompt(prompt[lang], prompt.mode)} className="min-h-[36px] max-w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-emerald)] hover:text-[var(--text-primary)] disabled:opacity-50">
-                  {prompt[lang]}
+            <div className="mt-3 space-y-2">
+              {showSuggestionsToggle && (
+                <button
+                  type="button"
+                  onClick={toggleSuggestions}
+                  aria-expanded={suggestionsOpen}
+                  aria-controls="tutor-workspace-suggestions"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg px-1 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                >
+                  <span>{copy.tutor.suggestions}</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+                      suggestionsOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
-              ))}
+              )}
+              {suggestionsOpen && (
+                <div id="tutor-workspace-suggestions" className="flex min-w-0 flex-wrap gap-2">
+                  {contextPrompts.map((prompt) => (
+                    <button key={prompt.id} type="button" disabled={loading} onClick={() => void runPrompt(prompt[lang], prompt.mode)} className="min-h-[36px] max-w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-left text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-emerald)] hover:text-[var(--text-primary)] disabled:opacity-50">
+                      {prompt[lang]}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <form onSubmit={handleSubmit} className="mt-4 flex min-w-0 flex-col gap-2 sm:flex-row">
@@ -233,11 +265,6 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
                 {loading ? lang === 'es' ? 'Pensando...' : 'Thinking...' : lang === 'es' ? 'Preguntar' : 'Ask'}
               </button>
             </form>
-            <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
-              {lang === 'es'
-                ? 'La guía es educativa. Revisa cada decisión según tus necesidades y posibilidades.'
-                : 'This guide is educational. Consider each choice against your needs and what you can afford.'}
-            </p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
               <div>
                 <p className="text-[11px] font-medium text-[var(--text-primary)]">{UI_COPY[lang].floatingTutor.show}</p>
@@ -249,7 +276,11 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
             </div>
           </div>
 
-          {requestError && <p role="alert" className="rounded-xl border border-[var(--accent-terracotta)]/30 bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">{requestError}</p>}
+          {requestError && (
+            <InlineNotice tone="error" role="alert">
+              {requestError}
+            </InlineNotice>
+          )}
 
           <div className="space-y-3">
             {exchanges.length === 0 ? (
@@ -292,28 +323,29 @@ interface ConversationExchangeProps {
 const ConversationExchange: React.FC<ConversationExchangeProps> = ({exchange, lang, onSave}) => (
   <article className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
     <p className="break-words text-xs font-semibold text-[var(--text-primary)]">{exchange.question}</p>
-    <div className="mt-2 rounded-xl bg-[var(--bg-canvas)] p-3 sm:p-4">
-      <p className="text-[10px] font-medium text-[var(--accent-emerald)]">
-        {exchange.response.source === 'gemini_api'
-          ? lang === 'es' ? 'Respuesta del Tutor' : 'Tutor answer'
-          : lang === 'es' ? 'Guía sin conexión' : 'Offline guide'}
-      </p>
-      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">{exchange.response.answer}</p>
-      {exchange.response.mathHighlight && <p className="mt-2 break-words rounded-lg bg-[var(--accent-emerald-soft)] p-2.5 text-[11px] font-semibold text-[var(--accent-emerald)]">{exchange.response.mathHighlight}</p>}
-      {exchange.response.keyTakeaways.length > 0 && (
-        <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-          {exchange.response.keyTakeaways.map((takeaway, index) => <li key={`${exchange.id}-takeaway-${index}`}>{takeaway}</li>)}
-        </ul>
-      )}
-      {exchange.response.warningFlag && <p className="mt-2 rounded-lg bg-[var(--accent-terracotta-soft)] p-2.5 text-[11px] leading-relaxed text-[var(--accent-terracotta)]">{exchange.response.warningFlag}</p>}
-    </div>
-    <div className="mt-2 flex flex-wrap gap-2">
-      <button type="button" onClick={() => onSave(exchange, 'note')} className="min-h-[34px] rounded-lg px-2.5 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)]">
-        {lang === 'es' ? 'Guardar nota' : 'Save note'}
-      </button>
-      <button type="button" onClick={() => onSave(exchange, 'plan')} className="min-h-[34px] rounded-lg px-2.5 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)]">
-        {lang === 'es' ? 'Guardar plan' : 'Save plan'}
-      </button>
+    <div className="mt-2">
+      <TutorAnswerCard
+        response={exchange.response}
+        lang={lang}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => onSave(exchange, 'note')}
+              className="inline-flex min-h-[34px] min-w-0 flex-1 items-center justify-center rounded-lg px-2 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              {lang === 'es' ? 'Guardar nota' : 'Save note'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSave(exchange, 'plan')}
+              className="inline-flex min-h-[34px] min-w-0 flex-1 items-center justify-center rounded-lg px-2 text-[11px] font-semibold text-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              {lang === 'es' ? 'Guardar plan' : 'Save plan'}
+            </button>
+          </>
+        }
+      />
     </div>
   </article>
 );

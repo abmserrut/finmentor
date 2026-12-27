@@ -1,5 +1,6 @@
 import {afterEach, describe, it} from 'node:test';
 import assert from 'node:assert/strict';
+import type {MentorCitation} from '../types/finance';
 import type {TutorExchange, TutorSavedNote, TutorSession} from './tutorSessionService';
 import {
   buildTutorSituationSummary,
@@ -93,6 +94,48 @@ describe('tutorSessionService', () => {
     assert.deepEqual(session.exchanges.map((exchange) => exchange.id), ['exchange_1']);
     assert.equal(session.activeMode, 'concept_teacher');
     assert.deepEqual(session.notes.map((note) => note.id), ['note_1']);
+  });
+
+  it('preserves structured citations while dropping malformed entries', () => {
+    const withCitations = makeExchange(1);
+    withCitations.response.citations = [
+      {
+        id: 'css-rates',
+        title: 'CSS employee contribution rates',
+        version: '2026-01',
+        effectiveDate: '2026-01-01',
+        sourceTitle: 'Official payroll guide',
+        score: 0.92,
+      },
+      {id: 'fallback', sourceTitle: 'Fallback guide title'},
+      {id: 'blank', title: '   '},
+    ] as unknown as MentorCitation[];
+    const legacy = makeExchange(2);
+    legacy.response = {
+      answer: 'Legacy answer',
+      keyTakeaways: [],
+      mathHighlight: '',
+      source: 'offline_deterministic',
+    };
+
+    const session = sanitizeTutorSession({
+      exchanges: [withCitations, legacy],
+      activeMode: 'concept_teacher',
+      notes: [],
+    });
+
+    assert.deepEqual(session.exchanges[0].response.citations, [
+      {
+        id: 'css-rates',
+        title: 'CSS employee contribution rates',
+        version: '2026-01',
+        effectiveDate: '2026-01-01',
+        sourceTitle: 'Official payroll guide',
+        score: 0.92,
+      },
+      {id: 'fallback', title: 'Fallback guide title', sourceTitle: 'Fallback guide title'},
+    ]);
+    assert.equal('citations' in session.exchanges[1].response, false);
   });
 
   it('sanitizes legacy notes without adding optional fields', () => {

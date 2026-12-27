@@ -122,7 +122,7 @@ finmentor/
 ### FASE 2: Walking Skeleton Backend (`FastAPI` + `uv` + `PostgreSQL`)
 - **Paso 2.1:** Crear `services/api` con `uv` (FastAPI, Pydantic v2, SQLAlchemy async + `asyncpg`, Alembic, `argon2-cffi`, `httpx`, `ruff`, `pytest`).
 - **Paso 2.2:** Definir el contrato de privacidad estricto en arquitectura:
-  - **Modo 1: Local-only (default):** IndexedDB + backup cifrado local; cero llamadas a API/IA nube/Postgres.
+  - **Modo 1: Local-only (opcional):** IndexedDB + backup cifrado local; cero llamadas a API/IA nube/Postgres.
   - **Modo 2: Cuenta Nube (opt-in):** PostgreSQL (en **Render Postgres** o Postgres local nativo sin Docker) con tablas `users`, `profiles`, `accounts`, `transactions` (`bigint` unidades menores + `currency`, `date`), `debts`, `budgets`, `audit_logs`, `tenant_id` y `ON DELETE CASCADE`.
 - **Paso 2.3:** Endpoints `/api/v1/health`, `/api/v1/ready`, auth real (JWT + Argon2id / refresh), CRUD de movimientos/presupuesto calculado via `finmentor_core` (Rust PyO3) y migracion validada desde JSON local hacia Postgres.
 - **Gate de salida:** Walking skeleton probado de punta a punta (login -> movimiento -> presupuesto del mes con Rust -> export/backup -> llamada tutor), tests de autorizacion e inyeccion pasando.
@@ -146,7 +146,7 @@ finmentor/
   - **Estructura objetivo (12 secciones):**
     1. Header flotante translucido (`Ritmo Compartido`, enlaces cortos, selector `ES | EN`, `Probar demo` / `Abrir FinMentor`).
     2. Hero oscuro atmosferico con *washes* animados sutiles y **caja interactiva de intencion** con chips rapidos (`Calcular quincena`, `Plan de deudas`, `Importar movimientos`, `Transporte hibrido`) que abren la app directo en ese flujo.
-    3. Showcase de video interactivo con marco luminoso (`finmentor-hero-loop.mp4` sin audio + boton para reproducir la version narrada en ingles con subtitulos) y barra de **hechos reales** (`0 bancos vinculados`, `Local-Only por defecto`, `10 paises`, `ES / EN`, `Matematica exacta`). Prohibido inventar logos de bancos o sellos tipo `SOC 2` / `GDPR`.
+    3. Showcase de video interactivo con marco luminoso (`finmentor-hero-loop.mp4` sin audio + boton para reproducir la version narrada en ingles con subtitulos) y barra de **hechos reales** (`0 bancos vinculados`, `Local-Only`, `10 paises`, `ES / EN`, `Matematica exacta`). Prohibido inventar logos de bancos o sellos tipo `SOC 2` / `GDPR`.
     4. Manifiesto editorial corto + 3 pilares (`Control real`, `Privacidad por diseno`, `Cuentas verificables`).
     5. Modelo operativo de 3 pasos con tabs animados (`1. Elige tu ciclo`, `2. Organiza tus gastos`, `3. Decide con claridad`).
     6. Showcase dividido de 6 modulos con vista previa central interactiva (Presupuesto, Transporte hibrido, Deudas Avalancha/Bola de nieve, Nomina por pais, Tutor contextual, Archivos locales).

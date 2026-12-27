@@ -243,11 +243,21 @@ export interface MentorRequest {
   anonymizedSummary: AnonymizedSummary;
 }
 
+export interface MentorCitation {
+  id?: string;
+  title: string;
+  version?: string;
+  effectiveDate?: string;
+  sourceTitle?: string;
+  score?: number;
+}
+
 export interface MentorResponse {
   answer: string;
   keyTakeaways: string[];
   mathHighlight: string;
   warningFlag?: string;
+  citations?: MentorCitation[];
   source: 'gemini_api' | 'offline_deterministic';
 }
 

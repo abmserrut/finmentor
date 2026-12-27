@@ -3,12 +3,13 @@ import type {
   PayCycle,
   CountryPresetCode,
   LanguageCode,
+  MentorCitation,
   MentorMode,
   MentorRequest,
   MentorResponse,
   WorkspaceTab,
 } from '../types/finance';
-import {OFFLINE_GLOSSARY, formatCurrency, getLanguage} from './i18nService';
+import {OFFLINE_GLOSSARY, UI_COPY, formatCurrency, getLanguage} from './i18nService';
 import {getCountryPayrollPreset} from './payrollService';
 
 export interface TutorModeTabOption {
@@ -931,6 +932,12 @@ export interface TutorApiResponse {
 }
 
 const TUTOR_API_PATH = '/api/v1/tutor/ask';
+export const TUTOR_API_TIMEOUT_MS = 60_000;
+export const LOCAL_MENTOR_TIMEOUT_MS = 18_000;
+
+export function resolveTutorRequestTimeoutMs(useTutorApi: boolean): number {
+  return useTutorApi ? TUTOR_API_TIMEOUT_MS : LOCAL_MENTOR_TIMEOUT_MS;
+}
 
 function resolveTutorApiUrl(): string | undefined {
   try {
@@ -1005,32 +1012,84 @@ function summarizeToolResults(
   return undefined;
 }
 
+const RAW_WARNING_FLAG_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+export function mapTutorWarningFlag(
+  rawFlag: string | null | undefined,
+  activeLang: LanguageCode,
+): string | undefined {
+  const value = typeof rawFlag === 'string' ? rawFlag.trim() : '';
+  if (!value) {
+    return undefined;
+  }
+  const warnings = UI_COPY[activeLang].tutor.warnings as Record<string, string>;
+  const normalized = value.toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(warnings, normalized)) {
+    return warnings[normalized];
+  }
+  if (RAW_WARNING_FLAG_PATTERN.test(value)) {
+    return warnings.generic;
+  }
+  return value;
+}
+
+export const getTutorWarningMessage = mapTutorWarningFlag;
+
+function mapTutorCitations(citations: TutorApiCitation[] | undefined): MentorCitation[] {
+  if (!Array.isArray(citations)) {
+    return [];
+  }
+  const mapped: MentorCitation[] = [];
+  for (const citation of citations) {
+    if (!citation || typeof citation !== 'object') {
+      continue;
+    }
+    const rawTitle =
+      typeof citation.title === 'string' && citation.title.trim().length > 0
+        ? citation.title
+        : typeof citation.sourceTitle === 'string'
+          ? citation.sourceTitle
+          : '';
+    const title = rawTitle.trim();
+    if (!title) {
+      continue;
+    }
+    const clean: MentorCitation = {title};
+    if (typeof citation.id === 'string' && citation.id.trim()) {
+      clean.id = citation.id.trim();
+    }
+    if (typeof citation.version === 'string' && citation.version.trim()) {
+      clean.version = citation.version.trim();
+    }
+    if (typeof citation.effectiveDate === 'string' && citation.effectiveDate.trim()) {
+      clean.effectiveDate = citation.effectiveDate.trim();
+    }
+    if (typeof citation.sourceTitle === 'string' && citation.sourceTitle.trim()) {
+      clean.sourceTitle = citation.sourceTitle.trim();
+    }
+    if (typeof citation.score === 'number' && Number.isFinite(citation.score)) {
+      clean.score = citation.score;
+    }
+    mapped.push(clean);
+  }
+  return mapped;
+}
+
 export function mapTutorApiResponse(
   data: TutorApiResponse,
   fallback: MentorResponse,
   activeLang: LanguageCode,
 ): MentorResponse {
-  const answer =
-    typeof data.answer === 'string' && data.answer.trim().length > 0
-      ? data.answer
-      : fallback.answer;
-  const citationTakeaways = (Array.isArray(data.citations) ? data.citations : [])
-    .map((citation) => {
-      if (!citation) {
-        return '';
-      }
-      if (typeof citation.title === 'string' && citation.title.trim().length > 0) {
-        return citation.title.trim();
-      }
-      return typeof citation.sourceTitle === 'string' ? citation.sourceTitle.trim() : '';
-    })
-    .filter((title) => title.length > 0);
+  const hasAnswer = typeof data.answer === 'string' && data.answer.trim().length > 0;
+  const answer = hasAnswer ? data.answer!.trim() : fallback.answer;
+  const mappedCitations = mapTutorCitations(data.citations);
   const toolSummary = summarizeToolResults(data.toolResults, activeLang);
   return {
     answer,
-    keyTakeaways: citationTakeaways.length > 0 ? citationTakeaways : fallback.keyTakeaways,
+    keyTakeaways: hasAnswer ? [] : fallback.keyTakeaways,
     mathHighlight: toolSummary ?? fallback.mathHighlight,
-    warningFlag: data.warningFlag ?? undefined,
+    warningFlag: mapTutorWarningFlag(data.warningFlag, activeLang),
+    ...(mappedCitations.length > 0 ? {citations: mappedCitations} : {}),
     source: data.source === 'offline_rag' ? 'offline_deterministic' : 'gemini_api',
   };
 }
@@ -1057,7 +1116,7 @@ export async function askFinMentor(
   const endpoint = useTutorApi && tutorApiUrl ? tutorApiUrl : '/api/mentor';
   const payload = useTutorApi ? buildTutorApiRequest(safeRequest, activeLang) : safeRequest;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), useTutorApi ? 25000 : 18000);
+  const timer = setTimeout(() => controller.abort(), resolveTutorRequestTimeoutMs(useTutorApi));
 
   try {
     const res = await fetch(endpoint, {
@@ -1079,14 +1138,8 @@ export async function askFinMentor(
       return {
         ...fallback,
         warningFlag:
-          apiError ??
-          (res.status === 429
-            ? activeLang === 'es'
-              ? 'El tutor alcanzó su límite temporal; te mostramos la guía guardada en tu equipo.'
-              : 'The tutor hit its temporary limit; showing built-in offline guidance instead.'
-            : activeLang === 'es'
-              ? 'El tutor en línea no está disponible ahora; te mostramos la guía exacta sin conexión.'
-              : 'The online tutor is unavailable right now; showing exact offline guidance instead.'),
+          mapTutorWarningFlag(apiError, activeLang) ??
+          mapTutorWarningFlag(res.status === 429 ? 'rate_limited' : 'tutor_unavailable', activeLang),
       };
     }
 
@@ -1097,15 +1150,17 @@ export async function askFinMentor(
     }
 
     const data = (await res.json()) as MentorResponse;
-    return {...data, source: data.source ?? 'gemini_api'};
+    const mappedWarning = mapTutorWarningFlag(data.warningFlag, activeLang);
+    return {
+      ...data,
+      warningFlag: mappedWarning,
+      source: data.source ?? 'gemini_api',
+    };
   } catch {
     const fallback = generateOfflineMentorResponse(safeRequest, activeLang);
     return {
       ...fallback,
-      warningFlag:
-        activeLang === 'es'
-          ? 'Sin conexión o tiempo de espera agotado; respondiendo con la guía guardada en tu equipo.'
-          : 'No connection or request timed out; answering with the built-in offline guide.',
+      warningFlag: mapTutorWarningFlag('network_timeout', activeLang),
     };
   } finally {
     clearTimeout(timer);

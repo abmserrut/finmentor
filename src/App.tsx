@@ -1181,15 +1181,15 @@ export default function App() {
 
   const handleOpenGlossaryFromDrawer = () => {
     setShowTutorDrawer(false);
+    setTutorQuestionPrefill(null);
     setActiveTab('learn');
   };
 
   const handleOpenPrivacyFromDrawer = () => {
+    setShowTutorDrawer(false);
+    setTutorQuestionPrefill(null);
     setActiveTab('privacy');
     if (typeof window !== 'undefined') {
-      if (window.innerWidth < 768) {
-        setShowTutorDrawer(false);
-      }
       window.scrollTo({top: 0, behavior: 'smooth'});
     }
   };

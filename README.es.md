@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/80351950-8a1f-4193-ab5a-efcb0490a8d9
 | **Límites mensuales** | Agrupa vivienda, comida, transporte diario, gasolina ocasional y metas de ahorro en un solo lugar. |
 | **Planificador de deudas** | Compara Avalancha (mayor interés primero) y Bola de nieve (menor saldo primero) lado a lado. |
 | **Importación privada** | Lee hojas de cálculo dentro de tu navegador y oculta datos sensibles automáticamente. |
-| **Modo Solo local** | Bloquea peticiones en línea por defecto sin pedir contraseñas bancarias. |
+| **Modo Solo local** | Actívalo para bloquear peticiones en línea sin pedir contraseñas bancarias. |
 
 <br>
 
@@ -70,7 +70,7 @@ Compara velocidad e intereses totales entre Avalancha y Bola de nieve antes de h
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Bóveda privada en tu dispositivo
 
-Empieza al instante con perfiles de ejemplo o con tus propios números. Exporta respaldos, borra tus datos en un clic y mantén activo el modo Solo local.
+Empieza al instante con perfiles de ejemplo o con tus propios números. Exporta respaldos, borra tus datos en un clic y activa el modo Solo local cuando quieras.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-es-light.svg" width="100%"></picture><br><img alt="Bóveda de privacidad de FinMentor en español con modo Solo local, respaldo local y borrado en un clic" src="docs/assets/readme/es/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-es-light.svg" width="100%"></picture>
 
@@ -92,7 +92,7 @@ Seis situaciones cotidianas de dinero, un solo espacio privado. Empieza con un p
 | Garantía | Qué significa |
 | :--- | :--- |
 | **Sin contraseñas bancarias** | FinMentor nunca pide claves de banco, números de tarjeta ni enlaces directos a cuentas. |
-| **Solo local por defecto** | Tus registros permanecen en tu navegador salvo que actives sincronización opcional más adelante. |
+| **Interruptor Solo local** | Tus registros permanecen en tu navegador. Activa Solo local cuando quieras para bloquear consultas en línea del Tutor. |
 | **Simulaciones educativas** | No ofrece asesoría financiera, fiscal, legal ni de inversión regulada. |
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>

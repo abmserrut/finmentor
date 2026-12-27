@@ -2,13 +2,17 @@ import {stripPii} from './importerService';
 import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  LOCAL_MENTOR_TIMEOUT_MS,
+  TUTOR_API_TIMEOUT_MS,
   TUTOR_MODE_TABS,
   askFinMentor,
   buildTutorApiRequest,
   generateOfflineMentorResponse,
   mapTutorApiResponse,
+  mapTutorWarningFlag,
   redactPromptPii,
   getContextualTutorPrompts,
+  resolveTutorRequestTimeoutMs,
 } from './mentorService';
 import {COUNTRY_PRESET_ORDER} from './payrollService';
 import type {
@@ -314,7 +318,40 @@ describe('mentorService: FastAPI tutor adapter', () => {
     });
   });
 
-  it('maps offline_rag responses with citations and warningFlag passthrough', () => {
+  it('uses a 60s timeout for the external Tutor API and keeps 18s for local calls', async () => {
+    assert.equal(TUTOR_API_TIMEOUT_MS, 60_000);
+    assert.equal(LOCAL_MENTOR_TIMEOUT_MS, 18_000);
+    assert.equal(resolveTutorRequestTimeoutMs(true), 60_000);
+    assert.equal(resolveTutorRequestTimeoutMs(false), 18_000);
+
+    const originalSetTimeout = globalThis.setTimeout;
+    const originalFetch = globalThis.fetch;
+    const delays: number[] = [];
+    globalThis.setTimeout = ((_callback: (...args: unknown[]) => void, delay?: number) => {
+      delays.push(Number(delay));
+      return 0 as unknown as ReturnType<typeof setTimeout>;
+    }) as typeof setTimeout;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          answer: 'Ok',
+          keyTakeaways: [],
+          mathHighlight: '',
+          source: 'gemini_api',
+        }),
+        {status: 200, headers: {'Content-Type': 'application/json'}},
+      )) as typeof fetch;
+
+    try {
+      await askFinMentor(makeRequest('Explain my next step'), true, 'es', false);
+      assert.deepEqual(delays, [18_000]);
+    } finally {
+      globalThis.setTimeout = originalSetTimeout;
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('maps offline_rag citations as structured sources and localizes warning flags', () => {
     const mapped = mapTutorApiResponse(
       {
         answer: 'Grounded answer',
@@ -340,12 +377,57 @@ describe('mentorService: FastAPI tutor adapter', () => {
 
     assert.equal(mapped.answer, 'Grounded answer');
     assert.equal(mapped.source, 'offline_deterministic');
-    assert.deepEqual(mapped.keyTakeaways, ['CSS employee contribution rates', 'Income tax brackets']);
+    assert.deepEqual(mapped.keyTakeaways, []);
+    assert.deepEqual(mapped.citations, [
+      {
+        id: 'css-rates',
+        title: 'CSS employee contribution rates',
+        version: '2026-01',
+        effectiveDate: '2026-01-01',
+        sourceTitle: 'Official payroll guide',
+        score: 0.92,
+      },
+      {id: 'isr', title: 'Income tax brackets'},
+    ]);
     assert.equal(mapped.mathHighlight, 'Fallback math highlight');
-    assert.equal(mapped.warningFlag, 'offline_mode');
+    assert.match(mapped.warningFlag ?? '', /Modo sin conexión/i);
+    assert.doesNotMatch(mapped.warningFlag ?? '', /offline_mode/);
   });
 
-  it('maps cloud sources to gemini_api and falls back when citations are empty', () => {
+  it('translates snake_case warning flags and keeps human-readable warnings', () => {
+    assert.match(mapTutorWarningFlag('cloud_provider_unavailable', 'es') ?? '', /no está configurado/i);
+    assert.match(mapTutorWarningFlag('cloud_provider_unavailable', 'en') ?? '', /not configured/i);
+    assert.match(mapTutorWarningFlag('provider_fallback_offline', 'es') ?? '', /no respondió/i);
+    assert.match(mapTutorWarningFlag('tool_calls_truncated', 'en') ?? '', /shortened/i);
+    assert.match(mapTutorWarningFlag('some_future_flag', 'en') ?? '', /built-in offline guide/i);
+    assert.match(mapTutorWarningFlag('offline', 'en') ?? '', /built-in offline guide/i);
+    assert.equal(
+      mapTutorWarningFlag('Watch out for hidden fees.', 'en'),
+      'Watch out for hidden fees.',
+    );
+    assert.equal(mapTutorWarningFlag(null, 'en'), undefined);
+    assert.equal(mapTutorWarningFlag('', 'es'), undefined);
+  });
+
+  it('localizes raw backend error flags on failed online calls', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({error: 'cloud_provider_unavailable'}), {
+        status: 503,
+        headers: {'Content-Type': 'application/json'},
+      })) as typeof fetch;
+
+    try {
+      const result = await askFinMentor(makeRequest('Explain my next step'), true, 'es', false);
+      assert.equal(result.source, 'offline_deterministic');
+      assert.match(result.warningFlag ?? '', /no está configurado/i);
+      assert.doesNotMatch(result.warningFlag ?? '', /cloud_provider_unavailable/);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('maps cloud sources to gemini_api and falls back when answer is empty', () => {
     const gemini = mapTutorApiResponse(
       {
         answer: 'Cloud answer',
@@ -359,13 +441,17 @@ describe('mentorService: FastAPI tutor adapter', () => {
     );
     assert.equal(gemini.source, 'gemini_api');
     assert.equal(gemini.answer, 'Cloud answer');
-    assert.deepEqual(gemini.keyTakeaways, fallback.keyTakeaways);
+    assert.deepEqual(gemini.keyTakeaways, []);
     assert.equal(gemini.mathHighlight, fallback.mathHighlight);
     assert.equal(gemini.warningFlag, undefined);
 
     const groq = mapTutorApiResponse({answer: 'Groq answer', source: 'groq'}, fallback, 'en');
     assert.equal(groq.source, 'gemini_api');
-    assert.deepEqual(groq.keyTakeaways, fallback.keyTakeaways);
+    assert.deepEqual(groq.keyTakeaways, []);
+
+    const emptyAnswer = mapTutorApiResponse({answer: '   ', source: 'gemini'}, fallback, 'en');
+    assert.equal(emptyAnswer.answer, fallback.answer);
+    assert.deepEqual(emptyAnswer.keyTakeaways, fallback.keyTakeaways);
   });
 
   it('uses a concise tool result summary for mathHighlight when available', () => {
@@ -380,6 +466,7 @@ describe('mentorService: FastAPI tutor adapter', () => {
       'en',
     );
     assert.equal(mapped.mathHighlight, 'Net monthly pay: $1,250.00');
-    assert.deepEqual(mapped.keyTakeaways, ['Payroll guide']);
+    assert.deepEqual(mapped.keyTakeaways, []);
+    assert.deepEqual(mapped.citations, [{id: 'payroll', title: 'Payroll guide'}]);
   });
 });

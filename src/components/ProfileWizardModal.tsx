@@ -370,7 +370,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
           maintenanceMonthly: 0,
           platformFeePct: 20,
         },
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         showFloatingTutor: true,
         tourCompleted: false,
       },

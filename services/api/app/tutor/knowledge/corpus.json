@@ -204,7 +204,7 @@
     "title": "Principios de proteccion de datos de Panama en FinMentor",
     "source_title": "Arquitectura de privacidad de FinMentor y principios generales de la Ley 81 de 2019 de Panama",
     "last_verified": "2026-12-23",
-    "body": "FinMentor aplica en lenguaje sencillo principios de privacidad asociados con la proteccion de datos personales de Panama (Ley 81 de 2019): recopilar solo lo necesario, explicar para que se usa la informacion, dar control para revisar exportar o borrar los datos, limitar la comparticion y proteger la informacion guardada. FinMentor mantiene el modo solo local como opcion por defecto, ofrece cero accesos bancarios y pide al tutor en linea evitar contrasenas, numeros de cuenta y documentos de identidad. Esto es educacion de producto y no asesoria legal ni certificacion.",
+    "body": "FinMentor aplica en lenguaje sencillo principios de privacidad asociados con la proteccion de datos personales de Panama (Ley 81 de 2019): recopilar solo lo necesario, explicar para que se usa la informacion, dar control para revisar exportar o borrar los datos, limitar la comparticion y proteger la informacion guardada. FinMentor ofrece el modo solo local como interruptor disponible, ofrece cero accesos bancarios y pide al tutor en linea evitar contrasenas, numeros de cuenta y documentos de identidad. Esto es educacion de producto y no asesoria legal ni certificacion.",
     "disclaimer_required": true
   },
   {

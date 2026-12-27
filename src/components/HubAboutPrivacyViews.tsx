@@ -273,35 +273,35 @@ export const AboutMissionView: React.FC<{
         </div>
 
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
-          <p className="text-xs font-semibold text-[var(--text-muted)]">
-            {lang === 'es' ? 'Próximamente · Sin trucos ni cobros ocultos' : 'Coming soon · No hidden traps'}
+          <p className="text-xs font-semibold text-[var(--accent-emerald)]">
+            {lang === 'es' ? 'Privacidad real hoy' : 'Real privacy today'}
           </p>
           <h2 className="mt-1 font-display text-xl font-bold">
-            {lang === 'es' ? 'Para negocios y cooperativas' : 'For businesses & communities'}
+            {lang === 'es' ? 'Control que puedes ejercer ahora' : 'Controls you can use now'}
           </h2>
           <ul className="mt-4 space-y-2 text-xs text-[var(--text-secondary)]">
             <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
               <span>
                 {lang === 'es'
-                  ? 'Respaldo privado y cifrado entre tus dispositivos (opcional)'
-                  : 'Optional private encrypted backup across your devices'}
+                  ? 'Interruptor Solo local para bloquear consultas en línea'
+                  : 'Local-Only switch that blocks online Tutor requests'}
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
               <span>
                 {lang === 'es'
-                  ? 'Billeteras separadas para varios negocios e impuestos'
-                  : 'Separate wallets for multiple businesses and taxes'}
+                  ? 'Respaldo JSON para exportar y restaurar en tu equipo'
+                  : 'JSON backup export and restore on your device'}
               </span>
             </li>
             <li className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
               <span>
                 {lang === 'es'
-                  ? 'Programas de bienestar financiero para cooperativas y pequeñas empresas'
-                  : 'Financial wellness programs for credit unions and small businesses'}
+                  ? 'Puntos de guardado locales y borrado completo en un clic'
+                  : 'Local restore points and one-click full data erase'}
               </span>
             </li>
           </ul>
@@ -444,8 +444,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
                     ? 'Activado: bloquea sincronización e IA en la nube; nada sale de tu equipo.'
                     : 'On: blocks cloud sync and online AI; zero data leaves your device.'
                   : lang === 'es'
-                    ? 'Listo para respaldo en la nube cuando esté disponible (por ahora sigue en tu equipo).'
-                    : 'Ready for optional cloud backup once available (still stays on this device today).'}
+                    ? 'Desactivado: el tutor en línea puede usar tu pregunta redactada y un resumen agregado si la ayuda en línea está activada. Tus datos siguen guardados en este navegador.'
+                    : 'Off: the online Tutor can use your redacted question and an aggregated summary when online assistance is on. Your data still stays in this browser.'}
               </p>
             </div>
             <button
@@ -460,11 +460,11 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             >
               {profile.privacySettings.localOnly
                 ? lang === 'es'
-                  ? 'Solo en este equipo'
-                  : 'This device only'
+                  ? 'Solo en este equipo · Activado'
+                  : 'This device only · On'
                 : lang === 'es'
-                  ? 'Respaldo futuro listo'
-                  : 'Future backup ready'}
+                  ? 'Solo en este equipo · Desactivado'
+                  : 'This device only · Off'}
             </button>
           </div>
 
@@ -475,8 +475,12 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
                 {lang === 'es'
-                  ? 'Si la apagas, nunca se envían consultas por internet. Todos los cálculos y el glosario siguen funcionando igual.'
-                  : 'Turn this off to block all online questions. Every calculator and the full glossary stay available offline.'}
+                  ? profile.privacySettings.localOnly
+                    ? 'Si la apagas, nunca se envían consultas por internet. Con Solo local activado, las consultas en línea quedan bloqueadas aunque esta opción esté activada.'
+                    : 'Si la apagas, nunca se envían consultas por internet. Todos los cálculos y el glosario siguen funcionando igual.'
+                  : profile.privacySettings.localOnly
+                    ? 'Turn this off to block all online questions. With Local-Only on, online requests stay blocked even when this option is enabled.'
+                    : 'Turn this off to block all online questions. Every calculator and the full glossary stay available offline.'}
               </p>
             </div>
             <button
@@ -490,9 +494,13 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
               }`}
             >
               {profile.privacySettings.aiEnabled
-                ? lang === 'es'
-                  ? 'Activado (resumen + consulta)'
-                  : 'On (summary + question)'
+                ? profile.privacySettings.localOnly
+                  ? lang === 'es'
+                    ? 'Activado · bloqueado por Solo local'
+                    : 'On · blocked by Local-Only'
+                  : lang === 'es'
+                    ? 'Activado (resumen + consulta)'
+                    : 'On (summary + question)'
                 : lang === 'es'
                   ? 'Apagado (solo sin conexión)'
                   : 'Off (offline guide only)'}

@@ -4,10 +4,28 @@ import {
   expectNoHorizontalOverflow,
   expectNoSeriousA11yViolations,
   navigateToTab,
+  openPrivacyVault,
   openTutorToolsTab,
   readTutorNotesFromIndexedDb,
   trackUnexpectedErrors,
 } from './helpers';
+
+const TUTOR_MOCK_RESPONSE = {
+  answer: 'Un fondo de emergencia cubre gastos inesperados sin convertirse en deuda nueva.',
+  mathHighlight: '',
+  keyTakeaways: ['Orientacion educativa solamente.', 'Revisa tu presupuesto mensual.'],
+  warningFlag: 'cloud_provider_unavailable',
+  source: 'gemini_api',
+  citations: [
+    {
+      id: 'savings-guide',
+      title: 'Guía de fondo de emergencia',
+      version: '1.0.0',
+      effectiveDate: '2026-01-01',
+      sourceTitle: 'FinMentor',
+    },
+  ],
+};
 
 test('enters the workspace cleanly from the launcher without runtime errors', async ({page}) => {
   const runtimeErrors = trackUnexpectedErrors(page);
@@ -199,6 +217,29 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
 
   await enterDemoWorkspace(page);
   await navigateToTab(page, /Tutor/);
+  await expect(
+    page.getByText(/Tutor en línea con resumen agregado|Online Tutor with an aggregated summary/),
+  ).toBeVisible();
+
+  await openPrivacyVault(page);
+  const localOnlyOff = page.getByRole('button', {
+    name: /Solo en este equipo · Desactivado|This device only · Off/,
+  });
+  await expect(localOnlyOff).toBeVisible();
+  await expect(localOnlyOff).toHaveAttribute('aria-pressed', 'false');
+  await localOnlyOff.click();
+  await expect(
+    page.getByRole('button', {
+      name: /Solo en este equipo · Activado|This device only · On/,
+    }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('button', {
+      name: /Activado · bloqueado por Solo local|On · blocked by Local-Only/,
+    }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await navigateToTab(page, /Tutor/);
   await expect(page.getByText(/Guía disponible sin conexión|Guide available offline/)).toBeVisible();
 
   const questionInput = page.locator('#tutor-workspace-question');
@@ -213,6 +254,161 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
   ).toBeVisible();
   await expect(conversation.getByText(/^Guía sin conexión$|^Offline guide$/)).toBeVisible();
   expect(mentorRequests).toBe(0);
+});
+
+test('opens Privacy from the floating Tutor drawer and keeps controls interactive', async ({
+  page,
+}) => {
+  await enterDemoWorkspace(page);
+  await page.locator('#tutor-floating-trigger').click();
+  const tutorDrawer = page.getByRole('dialog', {
+    name: /Tutor FinMentor|FinMentor Tutor/,
+  });
+  await expect(tutorDrawer).toBeVisible();
+  await tutorDrawer.getByRole('button', {name: /^Privacidad$|^Privacy$/}).click();
+  await expect(tutorDrawer).toBeHidden();
+  await expect(
+    page.getByRole('heading', {name: /Privacidad y tus datos|Privacy & your data/}),
+  ).toBeVisible();
+  await expect
+    .poll(() => page.locator('#app-content').evaluate((el) => (el as HTMLElement).inert))
+    .toBe(false);
+
+  const localOnlyOff = page.getByRole('button', {
+    name: /Solo en este equipo · Desactivado|This device only · Off/,
+  });
+  await expect(localOnlyOff).toBeVisible();
+  await localOnlyOff.click();
+  await expect(
+    page.getByRole('button', {
+      name: /Solo en este equipo · Activado|This device only · On/,
+    }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'privacy vault opened from tutor drawer');
+});
+
+test('renders crisp Tutor answers with collapsed sources and suggestions toggle', async ({
+  page,
+}) => {
+  await page.route('**/api/mentor', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(TUTOR_MOCK_RESPONSE),
+    });
+  });
+
+  await enterDemoWorkspace(page);
+  await navigateToTab(page, /Tutor/);
+  const conversation = page.getByRole('region', {
+    name: /Conversación con el Tutor|Tutor conversation/,
+  });
+  await expect(page.locator('#tutor-workspace-suggestions')).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /^Sugerencias$|^Suggestions$/}),
+  ).toHaveCount(0);
+
+  await page.locator('#tutor-workspace-question').fill('¿Qué es un fondo de emergencia?');
+  await page.getByRole('button', {name: /^Preguntar$|^Ask$/}).click();
+  await expect(conversation.getByText(TUTOR_MOCK_RESPONSE.answer, {exact: true})).toBeVisible();
+
+  await expect(page.locator('#tutor-workspace-suggestions')).toHaveCount(0);
+  const suggestionsToggle = conversation.getByRole('button', {
+    name: /^Sugerencias$|^Suggestions$/,
+  });
+  await expect(suggestionsToggle).toBeVisible();
+  await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'false');
+  await suggestionsToggle.click();
+  await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#tutor-workspace-suggestions')).toBeVisible();
+
+  await expect(
+    conversation.getByText('Orientacion educativa solamente.', {exact: true}),
+  ).toHaveCount(0);
+  await expect(
+    conversation.getByText('Revisa tu presupuesto mensual.', {exact: true}),
+  ).toBeVisible();
+  const warningText = await conversation.getByRole('status').innerText();
+  expect(warningText).toMatch(/no está configurado|not configured/i);
+  expect(warningText).not.toContain('cloud_provider_unavailable');
+
+  const sourcesToggle = conversation.getByRole('button', {name: /^Fuentes$|^Sources$/});
+  await expect(sourcesToggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    conversation.getByText(TUTOR_MOCK_RESPONSE.citations[0].title, {exact: true}),
+  ).toHaveCount(0);
+  await sourcesToggle.click();
+  await expect(sourcesToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    conversation.getByText(TUTOR_MOCK_RESPONSE.citations[0].title, {exact: true}),
+  ).toBeVisible();
+  await expect(conversation.getByText(/Versión 1\.0\.0|Version 1\.0\.0/)).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /^Guardar nota$|^Save note$/}),
+  ).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /^Guardar plan$|^Save plan$/}),
+  ).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'tutor workspace answer');
+});
+
+test('collapses suggestions and sources inside the floating Tutor drawer after the first reply', async ({
+  page,
+}) => {
+  await page.route('**/api/mentor', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(TUTOR_MOCK_RESPONSE),
+    });
+  });
+
+  await enterDemoWorkspace(page);
+  await page.locator('#tutor-floating-trigger').click();
+  const tutorDrawer = page.getByRole('dialog', {
+    name: /Tutor FinMentor|FinMentor Tutor/,
+  });
+  await expect(tutorDrawer).toBeVisible();
+  await expect(tutorDrawer.locator('#tutor-drawer-suggestions')).toBeVisible();
+  await expect(
+    tutorDrawer.getByRole('button', {name: /^Sugerencias$|^Suggestions$/}),
+  ).toHaveCount(0);
+
+  await page.locator('#tutor-drawer-input').fill('¿Qué es un fondo de emergencia?');
+  await tutorDrawer.getByRole('button', {name: /Enviar pregunta|Send question/}).click();
+  await expect(tutorDrawer.getByText(TUTOR_MOCK_RESPONSE.answer, {exact: true})).toBeVisible();
+
+  await expect(tutorDrawer.locator('#tutor-drawer-suggestions')).toHaveCount(0);
+  const suggestionsToggle = tutorDrawer.getByRole('button', {
+    name: /^Sugerencias$|^Suggestions$/,
+  });
+  await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'false');
+  await suggestionsToggle.click();
+  await expect(tutorDrawer.locator('#tutor-drawer-suggestions')).toBeVisible();
+
+  const warningText = await tutorDrawer.getByRole('status').innerText();
+  expect(warningText).toMatch(/no está configurado|not configured/i);
+  expect(warningText).not.toContain('cloud_provider_unavailable');
+
+  const sourcesToggle = tutorDrawer.getByRole('button', {name: /^Fuentes$|^Sources$/});
+  await expect(sourcesToggle).toHaveAttribute('aria-expanded', 'false');
+  await sourcesToggle.click();
+  await expect(
+    tutorDrawer.getByText(TUTOR_MOCK_RESPONSE.citations[0].title, {exact: true}),
+  ).toBeVisible();
+  await expect(
+    tutorDrawer.getByRole('button', {name: /^Abrir en espacio Tutor$|^Open Tutor workspace$/}),
+  ).toBeVisible();
+  await expect(
+    tutorDrawer.getByRole('button', {name: /Abrir glosario y biblioteca|Open full glossary/}),
+  ).toBeVisible();
+  await expect(
+    tutorDrawer.getByRole('button', {name: /^Privacidad$|^Privacy$/}),
+  ).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'floating tutor drawer answer');
 });
 
 test('keeps Privacy vault and expanded media attachments accessible without overflow', async ({page}) => {
@@ -249,6 +445,14 @@ test('keeps Privacy vault and expanded media attachments accessible without over
   await privacyButton.click();
   await expect(
     page.getByRole('heading', {name: /Privacidad y tus datos|Privacy & your data/}),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      /Respaldo futuro listo|Future backup ready|Listo para respaldo en la nube|Ready for optional cloud backup/i,
+    ),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {name: /Solo en este equipo · Desactivado|This device only · Off/}),
   ).toBeVisible();
   await expect(
     page.getByLabel(/Seleccionar archivo de respaldo|Select backup file/),

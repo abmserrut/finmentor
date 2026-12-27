@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -317,6 +318,65 @@ async def test_cloud_failures_fall_back_to_offline_rag(
     assert payload["disclaimer"]
     assert payload["answer"]
     assert TEST_GEMINI_KEY not in response.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status_code", "reason"),
+    [
+        (401, "unauthorized"),
+        (404, "model not found"),
+        (429, "rate limited"),
+    ],
+)
+async def test_provider_failure_logs_safe_status_and_reason_without_secrets(
+    tutor_app_factory: Callable[..., Any],
+    caplog: pytest.LogCaptureFixture,
+    status_code: int,
+    reason: str,
+) -> None:
+    question = "Explain savings goals with private-marker-123"
+    upstream_secret = "upstream-response-secret"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code,
+            json={"error": {"message": upstream_secret}},
+        )
+
+    transport = httpx.MockTransport(handler)
+    caplog.set_level(logging.WARNING, logger="app.tutor.orchestrator")
+    async with tutor_client(
+        tutor_app_factory,
+        overrides={
+            "tutor_cloud_provider": "groq",
+            "groq_api_key": TEST_GROQ_KEY,
+        },
+        transport=transport,
+    ) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": question,
+                "lang": "en",
+                "region": "GLOBAL",
+                "localOnly": False,
+                "useLocalLlm": False,
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["source"] == "offline_rag"
+    assert payload["warningFlag"] == "provider_fallback_offline"
+
+    logs = "\n".join(record.getMessage() for record in caplog.records)
+    expected = (
+        f"Tutor groq cloud provider unavailable "
+        f"(ProviderError: Groq returned HTTP {status_code} ({reason}))"
+    )
+    assert expected in logs
+    for forbidden in (TEST_GROQ_KEY, question, upstream_secret, "Bearer", "Authorization"):
+        assert forbidden not in logs
 
 
 @pytest.mark.asyncio
@@ -649,3 +709,140 @@ async def test_explicit_tool_request_runs_offline_with_exact_output(
     serialized = json.dumps(expected_output, ensure_ascii=False, separators=(",", ":"))
     assert serialized in payload["answer"]
     assert payload["citations"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("question", "lang", "expected_fragment"),
+    [
+        ("hola", "es", "Hola"),
+        ("buenas", "es", "Hola"),
+        ("gracias", "es", "Con gusto"),
+        ("hi", "en", "Hi!"),
+        ("hello", "en", "Hi!"),
+        ("thanks", "en", "welcome"),
+    ],
+)
+async def test_greetings_and_thanks_skip_rag_citations_and_provider(
+    tutor_app_factory: Callable[..., Any],
+    question: str,
+    lang: str,
+    expected_fragment: str,
+) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "should not be used"}]}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with tutor_client(
+        tutor_app_factory,
+        overrides={
+            "tutor_cloud_provider": "gemini",
+            "gemini_api_key": TEST_GEMINI_KEY,
+        },
+        transport=transport,
+    ) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": question,
+                "lang": lang,
+                "region": "PA" if lang == "es" else "GLOBAL",
+                "localOnly": False,
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert calls == []
+    assert payload["source"] == "offline_rag"
+    assert payload["citations"] == []
+    assert payload["toolResults"] == []
+    assert payload["warningFlag"] is None
+    assert expected_fragment in payload["answer"]
+    assert "Fuentes:" not in payload["answer"]
+    assert "Sources:" not in payload["answer"]
+    assert "No se ejecuto" not in payload["answer"]
+    assert "No calculation tool" not in payload["answer"]
+
+
+@pytest.mark.asyncio
+async def test_offline_answer_body_is_clean_and_citations_are_structured(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    async with tutor_client(tutor_app_factory) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "Que es el decimo tercer mes en Panama?",
+                "lang": "es",
+                "region": "PA",
+                "localOnly": True,
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["source"] == "offline_rag"
+    assert payload["citations"]
+    assert payload["citations"][0]["title"]
+    assert payload["citations"][0]["version"]
+    assert payload["citations"][0]["effectiveDate"]
+    answer = payload["answer"]
+    assert answer
+    for noisy in (
+        "Orientacion educativa",
+        "No se ejecuto ninguna herramienta",
+        "Fuentes:",
+        "Sources:",
+        "| version",
+        "| effective",
+    ):
+        assert noisy not in answer
+
+
+@pytest.mark.asyncio
+async def test_provider_answer_boilerplate_is_cleaned_before_response(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    noisy_answer = (
+        "Revisa el costo total antes de firmar.\n\n"
+        "No se ejecuto ninguna herramienta de calculo para esta solicitud.\n\n"
+        "Fuentes:\n"
+        "- Guia de nomina | version 1.0.0 | effective 2026-12-13\n\n"
+        "Orientacion educativa solamente. Esto no es asesoria legal."
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": noisy_answer}]}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with tutor_client(
+        tutor_app_factory,
+        overrides={
+            "tutor_cloud_provider": "gemini",
+            "gemini_api_key": TEST_GEMINI_KEY,
+        },
+        transport=transport,
+    ) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "Que es el decimo tercer mes en Panama?",
+                "lang": "es",
+                "region": "PA",
+                "localOnly": False,
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["source"] == "gemini"
+    assert payload["answer"] == "Revisa el costo total antes de firmar."
+    assert payload["citations"]
+    assert payload["disclaimer"]

@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 | **Monthly spending limits** | Organize housing, groceries, daily transit, occasional fuel, and savings goals in one place. |
 | **Debt payoff planner** | Compare Avalanche (highest interest first) and Snowball (smallest balance first) side by side. |
 | **Private spreadsheet import** | Files are parsed inside your browser with account details removed automatically. |
-| **Local-Only privacy** | Blocks all online requests by default with zero bank logins required. |
+| **Local-Only privacy** | Switch it on to block all online requests, with zero bank logins required. |
 
 <br>
 
@@ -70,7 +70,7 @@ Compare payoff speed and total interest between Avalanche and Snowball before pu
 
 ### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Private vault on your device
 
-Start instantly with sample profiles or your own numbers. Export backups, erase local data in one click, and keep Local-Only mode on anytime.
+Start instantly with sample profiles or your own numbers. Export backups, erase local data in one click, and switch Local-Only mode on anytime.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-en-light.svg" width="100%"></picture><br><img alt="FinMentor privacy vault with Local-Only mode, local backup export, and one-click data removal" src="docs/assets/readme/en/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-en-light.svg" width="100%"></picture>
 
@@ -92,7 +92,7 @@ Six everyday money situations, one private workspace. Start from a sample profil
 | Guarantee | What it means |
 | :--- | :--- |
 | **Zero bank logins** | FinMentor never asks for banking credentials, card numbers, or direct bank links. |
-| **Local-Only by default** | All saved records stay in your browser unless you explicitly enable optional sync later. |
+| **Local-Only switch** | Saved records stay in your browser. Turn on Local-Only anytime to block online Tutor requests. |
 | **Educational simulations only** | Not regulated financial, tax, legal, or investment advice. |
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>

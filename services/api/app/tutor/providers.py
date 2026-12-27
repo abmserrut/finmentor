@@ -16,6 +16,24 @@ _GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 CloudProviderName = Literal["none", "gemini", "groq"]
 
+_HTTP_STATUS_REASONS = {
+    400: "bad request",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "model not found",
+    408: "request timeout",
+    413: "payload too large",
+    429: "rate limited",
+}
+
+
+def _provider_http_reason(status_code: int) -> str:
+    if status_code in _HTTP_STATUS_REASONS:
+        return _HTTP_STATUS_REASONS[status_code]
+    if status_code >= 500:
+        return "provider server error"
+    return "request rejected"
+
 
 class ProviderError(RuntimeError):
     """Raised when a configured model provider cannot return a valid answer."""
@@ -171,9 +189,14 @@ class _BaseProvider:
             raise ProviderError(f"{self.provider_name} request timed out") from exc
         except httpx.HTTPStatusError as exc:
             status_code = exc.response.status_code
-            raise ProviderError(f"{self.provider_name} returned HTTP {status_code}") from exc
+            reason = _provider_http_reason(status_code)
+            raise ProviderError(
+                f"{self.provider_name} returned HTTP {status_code} ({reason})"
+            ) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError(f"{self.provider_name} request failed") from exc
+            raise ProviderError(
+                f"{self.provider_name} request failed ({type(exc).__name__})"
+            ) from exc
 
         try:
             data = response.json()

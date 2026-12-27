@@ -1,4 +1,11 @@
-import type {AppState, LanguageCode, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
+import type {
+  AppState,
+  LanguageCode,
+  MentorCitation,
+  MentorMode,
+  MentorResponse,
+  WorkspaceTab,
+} from '../types/finance';
 import {buildAnonymizedSummary, computeBudgetSummary} from './financeService';
 import {formatCurrency} from './i18nService';
 
@@ -71,6 +78,26 @@ function cleanTimestamp(value: unknown): string | null {
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 }
 
+function cleanCitation(value: unknown): MentorCitation | null {
+  if (!isRecord(value)) return null;
+  const title = cleanText(value.title, 300) ?? cleanText(value.sourceTitle, 300);
+  if (!title) return null;
+  const id = cleanText(value.id, 100);
+  const version = cleanText(value.version, 80);
+  const effectiveDate = cleanText(value.effectiveDate, 80);
+  const sourceTitle = cleanText(value.sourceTitle, 300);
+  const score =
+    typeof value.score === 'number' && Number.isFinite(value.score) ? value.score : undefined;
+  return {
+    title,
+    ...(id ? {id} : {}),
+    ...(version ? {version} : {}),
+    ...(effectiveDate ? {effectiveDate} : {}),
+    ...(sourceTitle ? {sourceTitle} : {}),
+    ...(score !== undefined ? {score} : {}),
+  };
+}
+
 function cleanResponse(value: unknown): MentorResponse | null {
   if (!isRecord(value)) return null;
   const answer = cleanText(value.answer, 12_000);
@@ -88,12 +115,19 @@ function cleanResponse(value: unknown): MentorResponse | null {
         .map((item) => cleanText(item, 500))
         .filter((item): item is string => item !== null)
     : [];
+  const citations = Array.isArray(value.citations)
+    ? value.citations
+        .slice(0, 12)
+        .map(cleanCitation)
+        .filter((item): item is MentorCitation => item !== null)
+    : [];
   const warningFlag = cleanText(value.warningFlag, 2_000);
   return {
     answer,
     keyTakeaways,
     mathHighlight,
     ...(warningFlag ? {warningFlag} : {}),
+    ...(citations.length > 0 ? {citations} : {}),
     source,
   };
 }

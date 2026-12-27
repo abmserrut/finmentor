@@ -407,7 +407,7 @@ export function migrateAppState(raw: unknown): AppState | null {
         platformFeePct: Math.min(100, nonNeg(record.profile.gigInputs?.platformFeePct)),
       },
       privacySettings: {
-        localOnly: record.profile.privacySettings?.localOnly ?? true,
+        localOnly: record.profile.privacySettings?.localOnly ?? false,
         aiEnabled: record.profile.privacySettings?.aiEnabled ?? true,
       },
       tourCompleted: Boolean(record.profile.tourCompleted),

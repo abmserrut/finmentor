@@ -19,7 +19,7 @@ Most budgeting apps ask for your bank password first and hide the math behind bl
 - **Zero bank logins:** Keep full control of your data. Start instantly with 6 realistic profiles or build your own workspace.
 - **Real pay cycles across 10 countries:** Semi-monthly (15th & 30th), bi-weekly (26 pays/yr), monthly (12 or 14 payments), independent ES/EN language, and regional currency/number parsing.
 - **Deterministic math first:** Budget buckets, payroll estimates, hybrid commute costs (daily transit plus weekend fuel), and Avalanche vs. Snowball debt payoff run on exact, tested calculations. The optional Tutor never invents arithmetic.
-- **Local-Only by default:** Turn on Local-Only mode for zero online coaching requests. Statement parsing strips account numbers and discards the original file right away. Local snapshots, notes, and attachments stay on your device.
+- **Local-Only switch:** Turn on Local-Only mode for zero online coaching requests. Statement parsing strips account numbers and discards the original file right away. Local snapshots, notes, and attachments stay on your device.
 - **Installable offline PWA:** Fast code-split web app that works offline and adapts cleanly from desktop to 360px mobile.
 
 *Educational simulations only. FinMentor is not regulated financial, tax, or investment advice.*
@@ -61,7 +61,7 @@ Target outputs for PR #22 (`ffmpeg 6.1.1` + Playwright):
 | 3. Overview & Cycles | 0:15 - 0:26 | Live Overview dashboard (`#102328` dark mode): highlight pay-cycle selector, Category envelopes, Savings goals, and Hybrid Commute bucket. | "Plan the way you actually get paid: semi-monthly, bi-weekly, or twelve to fourteen monthly payments. Track category envelopes, savings goals, and daily transit plus weekend fuel." |
 | 4. Import & Debt | 0:26 - 0:38 | Activity & import mapping preview card (account numbers redacted) transitioning to Simulator & debt Avalanche vs. Snowball comparison. | "Bring your own spreadsheet without sharing account details. Files are parsed locally and discarded right away. Then compare Avalanche and Snowball payoff plans with exact math." |
 | 5. Tutor & Privacy | 0:38 - 0:51 | Tutor drawer opening with contextual prompts (no auto-send), quick cut to Privacy & your data showing Local-Only toggle and zero-bank controls. | "Ask the contextual Tutor in plain English or Spanish. It explains concepts without ever calculating your money behind the scenes. Flip on Local-Only mode and zero requests leave your device." |
-| 6. CTA Outro | 0:51 - 1:05 | Clean Ritmo Compartido outro card with bridge mark, key real facts (`0 bank logins`, `Local-Only default`, `ES / EN`, `Offline PWA`), URL placeholder, and educational disclaimer. | "FinMentor. Clear, private, bank-free personal finance that fits real life. Try it free today." |
+| 6. CTA Outro | 0:51 - 1:05 | Clean Ritmo Compartido outro card with bridge mark, key real facts (`0 bank logins`, `Local-Only switch`, `ES / EN`, `Offline PWA`), URL placeholder, and educational disclaimer. | "FinMentor. Clear, private, bank-free personal finance that fits real life. Try it free today." |
 
 ## 5. Product Hunt Gallery Slides (1270x760 recommended)
 
@@ -77,7 +77,7 @@ Target outputs for PR #22 (`ffmpeg 6.1.1` + Playwright):
 ### X / Twitter Thread Opener
 > I just launched FinMentor on Product Hunt: a bank-free, privacy-first personal finance PWA built for real pay cycles (15/30, bi-weekly, 12-14 payments/yr).
 >
-> Zero bank logins. Local-Only mode by default. Exact deterministic math. Bilingual ES/EN.
+> Zero bank logins. Local-Only switch. Exact deterministic math. Bilingual ES/EN.
 >
 > Try a realistic profile in one click (no signup): [LINK]
 

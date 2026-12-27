@@ -9,13 +9,16 @@ import finmentor_core
 import pytest
 
 from app.tutor import (
+    build_small_talk_reply,
     build_tutor_system_prompt,
+    detect_small_talk_intent,
     execute_tool,
     get_tool_definitions,
     load_knowledge_corpus,
     redact_pii,
     retrieve_knowledge,
 )
+from app.tutor.orchestrator import _clean_answer_body
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = json.loads(
@@ -401,3 +404,37 @@ def test_system_prompt_works_without_retrieved_cards() -> None:
     assert "No knowledge cards were retrieved for this request." in prompt
     for banned_term in BANNED_TERMS:
         assert banned_term not in prompt.lower()
+
+
+def test_small_talk_detection_handles_greetings_and_thanks() -> None:
+    assert detect_small_talk_intent("hola") == "greeting"
+    assert detect_small_talk_intent("Buenas tardes") == "greeting"
+    assert detect_small_talk_intent("hi, how are you?") == "greeting"
+    assert detect_small_talk_intent("gracias") == "thanks"
+    assert detect_small_talk_intent("Thanks a lot!") == "thanks"
+    assert detect_small_talk_intent("hola, gracias") == "greeting_thanks"
+    assert detect_small_talk_intent("hola, quiero entender mi presupuesto") is None
+    assert detect_small_talk_intent("Como funciona el decimo tercer mes?") is None
+
+    assert "tutor FinMentor" in build_small_talk_reply("greeting", "es")
+    assert "welcome" in build_small_talk_reply("thanks", "en").lower()
+    assert "Con gusto" in build_small_talk_reply("greeting_thanks", "es")
+
+
+def test_clean_answer_body_strips_boilerplate_and_source_metadata() -> None:
+    raw_es = (
+        "Una respuesta clara y util.\n\n"
+        "No se ejecuto ninguna herramienta de calculo para esta solicitud.\n\n"
+        "Fuentes:\n"
+        "- Guia de nomina | version 1.0.0 | effective 2026-01-01\n\n"
+        "Orientacion educativa solamente. Esto no es asesoria legal."
+    )
+    assert _clean_answer_body(raw_es) == "Una respuesta clara y util."
+
+    raw_en = (
+        "No calculation tool was executed for this request.\n\n"
+        "A clear answer.\n"
+        "Sources: Guia | version 1.0.0 | effective 2026-01-01\n\n"
+        "Educational guidance only. Not legal advice."
+    )
+    assert _clean_answer_body(raw_en) == "A clear answer."
