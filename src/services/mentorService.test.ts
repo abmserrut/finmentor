@@ -278,8 +278,9 @@ describe('mentorService: contextual prompts & offline guides (Phase 3)', () => {
       assert.match(sentBody, /\[EMAIL\]/);
       assert.match(sentBody, /\[CUENTA\]/);
 
-      const cleaned = redactPromptPii('Cuenta ES9121000418450200051332 y card 4111 2222 3333 4444');
+      const cleaned = redactPromptPii('Cuenta ES9121000418450200051332 y card 4111 1111 1111 1111');
       assert.equal(cleaned.redactedCount, 2);
+      assert.equal(cleaned.cleaned, 'Cuenta [CUENTA] y card [TARJETA]');
       assert.equal(stripPii('iban pa12abcd1234567890').redacted, 1);
     } finally {
       globalThis.fetch = originalFetch;
@@ -468,5 +469,32 @@ describe('mentorService: FastAPI tutor adapter', () => {
     assert.equal(mapped.mathHighlight, 'Net monthly pay: $1,250.00');
     assert.deepEqual(mapped.keyTakeaways, []);
     assert.deepEqual(mapped.citations, [{id: 'payroll', title: 'Payroll guide'}]);
+  });
+});
+
+describe('mentorService: F-06 redaction & F-09 word boundaries', () => {
+  it('uses Luhn validation so budget numbers stay intact while cards and accounts are fully masked', () => {
+    const budget = redactPromptPii('Amounts: 1200 1300 1400 1500');
+    assert.equal(budget.cleaned, 'Amounts: 1200 1300 1400 1500');
+    assert.equal(budget.redactedCount, 0);
+
+    const card = redactPromptPii('Card 4111 1111 1111 1111');
+    assert.equal(card.cleaned, 'Card [TARJETA]');
+    assert.equal(card.redactedCount, 1);
+
+    const account = redactPromptPii('Acct 123456789012');
+    assert.equal(account.cleaned, 'Acct [CUENTA]');
+    assert.equal(account.redactedCount, 1);
+  });
+
+  it('does not trigger the 72-month car-loan guide on substring collisions', () => {
+    for (const q of ['health care budget', 'automate my savings', 'cargo de la luz']) {
+      const res = generateOfflineMentorResponse(makeRequest(q), 'en');
+      assert.doesNotMatch(res.answer, /72-month auto loan|72 meses/i);
+    }
+    const carEn = generateOfflineMentorResponse(makeRequest('car loan 72 months'), 'en');
+    assert.match(carEn.answer, /72-month auto loan/i);
+    const carEs = generateOfflineMentorResponse(makeRequest('préstamo de auto a 72 meses'), 'es');
+    assert.match(carEs.answer, /72 meses/i);
   });
 });

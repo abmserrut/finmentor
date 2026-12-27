@@ -607,12 +607,12 @@ export function generateOfflineMentorResponse(
       source: 'offline_deterministic',
       mathHighlight:
         lang === 'es'
-          ? '0 contraseñas bancarias · 0 nombres o cuentas enviados · Modo local disponible siempre.'
-          : '0 bank passwords · 0 names or account numbers sent · Local-only mode always available.',
+          ? '0 contraseñas bancarias · Resumen numérico redondeado · Modo local disponible siempre.'
+          : '0 bank passwords · Rounded numeric summary only · Local-only mode always available.',
       answer:
         lang === 'es'
-          ? 'Tu perfil, salario, movimientos, deudas y ahorros se guardan únicamente en este dispositivo. Si dejas el tutor en línea apagado, nada sale de tu equipo. Si decides encenderlo, solo se envía tu pregunta y un resumen numérico redondeado (sin tu nombre, sin comercios y sin números de cuenta).'
-          : 'Your profile, salary, transactions, debts, and savings stay strictly on this device. With the online tutor off, nothing leaves your browser. If you turn it on, only your question and a rounded numeric summary are sent, never your name, merchants, or account numbers.',
+          ? 'Tu perfil, salario, movimientos, deudas y ahorros se guardan en este dispositivo. Si apagas el tutor en línea, nada sale de tu equipo. Al usarlo, se envía tu pregunta y un resumen numérico redondeado (no incluimos tu nombre guardado ni tu lista de comercios). Ocultamos patrones comunes como correos, teléfonos y tarjetas, pero evita escribir nombres propios o datos de cuenta en tu pregunta.'
+          : 'Your profile, salary, transactions, debts, and savings stay on this device. With the online tutor off, nothing leaves your browser. When enabled, only your question and a rounded numeric summary are sent (never your saved profile name or merchant list). Common patterns such as emails, phones, and cards are redacted automatically, though you should still avoid typing personal names or account details into a question.',
       keyTakeaways:
         lang === 'es'
           ? [
@@ -707,12 +707,13 @@ export function generateOfflineMentorResponse(
   }
 
   // 2. Bank offer / Devil's Advocate scenarios
-  if (
-    req.mode === 'bank_offer' ||
-    /(loan|prestamo|préstamo|car|auto|72|bnpl|cuota|credit card|tarjeta|24%)/.test(q)
-  ) {
+  const bankOfferPattern =
+    /(?:24%|72\s*(?:meses|months)|(?:^|[^\p{L}\p{N}])(?:loan|loans|prestamo|préstamo|prestamos|préstamos|car|cars|auto|autos|bnpl|cuota|cuotas|credit card|tarjeta|tarjetas)(?=$|[^\p{L}\p{N}]))/iu;
+  const autoLoanPattern =
+    /(?:72\s*(?:meses|months)|(?:^|[^\p{L}\p{N}])(?:car|cars|auto|autos|coche|vehiculo|vehículo)(?=$|[^\p{L}\p{N}]))/iu;
+  if (req.mode === 'bank_offer' || bankOfferPattern.test(q)) {
     const hasHighDebt = s.highestApr >= 15 && s.totalDebt > 0;
-    if (/(72|car|auto|coche|vehiculo|vehículo)/.test(q)) {
+    if (autoLoanPattern.test(q)) {
       const examplePrincipal = s.currency === 'MXN' ? 280000 : 18000;
       const sixYrRate = 0.11;
       const monthlyRate = sixYrRate / 12;
@@ -899,6 +900,22 @@ export function generateOfflineMentorResponse(
  * Calls POST /api/mentor preserving the strict standardized MentorRequest contract
  * (`{ mode, region, profileMode, question, anonymizedSummary }`).
  */
+function passesLuhn(digits: string): boolean {
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    let digit = Number(digits[i]);
+    if (shouldDouble) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
 export function redactPromptPii(input: string): {cleaned: string; redactedCount: number} {
   let redactedCount = 0;
   const mark = (tag: string) => () => {
@@ -907,9 +924,21 @@ export function redactPromptPii(input: string): {cleaned: string; redactedCount:
   };
   const cleaned = input
     .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,24}\b/gi, mark('[CUENTA]'))
-    .replace(/\b(?:\d[ -]*?){10,19}\b/g, mark('[TARJETA]'))
+    .replace(/\b\d(?:[ -]?\d){12,18}\b/g, (match) => {
+      const digits = match.replace(/[ -]/g, '');
+      if (passesLuhn(digits)) {
+        redactedCount += 1;
+        return '[TARJETA]';
+      }
+      if (!/[ -]/.test(match)) {
+        redactedCount += 1;
+        return '[CUENTA]';
+      }
+      return match;
+    })
+    .replace(/\b\d{10,12}\b/g, mark('[CUENTA]'))
     .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, mark('[EMAIL]'))
-    .replace(/(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\b\d{3,4}[\s.-])\d{3,4}[\s.-]\d{4}\b/g, mark('[TELEFONO]'));
+    .replace(/(?:\+\d{1,3}[\s.-]+(?:\d{2,4}[\s.-]+)?\d{3,4}[\s.-]\d{4}\b|\(\d{2,4}\)[\s.-]?\d{3,4}[\s.-]\d{4}\b|\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|\b\d{3,4}[.-]\d{3,4}[.-]\d{4}\b)/g, mark('[TELEFONO]'));
   return {cleaned, redactedCount};
 }
 
