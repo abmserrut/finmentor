@@ -135,6 +135,23 @@ export async function navigateToTab(page: Page, labelRegex: RegExp): Promise<voi
   await destination.click();
 }
 
+export async function openPrivacyVault(page: Page): Promise<void> {
+  await navigateToTab(page, /Mi perfil|Perfil|Profile/);
+  const preferencesTab = page.getByRole('tab', {name: /^Preferencias$|^Preferences$/});
+  await expect(preferencesTab).toBeVisible();
+  await preferencesTab.click();
+  await expect(preferencesTab).toHaveAttribute('aria-selected', 'true');
+
+  const privacyButton = page
+    .getByRole('tabpanel', {name: /^Preferencias$|^Preferences$/})
+    .getByRole('button', {name: /^Privacidad y datos$|^Privacy and data$/});
+  await expect(privacyButton).toBeVisible();
+  await privacyButton.click();
+  await expect(
+    page.getByRole('heading', {name: /Privacidad y tus datos|Privacy & your data/}),
+  ).toBeVisible();
+}
+
 export async function openTutorToolsTab(page: Page): Promise<void> {
   const toolsTab = page.getByRole('tab', {name: /^(Herramientas|Tools)$/});
   if (await toolsTab.isVisible().catch(() => false)) {

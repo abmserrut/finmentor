@@ -70,7 +70,7 @@ rm -f /tmp/finmentor-backup.dump
 ## 5. Pre-Launch Checklist (Phase 5.3)
 
 - Legal & privacy review for Panama **Ley 81 de Proteccion de Datos Personales**, Terms of Use, Privacy Policy, and educational-only disclaimers.
-- Verify no fake certifications, no bank logos, and strict Local-Only default behavior.
+- Verify no fake certifications, no bank logos, and working Local-Only enforcement.
 - Confirm backup/restore drill completed and documented with date.
 - Staged rollout:
   1. **Private Alpha** (5 to 10 trusted testers on real mobile devices).

@@ -34,7 +34,7 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
       - key: TUTOR_TEMPERATURE
         value: "0.15"
       - key: TUTOR_RATE_LIMIT_PER_MINUTE

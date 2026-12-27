@@ -75,7 +75,8 @@ describe('migrateAppState (legacy v1/v2 -> v3)', () => {
     assert.equal(migrated.profile.liquidSavings, 1800);
     assert.equal(migrated.profile.tourCompleted, false);
     assert.ok(migrated.profile.gigInputs);
-    assert.ok(migrated.profile.privacySettings);
+    assert.deepEqual(migrated.profile.privacySettings, {localOnly: false, aiEnabled: true});
+    assert.equal(migrated.profile.showFloatingTutor, true);
     // Preset demo profile attaches localizedName/Role when matching untouched demo name
     assert.ok(migrated.profile.localizedName?.en);
     assert.equal(getProfileDisplayName(migrated.profile, 'en'), 'Ana Martinez');
@@ -106,6 +107,35 @@ describe('migrateAppState (legacy v1/v2 -> v3)', () => {
     assert.equal(migrated.profile.language, 'en');
     assert.equal(getProfileDisplayName(migrated.profile, 'es'), 'Carlos Personal');
     assert.equal(getRoleDisplayLabel(migrated.profile, 'en'), 'Mi presupuesto real');
+  });
+
+  it('starts fresh profiles with the online Tutor enabled and keeps explicit privacy choices', () => {
+    for (const state of [
+      createBlankState('es-PA', 'es'),
+      ...PERSONA_PRESETS.map((preset) => preset.state),
+    ]) {
+      assert.deepEqual(state.profile.privacySettings, {localOnly: false, aiEnabled: true});
+      assert.notEqual(state.profile.showFloatingTutor, false);
+    }
+
+    const privateMigration = migrateAppState({
+      hasEnteredWorkspace: true,
+      activePersonaId: 'custom',
+      profile: {
+        id: 'custom',
+        name: 'Private profile',
+        region: 'es-PA',
+        privacySettings: {localOnly: true, aiEnabled: false, showFloatingTutor: false},
+      },
+      transactions: [],
+      debts: [],
+      subscriptions: [],
+    });
+    assert.ok(privateMigration);
+    assert.deepEqual(privateMigration.profile.privacySettings, {
+      localOnly: true,
+      aiEnabled: false,
+    });
   });
 
   it('preserves explicit language even when different from region default', () => {

@@ -49,7 +49,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         liquidSavings: 1150,
         businessTaxReserveRate: 0,
         gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 0},
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         tourCompleted: false,
       },
       transactions: [
@@ -233,7 +233,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
           maintenanceMonthly: 1600,
           platformFeePct: 22,
         },
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         tourCompleted: false,
       },
       transactions: [
@@ -348,7 +348,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         liquidSavings: 6400,
         businessTaxReserveRate: 0,
         gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 0},
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         tourCompleted: false,
       },
       transactions: [
@@ -485,7 +485,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         liquidSavings: 920,
         businessTaxReserveRate: 0,
         gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 0},
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         tourCompleted: false,
       },
       transactions: [
@@ -616,7 +616,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         liquidSavings: 24000,
         businessTaxReserveRate: 0,
         gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 0},
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         tourCompleted: false,
       },
       transactions: [
@@ -719,7 +719,7 @@ export const PERSONA_PRESETS: PersonaPreset[] = [
         liquidSavings: 1180,
         businessTaxReserveRate: 0,
         gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 0},
-        privacySettings: {localOnly: true, aiEnabled: true},
+        privacySettings: {localOnly: false, aiEnabled: true},
         tourCompleted: false,
       },
       transactions: [
@@ -813,7 +813,7 @@ export function createBlankState(
       liquidSavings: 1000,
       businessTaxReserveRate: 15,
       gigInputs: {grossMonthly: 0, fuelMonthly: 0, maintenanceMonthly: 0, platformFeePct: 20},
-      privacySettings: {localOnly: true, aiEnabled: true},
+      privacySettings: {localOnly: false, aiEnabled: true},
       showFloatingTutor: true,
       tourCompleted: false,
     },

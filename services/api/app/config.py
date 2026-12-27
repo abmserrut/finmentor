@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", repr=False)
     gemini_model: str = "gemini-2.5-flash"
     groq_api_key: str = Field(default="", repr=False)
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     tutor_cloud_timeout_seconds: float = Field(default=15.0, gt=0)
     tutor_temperature: float = Field(default=0.15, ge=0.0)
     tutor_rate_limit_per_minute: int = Field(default=12, gt=0)

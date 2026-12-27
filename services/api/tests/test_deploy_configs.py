@@ -1,9 +1,23 @@
 import json
 from pathlib import Path
 
+from app.config import Settings
 from app.db import normalize_database_url
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+RETIRED_GROQ_MODEL_IDS = ("llama-3.3-70b-versatile", "llama-3.1-8b-instant")
+
+
+def test_default_groq_model_is_not_retired_and_matches_deploy_configs() -> None:
+    default_model = Settings().groq_model
+    assert default_model == "openai/gpt-oss-120b"
+    assert default_model not in RETIRED_GROQ_MODEL_IDS
+
+    for rel in ("render.yaml", ".env.example"):
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert default_model in text
+        for retired_model in RETIRED_GROQ_MODEL_IDS:
+            assert retired_model not in text, f"retired Groq model in {rel}: {retired_model}"
 
 
 def test_normalize_database_url_converts_render_schemes() -> None:

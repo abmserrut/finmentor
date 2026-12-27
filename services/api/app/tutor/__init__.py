@@ -10,6 +10,11 @@ from app.tutor.rag import (
     load_knowledge_corpus,
     retrieve_knowledge,
 )
+from app.tutor.small_talk import (
+    SmallTalkIntent,
+    build_small_talk_reply,
+    detect_small_talk_intent,
+)
 from app.tutor.tools import (
     ToolExecutionResult,
     execute_tool,
@@ -23,8 +28,11 @@ __all__ = [
     "KnowledgeRegion",
     "PiiCategory",
     "PiiRedactionResult",
+    "SmallTalkIntent",
     "ToolExecutionResult",
+    "build_small_talk_reply",
     "build_tutor_system_prompt",
+    "detect_small_talk_intent",
     "execute_tool",
     "get_tool_definitions",
     "load_knowledge_corpus",

@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {AlertTriangle, ArrowUpRight, BookOpen, Send, X} from 'lucide-react';
+import {ArrowUpRight, BookOpen, ChevronDown, Eye, EyeOff, Send, X} from 'lucide-react';
 import type {AppState, MentorMode, WorkspaceTab} from '../types/finance';
 import {UI_COPY} from '../services/i18nService';
 import {buildAnonymizedSummary} from '../services/financeService';
@@ -16,7 +16,10 @@ import {
   getProfileCountryCode,
 } from '../services/payrollService';
 import {TutorCompassIcon} from './BrandLogo';
+import {InlineNotice} from './ui/InlineNotice';
+import {TutorAnswerCard} from './ui/TutorAnswerCard';
 import {useDialog} from '../hooks/useDialog';
+import {useCollapsibleSuggestions} from '../hooks/useCollapsibleSuggestions';
 import type {TutorExchange} from '../services/tutorSessionService';
 
 interface TutorDrawerProps {
@@ -89,6 +92,13 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   const latestExchange = exchanges[0] ?? null;
   const response = latestExchange?.response ?? null;
   const lastAsked = latestExchange?.question ?? '';
+  const hasConversation = exchanges.length > 0;
+  const {
+    suggestionsOpen,
+    showSuggestionsToggle,
+    toggleSuggestions,
+    collapseSuggestions,
+  } = useCollapsibleSuggestions({hasConversation});
 
   const suggestions = getContextualTutorPrompts(activeTab, activeCountry, annualPayments, mode, profile.payCycle);
   const contextLabel = WORKSPACE_TAB_CONTEXT_LABELS[activeTab][lang];
@@ -175,6 +185,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   const runPrompt = async (promptText: string, chosenMode: MentorMode) => {
     const trimmed = promptText.trim();
     if (!trimmed) return;
+    collapseSuggestions();
     setLoading(true);
     setRequestError('');
     setQuestion('');
@@ -307,14 +318,30 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={lang === 'es' ? 'Cerrar panel del tutor' : 'Close tutor panel'}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => onSetFloatingTutorVisible(!floatingTutorVisible)}
+              aria-pressed={floatingTutorVisible}
+              aria-label={floatingTutorVisible ? copy.floatingTutor.hide : copy.floatingTutor.show}
+              title={floatingTutorVisible ? copy.floatingTutor.hide : copy.floatingTutor.show}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              {floatingTutorVisible ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={lang === 'es' ? 'Cerrar panel del tutor' : 'Close tutor panel'}
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Scrollable body */}
@@ -420,84 +447,69 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
           )}
 
 
-          {/* Contextual starter prompts */}
+          {/* Contextual starter prompts: open on empty chat, collapsed after first send */}
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[var(--text-muted)]">
-              {modeCopy.caption}
-            </p>
-            <div className="flex flex-col gap-2">
-              {suggestions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => void runPrompt(item[lang], item.mode)}
-                  className="min-h-[44px] w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left text-xs font-medium leading-snug text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)]/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)]"
-                >
-                  {item[lang]}
-                </button>
-              ))}
-            </div>
+            {showSuggestionsToggle && (
+              <button
+                type="button"
+                onClick={toggleSuggestions}
+                aria-expanded={suggestionsOpen}
+                aria-controls="tutor-drawer-suggestions"
+                className="flex min-h-[36px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-left text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+              >
+                <span>{copy.tutor.suggestions}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+                    suggestionsOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+            {suggestionsOpen && (
+              <div id="tutor-drawer-suggestions" className="space-y-2">
+                <p className="text-xs font-medium text-[var(--text-muted)]">
+                  {modeCopy.caption}
+                </p>
+                <div className="flex flex-col gap-2">
+                  {suggestions.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void runPrompt(item[lang], item.mode)}
+                      className="min-h-[44px] w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-left text-xs font-medium leading-snug text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--accent-emerald-soft)]/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)] disabled:opacity-50"
+                    >
+                      {item[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quiet loading line (no bouncing dots) */}
           {loading && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-3 text-xs text-[var(--text-secondary)]"
-            >
+            <InlineNotice tone="info" role="status" className="px-4 py-3">
               {lang === 'es' ? 'Preparando una explicación clara...' : 'Preparing a clear answer...'}
-            </div>
+            </InlineNotice>
           )}
 
-          {requestError && <p role="alert" className="rounded-xl bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">{requestError}</p>}
+          {requestError && (
+            <InlineNotice tone="error" role="alert">
+              {requestError}
+            </InlineNotice>
+          )}
 
           {/* Response area */}
           {!loading && response && (
-            <div
-              aria-live="polite"
-              className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
-            >
-              <div>
-                <p className="text-xs font-semibold text-[var(--accent-emerald)]">
-                  {response.source === 'gemini_api'
-                    ? lang === 'es'
-                      ? 'Tutor en línea · datos privados redactados'
-                      : 'Online tutor · detected PII scrubbed'
-                    : lang === 'es'
-                      ? 'Guía guardada en tu equipo'
-                      : 'Built-in offline guide'}
-                </p>
-              </div>
-
-              {lastAsked && (
-                <p className="text-xs font-medium text-[var(--text-muted)]">“{lastAsked}”</p>
-              )}
-
-              <p className="text-sm leading-relaxed text-[var(--text-primary)]">
-                {response.answer}
-              </p>
-
-              <div className="rounded-xl bg-[var(--accent-emerald-soft)] px-3.5 py-2.5 font-mono text-xs font-semibold leading-relaxed tabular-nums text-[var(--accent-emerald)]">
-                {response.mathHighlight}
-              </div>
-
-              {response.keyTakeaways.length > 0 && (
-                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {response.keyTakeaways.map((point, index) => (
-                    <li key={index} className="tabular-nums">
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {response.warningFlag && (
-                <div className="flex items-start gap-2 rounded-xl bg-[var(--accent-terracotta-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--accent-terracotta)]">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{response.warningFlag}</span>
-                </div>
-              )}
+            <div aria-live="polite">
+              <TutorAnswerCard
+                response={response}
+                lang={lang}
+                question={lastAsked || undefined}
+                className="rounded-2xl border border-[var(--border-hairline)] p-4"
+              />
             </div>
           )}
 
@@ -529,16 +541,8 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
           )}
         </div>
 
-        {/* Composer and navigation links */}
-        <div className="space-y-3 border-t border-[var(--border-hairline)] px-5 py-3.5">
-          <button
-            type="button"
-            onClick={() => onSetFloatingTutorVisible(!floatingTutorVisible)}
-            aria-pressed={floatingTutorVisible}
-            className="min-h-[36px] text-left text-xs font-medium text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
-          >
-            {floatingTutorVisible ? copy.floatingTutor.hide : copy.floatingTutor.show}
-          </button>
+        {/* Composer and compact single-row actions */}
+        <div className="space-y-2.5 border-t border-[var(--border-hairline)] px-5 py-3">
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
             <label htmlFor="tutor-drawer-input" className="sr-only">
               {lang === 'es' ? 'Escribe tu pregunta para el tutor' : 'Write your question for the tutor'}
@@ -564,34 +568,33 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => onOpenWorkspace(question.trim() || undefined)}
-            className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--accent-emerald-soft)]/50 px-3 text-left text-xs font-semibold text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
-          >
-            <span>{lang === 'es' ? 'Abrir en espacio Tutor' : 'Open Tutor workspace'}</span>
-            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </button>
-
-          <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-1">
             <button
               type="button"
-              onClick={onOpenGlossary}
-              className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-[var(--accent-emerald)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+              onClick={() => onOpenWorkspace(question.trim() || undefined)}
+              className="inline-flex min-h-[38px] min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--accent-emerald-soft)]/50 px-2.5 text-[11px] font-semibold text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
             >
-              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">
-                {lang === 'es'
-                  ? 'Abrir glosario y biblioteca'
-                  : 'Open full glossary & library'}
+                {lang === 'es' ? 'Abrir en espacio Tutor' : 'Open Tutor workspace'}
               </span>
               <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </button>
 
             <button
               type="button"
+              onClick={onOpenGlossary}
+              aria-label={lang === 'es' ? 'Abrir glosario y biblioteca' : 'Open full glossary and library'}
+              title={lang === 'es' ? 'Abrir glosario y biblioteca' : 'Open full glossary and library'}
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[var(--accent-emerald)] underline-offset-2 hover:bg-[var(--accent-emerald-soft)]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{lang === 'es' ? 'Glosario' : 'Glossary'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenPrivacy}
-              className="min-h-[36px] shrink-0 font-medium text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
+              className="min-h-[38px] shrink-0 rounded-lg px-2 text-[11px] font-medium text-[var(--text-muted)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
             >
               {lang === 'es' ? 'Privacidad' : 'Privacy'}
             </button>

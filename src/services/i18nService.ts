@@ -711,6 +711,36 @@ export const UI_COPY = {
       disabled: 'Desactivado',
       availableOutsideTutor: 'El acceso flotante aparece fuera de la vista Tutor.',
     },
+    tutor: {
+      suggestions: 'Sugerencias',
+      sources: 'Fuentes',
+      version: 'Versión',
+      effective: 'Vigente',
+      onlineAnswer: 'Tutor en línea · resumen agregado',
+      offlineAnswer: 'Guía sin conexión',
+      warnings: {
+        local_only:
+          'Solo local está activado. Respondiendo con la guía guardada en tu equipo.',
+        cloud_provider_unavailable:
+          'El tutor en línea no está configurado ahora. Respondiendo con la guía guardada en tu equipo.',
+        provider_fallback_offline:
+          'El tutor en línea no respondió. Respondiendo con la guía guardada en tu equipo.',
+        offline_mode:
+          'Modo sin conexión activo. Respondiendo con la guía guardada en tu equipo.',
+        local_llm_unavailable:
+          'El modelo local no está disponible. Respondiendo con la guía guardada en tu equipo.',
+        cloud_fallback_ollama:
+          'Usando el modelo local mientras el tutor en la nube no responde.',
+        tool_calls_truncated: 'La respuesta se acortó al alcanzar el límite de cálculos.',
+        rate_limited:
+          'El tutor alcanzó su límite temporal. Mostrando la guía guardada en tu equipo.',
+        tutor_unavailable:
+          'El tutor en línea no está disponible ahora. Mostrando la guía guardada en tu equipo.',
+        network_timeout:
+          'Sin conexión o tiempo de espera agotado. Respondiendo con la guía guardada en tu equipo.',
+        generic: 'Respondiendo con la guía guardada en tu equipo.',
+      },
+    },
   },
   en: {
     brand: 'FinMentor',
@@ -762,6 +792,32 @@ export const UI_COPY = {
       enabled: 'On',
       disabled: 'Off',
       availableOutsideTutor: 'The floating access appears outside the Tutor view.',
+    },
+    tutor: {
+      suggestions: 'Suggestions',
+      sources: 'Sources',
+      version: 'Version',
+      effective: 'Effective',
+      onlineAnswer: 'Online tutor · aggregated summary',
+      offlineAnswer: 'Offline guide',
+      warnings: {
+        local_only: 'Local-Only is on. Answering with the built-in offline guide.',
+        cloud_provider_unavailable:
+          'The online tutor is not configured right now. Answering with the built-in offline guide.',
+        provider_fallback_offline:
+          'The online tutor did not respond. Answering with the built-in offline guide.',
+        offline_mode: 'Offline mode is on. Answering with the built-in offline guide.',
+        local_llm_unavailable:
+          'The local model is unavailable. Answering with the built-in offline guide.',
+        cloud_fallback_ollama: 'Using the local model while the cloud tutor is unavailable.',
+        tool_calls_truncated: 'The answer was shortened after reaching the tool-call limit.',
+        rate_limited: 'The tutor hit its temporary limit. Showing the built-in offline guide.',
+        tutor_unavailable:
+          'The online tutor is unavailable right now. Showing the built-in offline guide.',
+        network_timeout:
+          'No connection or request timed out. Answering with the built-in offline guide.',
+        generic: 'Answering with the built-in offline guide.',
+      },
     },
   },
 } as const;
