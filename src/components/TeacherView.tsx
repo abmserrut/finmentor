@@ -1,7 +1,7 @@
 import React, {useRef, useState} from 'react';
 import {ChevronDown, Trash2} from 'lucide-react';
 import type {AppState, MentorMode, MentorResponse, WorkspaceTab} from '../types/finance';
-import {buildAnonymizedSummary} from '../services/financeService';
+import {buildAnonymizedSummary, getDefaultBudgetPeriod} from '../services/financeService';
 import {UI_COPY} from '../services/i18nService';
 import {
   TUTOR_MODE_TABS,
@@ -105,7 +105,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
     setQuestion('');
     onSetActiveMode(mode);
     try {
-      const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions);
+      const activePeriod = getDefaultBudgetPeriod(transactions);
+      const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions, activePeriod);
       const response = await askFinMentor(
         {
           mode,

@@ -6,7 +6,7 @@ import type {
   MentorResponse,
   WorkspaceTab,
 } from '../types/finance';
-import {buildAnonymizedSummary, computeBudgetSummary} from './financeService';
+import {buildAnonymizedSummary, computeBudgetSummary, getDefaultBudgetPeriod} from './financeService';
 import {formatCurrency} from './i18nService';
 
 const TUTOR_SESSION_KEY = 'finmentor_tutor_session_v1';
@@ -224,9 +224,7 @@ export function clearTutorSession(): void {
 }
 
 export function buildTutorSituationSummary(state: AppState, lang: LanguageCode): string {
-  const month = /^\d{4}-(0[1-9]|1[0-2])/.test(state.lastUpdatedIso)
-    ? state.lastUpdatedIso.slice(0, 7)
-    : 'all';
+  const month = getDefaultBudgetPeriod(state.transactions);
   const anonymized = buildAnonymizedSummary(
     state.profile,
     state.transactions,
@@ -244,7 +242,9 @@ export function buildTutorSituationSummary(state: AppState, lang: LanguageCode):
       `Disponible estimado después de gastos: ${money(budget.netMonthlyCashflow)}`,
       `Deuda total estimada: ${money(anonymized.totalDebt)}`,
       `Ahorro líquido: ${money(state.profile.liquidSavings)}`,
-      `Cobertura aproximada del fondo de emergencia: ${anonymized.emergencyMonths} meses`,
+      anonymized.emergencyMonths === null
+        ? 'Cobertura aproximada del fondo de emergencia: aún sin gastos esenciales registrados'
+        : `Cobertura aproximada del fondo de emergencia: ${anonymized.emergencyMonths} meses`,
       `Gastos pequeños y suscripciones al mes: ${money(anonymized.monthlyLeaksAndSubs)}`,
       'Las cifras son aproximadas y no incluyen información personal.',
     ].join('\n');
@@ -256,7 +256,9 @@ export function buildTutorSituationSummary(state: AppState, lang: LanguageCode):
     `Estimated amount left after costs: ${money(budget.netMonthlyCashflow)}`,
     `Estimated total debt: ${money(anonymized.totalDebt)}`,
     `Liquid savings: ${money(state.profile.liquidSavings)}`,
-    `Approximate emergency fund coverage: ${anonymized.emergencyMonths} months`,
+    anonymized.emergencyMonths === null
+      ? 'Approximate emergency fund coverage: no essential expenses logged yet'
+      : `Approximate emergency fund coverage: ${anonymized.emergencyMonths} months`,
     `Small expenses and subscriptions per month: ${money(anonymized.monthlyLeaksAndSubs)}`,
     'Figures are estimates and contain no personal details.',
   ].join('\n');

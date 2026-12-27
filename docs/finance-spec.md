@@ -154,9 +154,11 @@ Subject to external legal/tax review; references `Ley 462 de 2025` / `Art. 700 F
 - **Freelancer Tax Reserve:** When `profile.mode === 'freelancer'`, `taxReserveRecommended = max(0, (monthlyIncome - businessExpenses) * (businessTaxReserveRate / 100))`, else `0`.
 - **Net Monthly Cashflow:** `netMonthlyCashflow = monthlyIncome - totalOutflows - taxReserveRecommended`.
 - **Emergency Buffer & Runway:**
-  - `emergencyBaseline = max(1, essentialsTotal + healthWellness * 0.5)`
-  - `emergencyMonthsCovered = profile.liquidSavings / emergencyBaseline`
-  - `survivalRunwayWeeks = profile.liquidSavings / max(1, essentialsTotal / 4.33)`
+  - Essential expense data is available only when `essentialsTotal > 0`.
+  - `emergencyBaseline = essentialsTotal + healthWellness * 0.5` when `essentialsTotal > 0`; otherwise `null`.
+  - `emergencyMonthsCovered = profile.liquidSavings / emergencyBaseline` when `emergencyBaseline !== null`; otherwise `null`.
+  - `survivalRunwayWeeks = profile.liquidSavings / (essentialsTotal / 4.33)` when `essentialsTotal > 0`; otherwise `null`.
+  - `null` means missing or insufficient essential expense data (never zero or an artificial `/ 1` estimate). Valid expenses with zero savings return `0`.
 
 ### 5.2 Gig Economy Net Earnings (`computeGigNetEarnings`)
 - Clamp `platformFeePct` to `[0, 80]`.
@@ -183,11 +185,12 @@ Subject to external legal/tax review; references `Ley 462 de 2025` / `Art. 700 F
 
 ### 5.4 Investment Ladder & Stage 3 Lock (`computeInvestmentLadder`)
 - `highInterestDebtTotal = sum(d.balance for d in debts if d.apr >= 12 && d.balance > 0)`
-- `emergencyMonths = profile.liquidSavings / max(1, monthlyEssentials)`
+- `emergencyMonths = profile.liquidSavings / monthlyEssentials` when `monthlyEssentials > 0`; otherwise `null`.
+- When `emergencyMonths` is `null`, Stages 2, 3, and 4 MUST remain locked.
 - **Stage Unlock Conditions:**
-  - Stage 1 (`unlocked = true`): complete when `highInterestDebtTotal < 50 && emergencyMonths >= 1`
-  - Stage 2 (`unlocked = stage1Complete`): complete when `stage1Complete && emergencyMonths >= 3`
+  - Stage 1 (`unlocked = true`): complete when `highInterestDebtTotal < 50 && emergencyMonths !== null && emergencyMonths >= 1`
+  - Stage 2 (`unlocked = stage1Complete`): complete when `stage1Complete && emergencyMonths !== null && emergencyMonths >= 3`
   - Stage 3 (`unlocked = stage2Complete && profile.mode !== 'launchpad'`): locked whenever high-APR debt (`>= 12%`) or `< 3` months emergency buffer remains.
-  - Stage 4 (`unlocked = stage2Complete && emergencyMonths >= 6 && profile.mode !== 'senior' && profile.mode !== 'launchpad'`).
+  - Stage 4 (`unlocked = stage2Complete && emergencyMonths !== null && emergencyMonths >= 6 && profile.mode !== 'senior' && profile.mode !== 'launchpad'`).
 - **20-Year Fee Drag Benchmark:** Compare 20-year monthly compounding at `7.95%` (`8% - 0.05%` index ETF) vs `6.00%` (`8% - 2.00%` retail bank fund).
 - **Bitcoin Satellite Cap:** `btcSatelliteMaxAmount = round(liquidSavings * 0.05)`, `btcStressTestLoss50Pct = round(btcSatelliteMaxAmount * 0.5)`.

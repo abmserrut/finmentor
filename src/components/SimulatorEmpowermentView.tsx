@@ -656,8 +656,8 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               {lang === 'es'
-                ? `Ajustada a tu edad (${profile.age}), deuda cara (${formatCurrency(ladder.highInterestDebtTotal, curr)}) y respaldo (${ladder.emergencyMonths.toFixed(1)} meses).`
-                : `Adjusted for your age (${profile.age}), expensive debt (${formatCurrency(ladder.highInterestDebtTotal, curr)}), and cushion (${ladder.emergencyMonths.toFixed(1)} months).`}
+                ? `Ajustada a tu edad (${profile.age}), deuda cara (${formatCurrency(ladder.highInterestDebtTotal, curr)}) y respaldo (${ladder.emergencyMonths === null ? 'sin gastos esenciales aún' : `${ladder.emergencyMonths.toFixed(1)} meses`}).`
+                : `Adjusted for your age (${profile.age}), expensive debt (${formatCurrency(ladder.highInterestDebtTotal, curr)}), and cushion (${ladder.emergencyMonths === null ? 'no essential expenses yet' : `${ladder.emergencyMonths.toFixed(1)} months`}).`}
             </p>
           </div>
           <span className="font-mono text-xs font-semibold tabular-nums text-[var(--accent-emerald)]">

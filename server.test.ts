@@ -111,6 +111,19 @@ describe('server.ts: production hardening & security controls', () => {
     const body = (await res.json()) as {error: string};
     assert.ok(body.error.length > 0);
     assert.equal(/GEMINI_API_KEY|stack|MY_GEMINI_API_KEY/i.test(body.error), false);
+
+    const nullCoverageRes = await fetch(`${srv.baseUrl}/api/mentor`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        ...VALID_BODY,
+        anonymizedSummary: {
+          ...VALID_BODY.anonymizedSummary,
+          emergencyMonths: null,
+        },
+      }),
+    });
+    assert.equal(nullCoverageRes.status, 503);
   });
 
   it('POST /api/mentor enforces rate limiting (429) when exceeding configured threshold', async (t) => {

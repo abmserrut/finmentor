@@ -49,7 +49,7 @@ const AnonymizedSummarySchema = z.object({
   monthlyLeaksAndSubs: z.number().finite().min(0).max(1e9),
   totalDebt: z.number().finite().min(0).max(1e9),
   highestApr: z.number().finite().min(0).max(1000),
-  emergencyMonths: z.number().finite().min(0).max(1200),
+  emergencyMonths: z.number().finite().min(0).max(1200).nullable(),
   currency: z.enum(VALID_CURRENCIES),
 });
 

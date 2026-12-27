@@ -228,7 +228,7 @@ export interface AnonymizedSummary {
   monthlyLeaksAndSubs: number;
   totalDebt: number;
   highestApr: number;
-  emergencyMonths: number;
+  emergencyMonths: number | null;
   currency: CurrencyCode;
 }
 

@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import {ArrowUpRight, BookOpen, ChevronDown, Eye, EyeOff, Send, X} from 'lucide-react';
 import type {AppState, MentorMode, WorkspaceTab} from '../types/finance';
 import {UI_COPY} from '../services/i18nService';
-import {buildAnonymizedSummary} from '../services/financeService';
+import {buildAnonymizedSummary, getDefaultBudgetPeriod} from '../services/financeService';
 import {
   TUTOR_MODE_TABS,
   WORKSPACE_TAB_CONTEXT_LABELS,
@@ -191,7 +191,8 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
     setQuestion('');
     onSetActiveMode(chosenMode);
     try {
-      const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions);
+      const activePeriod = getDefaultBudgetPeriod(transactions);
+      const anonymizedSummary = buildAnonymizedSummary(profile, transactions, debts, subscriptions, activePeriod);
       const result = await askFinMentor(
         {
           mode: chosenMode,
