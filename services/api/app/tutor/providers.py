@@ -120,6 +120,21 @@ def _tool_result_payload(result: ToolExecutionResult) -> str:
     return json.dumps(error_payload, ensure_ascii=False, separators=(",", ":"))
 
 
+def _sanitize_history_turns(history: list[dict[str, str]] | None) -> list[dict[str, str]]:
+    turns: list[dict[str, str]] = []
+    for turn in history or []:
+        if not isinstance(turn, dict):
+            continue
+        role = turn.get("role")
+        content = turn.get("content")
+        if role not in {"user", "assistant"} or not isinstance(content, str):
+            continue
+        cleaned = content.strip()
+        if cleaned:
+            turns.append({"role": role, "content": cleaned})
+    return turns
+
+
 def _fallback_tool_answer(executed: list[_ExecutedToolCall]) -> str:
     lines = ["Exact FinMentor core tool results:"]
     for item in executed:
@@ -212,6 +227,7 @@ class _BaseProvider:
         question: str,
         *,
         max_tool_calls: int = MAX_TOOL_CALLS_PER_REQUEST,
+        history: list[dict[str, str]] | None = None,
     ) -> ProviderResult:
         raise NotImplementedError
 
@@ -236,10 +252,13 @@ class OllamaProvider(_BaseProvider):
         question: str,
         *,
         max_tool_calls: int = MAX_TOOL_CALLS_PER_REQUEST,
+        history: list[dict[str, str]] | None = None,
     ) -> ProviderResult:
         url = self._chat_url()
+        history_turns = _sanitize_history_turns(history)
         base_messages: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt},
+            *[{"role": turn["role"], "content": turn["content"]} for turn in history_turns],
             {"role": "user", "content": question},
         ]
         first_payload = {
@@ -341,10 +360,13 @@ class GroqProvider(_BaseProvider):
         question: str,
         *,
         max_tool_calls: int = MAX_TOOL_CALLS_PER_REQUEST,
+        history: list[dict[str, str]] | None = None,
     ) -> ProviderResult:
         headers = self._headers()
+        history_turns = _sanitize_history_turns(history)
         base_messages: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt},
+            *[{"role": turn["role"], "content": turn["content"]} for turn in history_turns],
             {"role": "user", "content": question},
         ]
         first_payload = {
@@ -479,13 +501,25 @@ class GeminiProvider(_BaseProvider):
         question: str,
         *,
         max_tool_calls: int = MAX_TOOL_CALLS_PER_REQUEST,
+        history: list[dict[str, str]] | None = None,
     ) -> ProviderResult:
         headers = self._headers()
         url = self._endpoint()
         system_instruction = {"parts": [{"text": system_prompt}]}
+        history_turns = _sanitize_history_turns(history)
+        base_contents: list[dict[str, Any]] = [
+            *[
+                {
+                    "role": "model" if turn["role"] == "assistant" else "user",
+                    "parts": [{"text": turn["content"]}],
+                }
+                for turn in history_turns
+            ],
+            {"role": "user", "parts": [{"text": question}]},
+        ]
         first_payload = {
             "systemInstruction": system_instruction,
-            "contents": [{"role": "user", "parts": [{"text": question}]}],
+            "contents": base_contents,
             "tools": [{"functionDeclarations": _gemini_function_declarations()}],
             "generationConfig": self._generation_config(),
         }
@@ -521,7 +555,7 @@ class GeminiProvider(_BaseProvider):
         followup_payload = {
             "systemInstruction": system_instruction,
             "contents": [
-                {"role": "user", "parts": [{"text": question}]},
+                *base_contents,
                 {"role": "model", "parts": model_parts},
                 {"role": "user", "parts": response_parts},
             ],

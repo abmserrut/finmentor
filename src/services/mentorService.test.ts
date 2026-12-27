@@ -3,6 +3,8 @@ import {describe, it} from 'node:test';
 import assert from 'node:assert/strict';
 import {
   LOCAL_MENTOR_TIMEOUT_MS,
+  MAX_TUTOR_HISTORY_CONTENT_CHARS,
+  MAX_TUTOR_HISTORY_TURNS,
   TUTOR_API_TIMEOUT_MS,
   TUTOR_MODE_TABS,
   askFinMentor,
@@ -11,8 +13,10 @@ import {
   mapTutorApiResponse,
   mapTutorWarningFlag,
   redactPromptPii,
+  sanitizeTutorHistory,
   getContextualTutorPrompts,
   resolveTutorRequestTimeoutMs,
+  type TutorHistoryTurn,
 } from './mentorService';
 import {COUNTRY_PRESET_ORDER} from './payrollService';
 import type {
@@ -319,6 +323,40 @@ describe('mentorService: FastAPI tutor adapter', () => {
     });
   });
 
+  it('includes sanitized, redacted, capped conversation history in the tutor payload', () => {
+    const longReply = 'Explicacion larga '.repeat(300);
+    const history: TutorHistoryTurn[] = [
+      {role: 'user', content: 'Mi correo es ana@example.com'},
+      {role: 'assistant', content: '### Resumen\n\n**Guarda** una reserva.'},
+      {role: 'user', content: '   '},
+      {role: 'tool' as unknown as 'user', content: 'turno invalido'},
+      ...Array.from({length: 10}, (_, index) => ({
+        role: (index % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+        content: index === 9 ? longReply : `Turno ${index + 1}`,
+      })),
+    ];
+
+    const sanitized = sanitizeTutorHistory(history);
+    assert.equal(sanitized.length, MAX_TUTOR_HISTORY_TURNS);
+    assert.deepEqual(sanitized[0], {role: 'user', content: 'Turno 1'});
+    assert.equal(sanitized[sanitized.length - 1].content.length, MAX_TUTOR_HISTORY_CONTENT_CHARS);
+    assert.ok(sanitized.every((turn) => turn.role === 'user' || turn.role === 'assistant'));
+
+    const payload = buildTutorApiRequest(
+      makeRequest('How do I save?', {region: 'es-419'}),
+      'en',
+      [
+        {role: 'user', content: 'Mi correo es ana@example.com'},
+        {role: 'assistant', content: '### Resumen\n\n**Guarda** una reserva.'},
+      ],
+    );
+    assert.deepEqual(payload.history, [
+      {role: 'user', content: 'Mi correo es [EMAIL]'},
+      {role: 'assistant', content: 'Resumen\n\nGuarda una reserva.'},
+    ]);
+    assert.doesNotMatch(JSON.stringify(payload), /ana@example\.com|###|\*\*/);
+  });
+
   it('uses a 60s timeout for the external Tutor API and keeps 18s for local calls', async () => {
     assert.equal(TUTOR_API_TIMEOUT_MS, 60_000);
     assert.equal(LOCAL_MENTOR_TIMEOUT_MS, 18_000);
@@ -390,7 +428,7 @@ describe('mentorService: FastAPI tutor adapter', () => {
       },
       {id: 'isr', title: 'Income tax brackets'},
     ]);
-    assert.equal(mapped.mathHighlight, 'Fallback math highlight');
+    assert.equal(mapped.mathHighlight, '');
     assert.match(mapped.warningFlag ?? '', /Modo sin conexión/i);
     assert.doesNotMatch(mapped.warningFlag ?? '', /offline_mode/);
   });
@@ -428,10 +466,10 @@ describe('mentorService: FastAPI tutor adapter', () => {
     }
   });
 
-  it('maps cloud sources to gemini_api and falls back when answer is empty', () => {
+  it('maps cloud sources to gemini_api and never injects fallback highlights or takeaways', () => {
     const gemini = mapTutorApiResponse(
       {
-        answer: 'Cloud answer',
+        answer: '### Respuesta\n\n**Cloud** answer with `code`.',
         source: 'gemini',
         citations: [],
         toolResults: [],
@@ -441,18 +479,21 @@ describe('mentorService: FastAPI tutor adapter', () => {
       'en',
     );
     assert.equal(gemini.source, 'gemini_api');
-    assert.equal(gemini.answer, 'Cloud answer');
+    assert.equal(gemini.answer, 'Respuesta\n\nCloud answer with code.');
+    assert.doesNotMatch(gemini.answer, /###|\*\*|`/);
     assert.deepEqual(gemini.keyTakeaways, []);
-    assert.equal(gemini.mathHighlight, fallback.mathHighlight);
+    assert.equal(gemini.mathHighlight, '');
     assert.equal(gemini.warningFlag, undefined);
 
     const groq = mapTutorApiResponse({answer: 'Groq answer', source: 'groq'}, fallback, 'en');
     assert.equal(groq.source, 'gemini_api');
     assert.deepEqual(groq.keyTakeaways, []);
+    assert.equal(groq.mathHighlight, '');
 
     const emptyAnswer = mapTutorApiResponse({answer: '   ', source: 'gemini'}, fallback, 'en');
     assert.equal(emptyAnswer.answer, fallback.answer);
-    assert.deepEqual(emptyAnswer.keyTakeaways, fallback.keyTakeaways);
+    assert.deepEqual(emptyAnswer.keyTakeaways, []);
+    assert.equal(emptyAnswer.mathHighlight, '');
   });
 
   it('uses a concise tool result summary for mathHighlight when available', () => {

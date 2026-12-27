@@ -48,7 +48,7 @@ test('navigates from Learn to Tutor and prefills a question without auto-sending
   await expect(page.getByRole('heading', {name: /^Aprende$|^Learn$/})).toBeVisible();
 
   await page.getByRole('button', {name: 'Preguntar al Tutor', exact: true}).first().click();
-  const tutorDrawer = page.getByRole('dialog', {name: /Tutor FinMentor|FinMentor Tutor/});
+  const tutorDrawer = page.getByRole('dialog', {name: /^Tutor$/});
   await expect(tutorDrawer).toBeVisible();
   await expect(page.locator('#tutor-drawer-input')).not.toHaveValue('');
   await expect(
@@ -63,7 +63,9 @@ test('navigates from Learn to Tutor and prefills a question without auto-sending
   const workspaceQuestion = page.locator('#tutor-workspace-question');
   await expect(workspaceQuestion).toHaveValue(/\S/);
   await expect(
-    page.getByText(/Tus preguntas y respuestas aparecerán aquí|Your questions and answers will appear here/),
+    page
+      .getByRole('region', {name: /Conversación con el Tutor|Tutor conversation/})
+      .getByText(/¿En qué te puedo ayudar hoy\?|What can I help you with today\?/),
   ).toBeVisible();
   expect(mentorRequests).toBe(0);
 });
@@ -218,8 +220,8 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
   await enterDemoWorkspace(page);
   await navigateToTab(page, /Tutor/);
   await expect(
-    page.getByText(/Tutor en línea con resumen agregado|Online Tutor with an aggregated summary/),
-  ).toBeVisible();
+    page.getByText(/Guía disponible sin conexión|Guide available offline/),
+  ).toHaveCount(0);
 
   await openPrivacyVault(page);
   const localOnlyOff = page.getByRole('button', {
@@ -240,11 +242,11 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
   ).toHaveAttribute('aria-pressed', 'true');
 
   await navigateToTab(page, /Tutor/);
-  await expect(page.getByText(/Guía disponible sin conexión|Guide available offline/)).toBeVisible();
+  await expect(page.locator('#main-content').getByText(/Guía disponible sin conexión|Guide available offline/)).toBeVisible();
 
   const questionInput = page.locator('#tutor-workspace-question');
   await questionInput.fill('¿Qué es un fondo de emergencia?');
-  await page.getByRole('button', {name: /^Preguntar$|^Ask$/}).click();
+  await page.getByRole('button', {name: /Enviar pregunta|Send question/}).click();
 
   const conversation = page.getByRole('region', {
     name: /Conversación con el Tutor|Tutor conversation/,
@@ -262,9 +264,10 @@ test('opens Privacy from the floating Tutor drawer and keeps controls interactiv
   await enterDemoWorkspace(page);
   await page.locator('#tutor-floating-trigger').click();
   const tutorDrawer = page.getByRole('dialog', {
-    name: /Tutor FinMentor|FinMentor Tutor/,
+    name: /^Tutor$/,
   });
   await expect(tutorDrawer).toBeVisible();
+  await tutorDrawer.getByRole('button', {name: /^Más acciones$|^More actions$/}).click();
   await tutorDrawer.getByRole('button', {name: /^Privacidad$|^Privacy$/}).click();
   await expect(tutorDrawer).toBeHidden();
   await expect(
@@ -310,18 +313,21 @@ test('renders crisp Tutor answers with collapsed sources and suggestions toggle'
   ).toHaveCount(0);
 
   await page.locator('#tutor-workspace-question').fill('¿Qué es un fondo de emergencia?');
-  await page.getByRole('button', {name: /^Preguntar$|^Ask$/}).click();
+  await page.getByRole('button', {name: /Enviar pregunta|Send question/}).click();
   await expect(conversation.getByText(TUTOR_MOCK_RESPONSE.answer, {exact: true})).toBeVisible();
 
   await expect(page.locator('#tutor-workspace-suggestions')).toHaveCount(0);
-  const suggestionsToggle = conversation.getByRole('button', {
+  const menuButton = page.getByRole('button', {name: /^Más acciones$|^More actions$/});
+  await menuButton.click();
+  const suggestionsToggle = page.getByRole('button', {
     name: /^Sugerencias$|^Suggestions$/,
   });
   await expect(suggestionsToggle).toBeVisible();
   await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'false');
   await suggestionsToggle.click();
   await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#tutor-workspace-suggestions')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 
   await expect(
     conversation.getByText('Orientacion educativa solamente.', {exact: true}),
@@ -368,7 +374,7 @@ test('collapses suggestions and sources inside the floating Tutor drawer after t
   await enterDemoWorkspace(page);
   await page.locator('#tutor-floating-trigger').click();
   const tutorDrawer = page.getByRole('dialog', {
-    name: /Tutor FinMentor|FinMentor Tutor/,
+    name: /^Tutor$/,
   });
   await expect(tutorDrawer).toBeVisible();
   await expect(tutorDrawer.locator('#tutor-drawer-suggestions')).toBeVisible();
@@ -381,12 +387,22 @@ test('collapses suggestions and sources inside the floating Tutor drawer after t
   await expect(tutorDrawer.getByText(TUTOR_MOCK_RESPONSE.answer, {exact: true})).toBeVisible();
 
   await expect(tutorDrawer.locator('#tutor-drawer-suggestions')).toHaveCount(0);
+  const menuButton = tutorDrawer.getByRole('button', {name: /^Más acciones$|^More actions$/});
+  await menuButton.click();
   const suggestionsToggle = tutorDrawer.getByRole('button', {
     name: /^Sugerencias$|^Suggestions$/,
   });
   await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'false');
   await suggestionsToggle.click();
-  await expect(tutorDrawer.locator('#tutor-drawer-suggestions')).toBeVisible();
+  await expect(suggestionsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    tutorDrawer.getByRole('button', {name: /^Glosario$|^Glossary$/}),
+  ).toBeVisible();
+  await expect(
+    tutorDrawer.getByRole('button', {name: /^Privacidad$|^Privacy$/}),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
 
   const warningText = await tutorDrawer.getByRole('status').innerText();
   expect(warningText).toMatch(/no está configurado|not configured/i);
@@ -400,12 +416,6 @@ test('collapses suggestions and sources inside the floating Tutor drawer after t
   ).toBeVisible();
   await expect(
     tutorDrawer.getByRole('button', {name: /^Abrir en espacio Tutor$|^Open Tutor workspace$/}),
-  ).toBeVisible();
-  await expect(
-    tutorDrawer.getByRole('button', {name: /Abrir glosario y biblioteca|Open full glossary/}),
-  ).toBeVisible();
-  await expect(
-    tutorDrawer.getByRole('button', {name: /^Privacidad$|^Privacy$/}),
   ).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await expectNoSeriousA11yViolations(page, 'floating tutor drawer answer');

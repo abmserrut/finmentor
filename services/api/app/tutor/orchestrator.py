@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import time
+import unicodedata
 from typing import Any
 
 import httpx
@@ -36,6 +37,263 @@ logger = logging.getLogger(__name__)
 
 TOP_K = 3
 MAX_TOOL_CALLS = 3
+
+_QUERY_TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
+
+_TONE_OR_FOLLOWUP_PATTERNS = (
+    re.compile(r"\btexto (?:mas )?simple\b"),
+    re.compile(r"\b(?:en|in) (?:espanol|spanish|ingles|english)\b"),
+    re.compile(r"\b(?:dame|dime|give me|just give me) (?:la |the )?(?:respuesta|answer)\b"),
+    re.compile(r"\b(?:solo|just|only) (?:la |the )?(?:respuesta|answer)\b"),
+    re.compile(r"\b(?:respuesta|answer) (?:corta|corto|breve|simple|short|brief)\b"),
+    re.compile(
+        r"\b(?:explicamelo|explicame|explica|tell me|say it) "
+        r"(?:mas|de nuevo|otra vez|again|simpler|mas simple)\b"
+    ),
+    re.compile(r"\b(?:mas|more) (?:simple|simply|sencillo|claro|corto|breve|despacio)\b"),
+    re.compile(r"\b(?:plain|simple) (?:text|language|terms)\b"),
+    re.compile(r"\b(?:explain|say|tell) (?:that|it|this)? ?(?:more )?(?:simply|again)\b"),
+    re.compile(r"\b(?:cuentame|dime|tell me) mas\b"),
+    re.compile(r"\b(?:de nuevo|otra vez|una vez mas|repeat that|say that again|again please)\b"),
+    re.compile(r"\b(?:continua|continue|sigue|go on)\b"),
+    re.compile(r"\b(?:y eso|como asi|que quisiste decir|what do you mean|why is that)\b"),
+    re.compile(r"\b(?:sin|no|without) markdown\b"),
+)
+
+_FOLLOWUP_OR_FORMAT_TERMS = frozenset(
+    {
+        "answer",
+        "anterior",
+        "asi",
+        "breve",
+        "brief",
+        "claro",
+        "como",
+        "continue",
+        "continua",
+        "corta",
+        "corto",
+        "cuentame",
+        "dame",
+        "de",
+        "despacio",
+        "dime",
+        "english",
+        "en",
+        "espanol",
+        "explica",
+        "explicame",
+        "explicamelo",
+        "explain",
+        "format",
+        "formato",
+        "give",
+        "hola",
+        "idioma",
+        "igual",
+        "in",
+        "ingles",
+        "just",
+        "language",
+        "markdown",
+        "mas",
+        "menos",
+        "more",
+        "nuevo",
+        "ok",
+        "okay",
+        "otra",
+        "palabras",
+        "plain",
+        "previous",
+        "simply",
+        "repeat",
+        "repite",
+        "respuesta",
+        "responde",
+        "responder",
+        "sencilla",
+        "sencillo",
+        "short",
+        "simple",
+        "sin",
+        "spanish",
+        "tell",
+        "text",
+        "texto",
+        "thanks",
+        "thank",
+        "veces",
+        "vez",
+        "without",
+        "words",
+    }
+)
+
+_QUERY_STOPWORDS = frozenset(
+    {
+        "a",
+        "al",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "con",
+        "de",
+        "del",
+        "el",
+        "en",
+        "es",
+        "for",
+        "from",
+        "in",
+        "is",
+        "it",
+        "la",
+        "las",
+        "lo",
+        "los",
+        "of",
+        "on",
+        "or",
+        "para",
+        "por",
+        "que",
+        "se",
+        "to",
+        "un",
+        "una",
+        "with",
+        "y",
+        "about",
+        "again",
+        "all",
+        "also",
+        "another",
+        "any",
+        "both",
+        "briefly",
+        "can",
+        "could",
+        "debo",
+        "deberia",
+        "did",
+        "do",
+        "does",
+        "each",
+        "either",
+        "eso",
+        "esta",
+        "este",
+        "esto",
+        "favor",
+        "few",
+        "hace",
+        "hacer",
+        "hago",
+        "he",
+        "her",
+        "here",
+        "him",
+        "his",
+        "how",
+        "i",
+        "its",
+        "just",
+        "many",
+        "me",
+        "mi",
+        "mis",
+        "much",
+        "my",
+        "necesito",
+        "now",
+        "other",
+        "our",
+        "own",
+        "plain",
+        "please",
+        "puedes",
+        "puedo",
+        "quiero",
+        "really",
+        "saber",
+        "same",
+        "segun",
+        "she",
+        "should",
+        "simply",
+        "sobre",
+        "some",
+        "son",
+        "su",
+        "such",
+        "sus",
+        "tengo",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "too",
+        "tu",
+        "tus",
+        "us",
+        "very",
+        "we",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "why",
+        "would",
+        "you",
+        "your",
+    }
+)
+
+
+def _normalize_ascii(text: str) -> str:
+    normalized = unicodedata.normalize("NFKD", text.lower())
+    return normalized.encode("ascii", "ignore").decode("ascii")
+
+
+def _is_tone_or_followup_request(question: str) -> bool:
+    normalized = _normalize_ascii(question)
+    return any(pattern.search(normalized) for pattern in _TONE_OR_FOLLOWUP_PATTERNS)
+
+
+def _meaningful_query_terms(question: str) -> set[str]:
+    tokens = _QUERY_TOKEN_PATTERN.findall(_normalize_ascii(question))
+    return {
+        token
+        for token in tokens
+        if len(token) > 1
+        and token not in _QUERY_STOPWORDS
+        and token not in _FOLLOWUP_OR_FORMAT_TERMS
+    }
+
+
+def _has_confident_citation_overlap(question: str, hit: KnowledgeHit) -> bool:
+    query_terms = _meaningful_query_terms(question)
+    if not query_terms:
+        return False
+    hit_tokens = set(
+        _QUERY_TOKEN_PATTERN.findall(
+            _normalize_ascii(f"{hit.title} {hit.topic} {hit.body} {hit.source_title}")
+        )
+    )
+    return bool(query_terms & hit_tokens)
+
 
 DISCLAIMERS = {
     "en": (
@@ -239,11 +497,13 @@ async def _run_provider(
     system_prompt: str,
     question: str,
     max_tool_calls: int,
+    history: list[dict[str, str]] | None = None,
 ) -> ProviderResult:
     result = await provider.ask(
         system_prompt,
         question,
         max_tool_calls=max_tool_calls,
+        history=history or [],
     )
     if not isinstance(result.answer, str) or not result.answer.strip():
         raise ProviderError("Provider returned an empty answer")
@@ -267,10 +527,21 @@ async def orchestrate_tutor_ask(
     started = time.perf_counter()
     redaction = redact_pii(payload.question)
     cleaned_question = redaction.cleaned
+    redacted_count = redaction.redacted_count
+    history: list[dict[str, str]] = []
+    for turn in payload.history:
+        turn_redaction = redact_pii(turn.content)
+        redacted_count += turn_redaction.redacted_count
+        cleaned_turn = turn_redaction.cleaned.strip()
+        if cleaned_turn:
+            history.append({"role": turn.role, "content": cleaned_turn})
     effective_local_only = bool(payload.local_only or (profile is not None and profile.local_only))
+    tone_or_followup_request = _is_tone_or_followup_request(cleaned_question)
 
     small_talk_intent = (
-        detect_small_talk_intent(cleaned_question) if payload.tool_request is None else None
+        detect_small_talk_intent(cleaned_question)
+        if payload.tool_request is None and not history and not tone_or_followup_request
+        else None
     )
     if small_talk_intent is not None:
         latency_ms = max(0, int((time.perf_counter() - started) * 1000))
@@ -278,7 +549,7 @@ async def orchestrate_tutor_ask(
             answer=build_small_talk_reply(small_talk_intent, payload.lang),
             source="offline_rag",
             local_only_enforced=effective_local_only,
-            redacted_count=redaction.redacted_count,
+            redacted_count=redacted_count,
             citations=[],
             tool_results=[],
             warning_flag=None,
@@ -298,6 +569,8 @@ async def orchestrate_tutor_ask(
         region=payload.region,
         top_k=TOP_K,
     )
+    if history or tone_or_followup_request:
+        hits = [hit for hit in hits if _has_confident_citation_overlap(cleaned_question, hit)]
     citations = [_to_citation(hit) for hit in hits]
     system_prompt = build_tutor_system_prompt(payload.lang, payload.region, hits)
     if explicit_results:
@@ -322,6 +595,7 @@ async def orchestrate_tutor_ask(
                 system_prompt,
                 cleaned_question,
                 max_model_tool_calls,
+                history=history,
             )
         except Exception as exc:
             logger.warning(
@@ -353,6 +627,7 @@ async def orchestrate_tutor_ask(
                 system_prompt,
                 cleaned_question,
                 max_model_tool_calls,
+                history=history,
             )
         except Exception as exc:
             logger.warning(
@@ -395,7 +670,7 @@ async def orchestrate_tutor_ask(
         answer=answer,
         source=source,
         local_only_enforced=effective_local_only,
-        redacted_count=redaction.redacted_count,
+        redacted_count=redacted_count,
         citations=citations,
         tool_results=all_tool_results,
         warning_flag=warning_flag,

@@ -846,3 +846,277 @@ async def test_provider_answer_boilerplate_is_cleaned_before_response(
     assert payload["answer"] == "Revisa el costo total antes de firmar."
     assert payload["citations"]
     assert payload["disclaimer"]
+
+
+@pytest.mark.asyncio
+async def test_history_rejects_more_than_ten_turns_and_invalid_shapes(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    base = {
+        "question": "Explain emergency savings",
+        "lang": "en",
+        "region": "GLOBAL",
+        "localOnly": True,
+    }
+    invalid_histories: list[Any] = [
+        [{"role": "user", "content": "turn"}] * 11,
+        [{"role": "system", "content": "not allowed"}],
+        [{"role": "user", "content": "   "}],
+        [{"role": "user", "content": "hello", "extra": "forbidden"}],
+        [{"role": "assistant", "content": 123}],
+    ]
+    async with tutor_client(tutor_app_factory) as (client, _app):
+        for history in invalid_histories:
+            response = await client.post(
+                "/api/v1/tutor/ask",
+                json={**base, "history": history},
+            )
+            assert response.status_code == 422, (history, response.text)
+
+
+@pytest.mark.asyncio
+async def test_ollama_history_is_redacted_capped_and_sent_in_order(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    captured: list[dict[str, Any]] = []
+    long_assistant_text = "Detalle practico " * 220
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "message": {"role": "assistant", "content": "Respuesta con memoria"},
+                "done": True,
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with tutor_client(tutor_app_factory, transport=transport) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "Dame la respuesta en texto simple",
+                "lang": "es",
+                "region": "GLOBAL",
+                "localOnly": True,
+                "useLocalLlm": True,
+                "history": [
+                    {"role": "user", "content": "Mi correo es ana@example.com"},
+                    {"role": "assistant", "content": long_assistant_text},
+                    {"role": "user", "content": "Mi tarjeta es 4111-1111-1111-1111"},
+                ],
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["source"] == "ollama"
+    assert payload["answer"] == "Respuesta con memoria"
+    assert payload["redactedCount"] == 2
+    assert payload["citations"] == []
+    assert len(captured) == 1
+
+    messages = captured[0]["messages"]
+    assert [message["role"] for message in messages] == [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "user",
+    ]
+    assert messages[1]["content"] == "Mi correo es [EMAIL]"
+    assert len(messages[2]["content"]) == 2000
+    assert messages[2]["content"] == long_assistant_text.strip()[:2000]
+    assert messages[3]["content"] == "Mi tarjeta es [CARD]"
+    assert messages[4]["content"] == "Dame la respuesta en texto simple"
+    serialized = json.dumps(captured[0], ensure_ascii=False)
+    for raw_value in ("ana@example.com", "4111-1111-1111-1111", "4111111111111111"):
+        assert raw_value not in serialized
+
+
+@pytest.mark.asyncio
+async def test_gemini_receives_redacted_history_before_latest_user_turn(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    captured: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "Gemini follow-up"}]}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with tutor_client(
+        tutor_app_factory,
+        overrides={
+            "tutor_cloud_provider": "gemini",
+            "gemini_api_key": TEST_GEMINI_KEY,
+        },
+        transport=transport,
+    ) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "Give me the answer in plain text",
+                "lang": "en",
+                "region": "GLOBAL",
+                "localOnly": False,
+                "history": [
+                    {"role": "user", "content": "My email is ana@example.com"},
+                    {"role": "assistant", "content": "Save a one-month cushion first."},
+                ],
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["source"] == "gemini"
+    assert payload["answer"] == "Gemini follow-up"
+    assert payload["redactedCount"] == 1
+    assert payload["citations"] == []
+    assert len(captured) == 1
+    contents = captured[0]["contents"]
+    assert [item["role"] for item in contents] == ["user", "model", "user"]
+    assert contents[0]["parts"][0]["text"] == "My email is [EMAIL]"
+    assert contents[1]["parts"][0]["text"] == "Save a one-month cushion first."
+    assert contents[2]["parts"][0]["text"] == "Give me the answer in plain text"
+    serialized = json.dumps(captured[0], ensure_ascii=False)
+    assert "ana@example.com" not in serialized
+
+
+@pytest.mark.asyncio
+async def test_groq_receives_redacted_history_before_latest_user_turn(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    captured: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "Groq follow-up",
+                        }
+                    }
+                ]
+            },
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with tutor_client(
+        tutor_app_factory,
+        overrides={
+            "tutor_cloud_provider": "groq",
+            "groq_api_key": TEST_GROQ_KEY,
+        },
+        transport=transport,
+    ) as (client, _app):
+        response = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "Can you explain that more simply?",
+                "lang": "en",
+                "region": "GLOBAL",
+                "localOnly": False,
+                "history": [
+                    {"role": "user", "content": "My card is 4111-1111-1111-1111"},
+                    {"role": "assistant", "content": "Pay the highest interest rate first."},
+                ],
+            },
+        )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["source"] == "groq"
+    assert payload["answer"] == "Groq follow-up"
+    assert payload["redactedCount"] == 1
+    assert payload["citations"] == []
+    assert len(captured) == 1
+    messages = captured[0]["messages"]
+    assert [message["role"] for message in messages] == [
+        "system",
+        "user",
+        "assistant",
+        "user",
+    ]
+    assert messages[1]["content"] == "My card is [CARD]"
+    assert messages[2]["content"] == "Pay the highest interest rate first."
+    assert messages[3]["content"] == "Can you explain that more simply?"
+    serialized = json.dumps(captured[0], ensure_ascii=False)
+    for raw_value in ("4111-1111-1111-1111", "4111111111111111"):
+        assert raw_value not in serialized
+
+
+@pytest.mark.asyncio
+async def test_small_talk_does_not_hijack_followups_or_tone_requests(
+    tutor_app_factory: Callable[..., Any],
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": "Respuesta del tutor"}]}}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with tutor_client(
+        tutor_app_factory,
+        overrides={
+            "tutor_cloud_provider": "gemini",
+            "gemini_api_key": TEST_GEMINI_KEY,
+        },
+        transport=transport,
+    ) as (client, _app):
+        followup = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "gracias",
+                "lang": "es",
+                "region": "GLOBAL",
+                "localOnly": False,
+                "history": [
+                    {"role": "user", "content": "Que es un fondo de emergencia?"},
+                    {"role": "assistant", "content": "Es un respaldo para gastos inesperados."},
+                ],
+            },
+        )
+        tone_request = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "explicamelo mas simple",
+                "lang": "es",
+                "region": "GLOBAL",
+                "localOnly": False,
+                "history": [
+                    {"role": "user", "content": "Que es un fondo de emergencia?"},
+                    {"role": "assistant", "content": "Es un respaldo para gastos inesperados."},
+                ],
+            },
+        )
+        format_request = await client.post(
+            "/api/v1/tutor/ask",
+            json={
+                "question": "dame la respuesta en texto simple",
+                "lang": "es",
+                "region": "GLOBAL",
+                "localOnly": False,
+            },
+        )
+    assert followup.status_code == 200, followup.text
+    assert tone_request.status_code == 200, tone_request.text
+    assert format_request.status_code == 200, format_request.text
+    for response in (followup, tone_request, format_request):
+        payload = response.json()
+        assert payload["source"] == "gemini"
+        assert payload["answer"] == "Respuesta del tutor"
+        assert payload["citations"] == []
+    assert len(calls) == 3
+    assert calls[0]["contents"][-1]["parts"][0]["text"] == "gracias"
+    assert calls[1]["contents"][-1]["parts"][0]["text"] == "explicamelo mas simple"
+    assert calls[2]["contents"][-1]["parts"][0]["text"] == "dame la respuesta en texto simple"
