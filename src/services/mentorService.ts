@@ -767,12 +767,16 @@ export function generateOfflineMentorResponse(
           lang === 'es'
             ? [
                 `Tu deuda actual es ${formatCurrency(s.totalDebt, curr, true)} (tasa más alta: ${s.highestApr}% anual).`,
-                `Respaldo actual: ${s.emergencyMonths} meses de gastos básicos.`,
+                s.emergencyMonths === null
+                  ? 'Respaldo actual: aún sin gastos esenciales registrados para calcularlo.'
+                  : `Respaldo actual: ${s.emergencyMonths} meses de gastos básicos.`,
                 'Quitar deudas caras va antes que invertir en bolsa o cripto.',
               ]
             : [
                 `Current debt: ${formatCurrency(s.totalDebt, curr, true)} (highest rate: ${s.highestApr}% yearly).`,
-                `Current cushion: ${s.emergencyMonths} months of essentials.`,
+                s.emergencyMonths === null
+                  ? 'Current cushion: no essential expenses logged yet to calculate it.'
+                  : `Current cushion: ${s.emergencyMonths} months of essentials.`,
                 'Clearing expensive debt comes before stock funds or crypto.',
               ],
       };
@@ -829,13 +833,20 @@ export function generateOfflineMentorResponse(
 
   // 4. Default habit coach / next step
   if (req.profileMode === 'launchpad') {
-    const weeks = s.monthlyEssentials > 0 ? Math.round(s.emergencyMonths * 4.33 * 10) / 10 : 0;
+    const weeks =
+      s.monthlyEssentials > 0 && s.emergencyMonths !== null
+        ? Math.round(s.emergencyMonths * 4.33 * 10) / 10
+        : null;
     return {
       source: 'offline_deterministic',
       mathHighlight:
-        lang === 'es'
-          ? `Respaldo estimado hoy: unas ${weeks} semanas de gastos básicos.`
-          : `Estimated buffer today: about ${weeks} weeks of basic bills.`,
+        weeks === null
+          ? lang === 'es'
+            ? 'Aún faltan gastos esenciales registrados para estimar tus semanas de respaldo.'
+            : 'Essential expenses are still needed to estimate your weeks of breathing room.'
+          : lang === 'es'
+            ? `Respaldo estimado hoy: unas ${weeks} semanas de gastos básicos.`
+            : `Estimated buffer today: about ${weeks} weeks of basic bills.`,
       answer:
         lang === 'es'
           ? 'Cuando estás sin ingresos, tu única prioridad es alargar tus semanas de estabilidad sin caer en préstamos informales caros. Protege vivienda, comida y transporte para entrevistas; pausa suscripciones y avanza con una acción de $0.'
@@ -868,12 +879,16 @@ export function generateOfflineMentorResponse(
     keyTakeaways:
       lang === 'es'
         ? [
-            `Respaldo actual: ${s.emergencyMonths} meses de gastos básicos.`,
+            s.emergencyMonths === null
+              ? 'Respaldo actual: aún sin gastos esenciales registrados para calcularlo.'
+              : `Respaldo actual: ${s.emergencyMonths} meses de gastos básicos.`,
             'Mantén protegidos tu salud y tu fondo de ocio sin culpa.',
             'Abre el Simulador para ver cuántos meses ahorras redirigiendo pequeñas fugas.',
           ]
         : [
-            `Current cushion: ${s.emergencyMonths} months of basic expenses.`,
+            s.emergencyMonths === null
+              ? 'Current cushion: no essential expenses logged yet to calculate it.'
+              : `Current cushion: ${s.emergencyMonths} months of basic expenses.`,
             'Keep health & wellness and your guilt-free fun fund protected.',
             'Open the Simulator to see how redirecting micro-leaks speeds up debt payoff.',
           ],

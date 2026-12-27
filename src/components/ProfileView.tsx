@@ -375,7 +375,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <SummaryCard label={es ? 'Esenciales al mes' : 'Monthly essentials'} value={formatCurrency(summary.essentialsTotal, curr)} />
               <SummaryCard
                 label={es ? 'Flujo neto y respaldo' : 'Net flow and cushion'}
-                value={`${formatCurrency(summary.netMonthlyCashflow, curr)} · ${summary.emergencyMonthsCovered.toFixed(1)}m`}
+                value={`${formatCurrency(summary.netMonthlyCashflow, curr)} · ${summary.emergencyMonthsCovered === null ? (es ? 'Sin datos' : 'No data') : `${summary.emergencyMonthsCovered.toFixed(1)}m`}`}
                 negative={summary.netMonthlyCashflow < 0}
               />
             </div>

@@ -58,7 +58,7 @@ function collectRiskAlerts(state: AppState, s: Summary, lang: LanguageCode): Bud
   if (s.monthlyIncome > 0 && s.netMonthlyCashflow < 0) {
     out.push({id: 'risk_cashflow', category: 'risky_spend', severity: 'critical', title: es ? 'Flujo mensual negativo' : 'Negative cashflow', body: es ? `Déficit de ${fmt(Math.abs(s.netMonthlyCashflow))}.` : `Shortfall of ${fmt(Math.abs(s.netMonthlyCashflow))}.`, targetTab: 'ledger', tutorPrompt: es ? 'Qué recortar primero' : 'What to trim first'});
   }
-  if (s.emergencyMonthsCovered < 1) {
+  if (s.emergencyMonthsCovered !== null && s.emergencyMonthsCovered < 1) {
     out.push({id: 'risk_buffer', category: 'risky_spend', severity: 'warning', title: es ? 'Colchón menor a 1 mes' : 'Buffer under 1 month', body: es ? 'Evita compras grandes sin respaldo.' : 'Avoid large purchases without cushion.', targetTab: 'overview'});
   }
   return out;

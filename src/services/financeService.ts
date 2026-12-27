@@ -49,8 +49,8 @@ export interface BudgetSummary {
   netMonthlyCashflow: number;
   groceryBenchmarkMonthly: number;
   groceryRatio: number;
-  emergencyMonthsCovered: number;
-  survivalRunwayWeeks: number;
+  emergencyMonthsCovered: number | null;
+  survivalRunwayWeeks: number | null;
 }
 
 export function getDefaultBudgetPeriod(
@@ -133,10 +133,13 @@ export function computeBudgetSummary(
     countryPreset.groceryBenchmarkPerPersonMonthly * Math.max(1, profile.householdSize);
   const groceryRatio = groceryBenchmarkMonthly > 0 ? groceries / groceryBenchmarkMonthly : 1;
 
-  const emergencyBaseline = Math.max(1, essentialsTotal + healthWellness * 0.5);
-  const emergencyMonthsCovered = profile.liquidSavings / emergencyBaseline;
-  const weeklyEssentials = Math.max(1, essentialsTotal / 4.33);
-  const survivalRunwayWeeks = profile.liquidSavings / weeklyEssentials;
+  const emergencyBaseline =
+    essentialsTotal > 0 ? essentialsTotal + healthWellness * 0.5 : null;
+  const emergencyMonthsCovered =
+    emergencyBaseline === null ? null : profile.liquidSavings / emergencyBaseline;
+  const weeklyEssentials = essentialsTotal > 0 ? essentialsTotal / 4.33 : null;
+  const survivalRunwayWeeks =
+    weeklyEssentials === null ? null : profile.liquidSavings / weeklyEssentials;
 
   return {
     monthlyIncome,
@@ -452,7 +455,7 @@ export interface InvestmentLadderResult {
   currentStage: 1 | 2 | 3 | 4;
   stages: InvestmentLadderStage[];
   highInterestDebtTotal: number;
-  emergencyMonths: number;
+  emergencyMonths: number | null;
   recommendedEquityPct: number;
   recommendedFixedIncomePct: number;
   etfLowFee20Yr: number;
@@ -472,13 +475,22 @@ export function computeInvestmentLadder(
     .filter((d) => d.apr >= 12 && d.balance > 0)
     .reduce((sum, d) => sum + d.balance, 0);
 
-  const safeEssentials = Math.max(1, monthlyEssentials);
-  const emergencyMonths = profile.liquidSavings / safeEssentials;
+  const emergencyMonths =
+    Number.isFinite(monthlyEssentials) && monthlyEssentials > 0
+      ? profile.liquidSavings / monthlyEssentials
+      : null;
 
-  const stage1Complete = highInterestDebtTotal < 50 && emergencyMonths >= 1;
-  const stage2Complete = stage1Complete && emergencyMonths >= 3;
+  const stage1Complete =
+    highInterestDebtTotal < 50 && emergencyMonths !== null && emergencyMonths >= 1;
+  const stage2Complete =
+    stage1Complete && emergencyMonths !== null && emergencyMonths >= 3;
   const stage3Unlocked = stage2Complete && profile.mode !== 'launchpad';
-  const stage4Unlocked = stage2Complete && emergencyMonths >= 6 && profile.mode !== 'senior' && profile.mode !== 'launchpad';
+  const stage4Unlocked =
+    stage2Complete &&
+    emergencyMonths !== null &&
+    emergencyMonths >= 6 &&
+    profile.mode !== 'senior' &&
+    profile.mode !== 'launchpad';
 
   let currentStage: 1 | 2 | 3 | 4 = 1;
   if (stage1Complete && !stage2Complete) currentStage = 2;
@@ -493,7 +505,7 @@ export function computeInvestmentLadder(
       progressPct: Math.min(
         100,
         Math.round(
-          ((highInterestDebtTotal < 50 ? 50 : 10) + Math.min(1, emergencyMonths) * 50),
+          ((highInterestDebtTotal < 50 ? 50 : 10) + Math.min(1, emergencyMonths ?? 0) * 50),
         ),
       ),
       titleKey: 'stage1',
@@ -502,7 +514,10 @@ export function computeInvestmentLadder(
       stage: 2,
       unlocked: stage1Complete,
       isCurrent: currentStage === 2,
-      progressPct: stage1Complete ? Math.min(100, Math.round((emergencyMonths / 3) * 100)) : 0,
+      progressPct:
+        stage1Complete && emergencyMonths !== null
+          ? Math.min(100, Math.round((emergencyMonths / 3) * 100))
+          : 0,
       titleKey: 'stage2',
     },
     {
@@ -620,7 +635,10 @@ export function buildAnonymizedSummary(
     monthlyLeaksAndSubs: Math.round(summary.microLeaks + summary.activeSubscriptionsMonthly),
     totalDebt: Math.round(totalDebt),
     highestApr,
-    emergencyMonths: Math.round(summary.emergencyMonthsCovered * 10) / 10,
+    emergencyMonths:
+      summary.emergencyMonthsCovered === null
+        ? null
+        : Math.round(summary.emergencyMonthsCovered * 10) / 10,
     currency: profile.currency,
   };
 }

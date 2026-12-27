@@ -621,12 +621,18 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <p className="text-xs font-medium text-[var(--text-muted)]">
                 {lang === 'es' ? 'Semanas de respaldo actuales' : 'Current safety runway'}
               </p>
-              <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-[var(--accent-emerald)]">
-                {summary.survivalRunwayWeeks.toFixed(1)}{' '}
-                <span className="text-base font-medium text-[var(--text-secondary)]">
-                  {lang === 'es' ? 'semanas' : 'weeks'}
-                </span>
-              </p>
+              {summary.survivalRunwayWeeks === null ? (
+                <p className="mt-2 text-lg font-semibold text-[var(--text-secondary)]">
+                  {lang === 'es' ? 'Faltan gastos esenciales' : 'Need essential expenses'}
+                </p>
+              ) : (
+                <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-[var(--accent-emerald)]">
+                  {summary.survivalRunwayWeeks.toFixed(1)}{' '}
+                  <span className="text-base font-medium text-[var(--text-secondary)]">
+                    {lang === 'es' ? 'semanas' : 'weeks'}
+                  </span>
+                </p>
+              )}
               <p className="mt-2 text-xs text-[var(--text-secondary)]">
                 {lang === 'es'
                   ? `Efectivo disponible: ${formatCurrency(profile.liquidSavings, curr)} · Esenciales al mes: ${formatCurrency(summary.essentialsTotal, curr)}`
@@ -1333,7 +1339,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 </div>
               </div>
 
-              {summary.emergencyMonthsCovered < 1 && (
+              {summary.emergencyMonthsCovered !== null && summary.emergencyMonthsCovered < 1 && (
                 <div className="rounded-2xl border border-[var(--accent-ochre)]/40 bg-[var(--accent-ochre-soft)] p-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-[var(--accent-ochre)]">
                     <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />

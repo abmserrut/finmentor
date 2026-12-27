@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type {Transaction} from '../types/finance';
 import {
   computeBudgetSummary,
   computeGigNetEarnings,
   computeInvestmentLadder,
   computeWhatIfProjection,
+  getDefaultBudgetPeriod,
   normalizeToMonthly,
   simulateDebtPayoff,
 } from './financeService';
@@ -32,6 +34,54 @@ test('computeBudgetSummary computes housing_utilities, hybrid commute, and strea
     Math.round(summary.reclaimedSubscriptionsAnnual * 100) / 100,
     Math.round(summary.pausedSubscriptionsMonthly * 12 * 100) / 100,
   );
+});
+
+test('emergency coverage and runway stay null when essential expenses are missing', () => {
+  const profile = {...PERSONA_PRESETS[0].state.profile, liquidSavings: 5000};
+  const summary = computeBudgetSummary(profile, [], [], '2026-11');
+  const ladder = computeInvestmentLadder(profile, [], 0);
+
+  assert.equal(summary.emergencyMonthsCovered, null);
+  assert.equal(summary.survivalRunwayWeeks, null);
+  assert.equal(ladder.emergencyMonths, null);
+  assert.equal(ladder.stages[1].unlocked, false);
+  assert.equal(ladder.stages[2].unlocked, false);
+  assert.equal(ladder.stages[3].unlocked, false);
+});
+
+test('emergency coverage distinguishes real zero savings from missing essentials and computes 5 months', () => {
+  const tx: Transaction = {
+    id: 'essential-expense',
+    date: '2026-11-05',
+    description: 'Essential expense',
+    amount: 1000,
+    type: 'expense',
+    category: 'housing_utilities',
+    wallet: 'personal',
+  };
+  const withSavings = {...PERSONA_PRESETS[0].state.profile, liquidSavings: 5000};
+  const withZeroSavings = {...PERSONA_PRESETS[0].state.profile, liquidSavings: 0};
+
+  assert.equal(computeBudgetSummary(withSavings, [tx], [], '2026-11').emergencyMonthsCovered, 5);
+  assert.equal(computeInvestmentLadder(withSavings, [], 1000).emergencyMonths, 5);
+  assert.equal(computeBudgetSummary(withZeroSavings, [tx], [], '2026-11').emergencyMonthsCovered, 0);
+  assert.equal(computeBudgetSummary(withZeroSavings, [tx], [], '2026-11').survivalRunwayWeeks, 0);
+});
+
+test('getDefaultBudgetPeriod falls back to latest prior month when current month has no entries', () => {
+  const transactions: Transaction[] = [
+    {
+      id: 'prior-month-expense',
+      date: '2026-10-15',
+      description: 'Prior month expense',
+      amount: 100,
+      type: 'expense',
+      category: 'housing_utilities',
+      wallet: 'personal',
+    },
+  ];
+
+  assert.equal(getDefaultBudgetPeriod(transactions, '2026-12'), '2026-10');
 });
 
 test('computeGigNetEarnings deducts platform fees, fuel, and maintenance accurately', () => {
