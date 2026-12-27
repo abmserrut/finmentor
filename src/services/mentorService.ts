@@ -11,6 +11,7 @@ import type {
 } from '../types/finance';
 import {OFFLINE_GLOSSARY, UI_COPY, formatCurrency, getLanguage} from './i18nService';
 import {getCountryPayrollPreset} from './payrollService';
+import {formatTutorText} from './tutorTextFormat';
 
 export interface TutorModeTabOption {
   id: MentorMode;
@@ -942,12 +943,21 @@ export function redactPromptPii(input: string): {cleaned: string; redactedCount:
   return {cleaned, redactedCount};
 }
 
+export const MAX_TUTOR_HISTORY_TURNS = 10;
+export const MAX_TUTOR_HISTORY_CONTENT_CHARS = 2000;
+
+export interface TutorHistoryTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface TutorApiRequest {
   question: string;
   lang: LanguageCode;
   region: string;
   localOnly: false;
   useLocalLlm: false;
+  history?: TutorHistoryTurn[];
 }
 
 export interface TutorApiCitation {
@@ -997,16 +1007,34 @@ function resolveTutorApiUrl(): string | undefined {
   }
 }
 
+export function sanitizeTutorHistory(history?: TutorHistoryTurn[]): TutorHistoryTurn[] {
+  if (!Array.isArray(history)) return [];
+  const cleaned: TutorHistoryTurn[] = [];
+  for (const turn of history) {
+    if (!turn || (turn.role !== 'user' && turn.role !== 'assistant')) continue;
+    if (typeof turn.content !== 'string') continue;
+    const plain = formatTutorText(turn.content).trim();
+    if (!plain) continue;
+    const redacted = redactPromptPii(plain).cleaned.trim().slice(0, MAX_TUTOR_HISTORY_CONTENT_CHARS);
+    if (!redacted) continue;
+    cleaned.push({role: turn.role, content: redacted});
+  }
+  return cleaned.slice(-MAX_TUTOR_HISTORY_TURNS);
+}
+
 export function buildTutorApiRequest(
   safeRequest: MentorRequest,
   activeLang: LanguageCode,
+  history?: TutorHistoryTurn[],
 ): TutorApiRequest {
+  const sanitizedHistory = sanitizeTutorHistory(history);
   return {
     question: safeRequest.question,
     lang: activeLang,
     region: safeRequest.region,
     localOnly: false,
     useLocalLlm: false,
+    ...(sanitizedHistory.length > 0 ? {history: sanitizedHistory} : {}),
   };
 }
 
@@ -1124,17 +1152,24 @@ export function mapTutorApiResponse(
   fallback: MentorResponse,
   activeLang: LanguageCode,
 ): MentorResponse {
-  const hasAnswer = typeof data.answer === 'string' && data.answer.trim().length > 0;
-  const answer = hasAnswer ? data.answer!.trim() : fallback.answer;
+  const hasRawAnswer = typeof data.answer === 'string' && data.answer.trim().length > 0;
+  const formattedAnswer = hasRawAnswer ? formatTutorText(data.answer!.trim()) : '';
+  const hasAnswer = formattedAnswer.length > 0;
+  const answer = hasAnswer ? formattedAnswer : formatTutorText(fallback.answer);
+  const isOfflineRag = data.source === 'offline_rag';
   const mappedCitations = mapTutorCitations(data.citations);
   const toolSummary = summarizeToolResults(data.toolResults, activeLang);
+  const mathHighlight = toolSummary ? formatTutorText(toolSummary.trim()) : '';
   return {
     answer,
-    keyTakeaways: hasAnswer ? [] : fallback.keyTakeaways,
-    mathHighlight: toolSummary ?? fallback.mathHighlight,
+    keyTakeaways:
+      isOfflineRag && !hasAnswer
+        ? fallback.keyTakeaways.map((item) => formatTutorText(item)).filter(Boolean)
+        : [],
+    mathHighlight,
     warningFlag: mapTutorWarningFlag(data.warningFlag, activeLang),
     ...(mappedCitations.length > 0 ? {citations: mappedCitations} : {}),
-    source: data.source === 'offline_rag' ? 'offline_deterministic' : 'gemini_api',
+    source: isOfflineRag ? 'offline_deterministic' : 'gemini_api',
   };
 }
 
@@ -1143,6 +1178,7 @@ export async function askFinMentor(
   aiEnabled: boolean,
   language?: LanguageCode,
   localOnly = false,
+  history: TutorHistoryTurn[] = [],
 ): Promise<MentorResponse> {
   const activeLang = language ?? getLanguage(request.region);
   const isOnline = typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
@@ -1155,10 +1191,13 @@ export async function askFinMentor(
 
   const {cleaned} = redactPromptPii(request.question);
   const safeRequest: MentorRequest = {...request, question: cleaned};
+  const sanitizedHistory = sanitizeTutorHistory(history);
   const tutorApiUrl = resolveTutorApiUrl();
   const useTutorApi = Boolean(tutorApiUrl && tutorApiUrl.includes(TUTOR_API_PATH));
   const endpoint = useTutorApi && tutorApiUrl ? tutorApiUrl : '/api/mentor';
-  const payload = useTutorApi ? buildTutorApiRequest(safeRequest, activeLang) : safeRequest;
+  const payload = useTutorApi
+    ? buildTutorApiRequest(safeRequest, activeLang, sanitizedHistory)
+    : safeRequest;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), resolveTutorRequestTimeoutMs(useTutorApi));
 
@@ -1193,12 +1232,35 @@ export async function askFinMentor(
       return mapTutorApiResponse(data, fallback, activeLang);
     }
 
-    const data = (await res.json()) as MentorResponse;
+    const data = (await res.json()) as Partial<MentorResponse>;
     const mappedWarning = mapTutorWarningFlag(data.warningFlag, activeLang);
+    const fallback = generateOfflineMentorResponse(safeRequest, activeLang);
+    const source = data.source === 'offline_deterministic' ? 'offline_deterministic' : 'gemini_api';
+    const answer = typeof data.answer === 'string' && data.answer.trim()
+      ? formatTutorText(data.answer.trim())
+      : fallback.answer;
+    const rawHighlight = typeof data.mathHighlight === 'string'
+      ? formatTutorText(data.mathHighlight.trim())
+      : '';
+    const fallbackHighlight = formatTutorText(fallback.mathHighlight.trim());
+    const mathHighlight = rawHighlight && rawHighlight !== fallbackHighlight ? rawHighlight : '';
+    const rawTakeaways = Array.isArray(data.keyTakeaways)
+      ? data.keyTakeaways
+          .map((item) => (typeof item === 'string' ? formatTutorText(item.trim()) : ''))
+          .filter((item) => item.length > 0)
+      : [];
+    const fallbackTakeaways = fallback.keyTakeaways.map((item) => formatTutorText(item.trim()));
+    const matchesFallbackTakeaways =
+      rawTakeaways.length === fallbackTakeaways.length &&
+      rawTakeaways.every((item, index) => item === fallbackTakeaways[index]);
+    const keyTakeaways = source === 'gemini_api' && matchesFallbackTakeaways ? [] : rawTakeaways;
     return {
-      ...data,
-      warningFlag: mappedWarning,
-      source: data.source ?? 'gemini_api',
+      answer,
+      keyTakeaways,
+      mathHighlight,
+      ...(mappedWarning ? {warningFlag: mappedWarning} : {}),
+      ...(Array.isArray(data.citations) ? {citations: data.citations} : {}),
+      source,
     };
   } catch {
     const fallback = generateOfflineMentorResponse(safeRequest, activeLang);

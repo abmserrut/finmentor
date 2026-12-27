@@ -438,3 +438,21 @@ def test_clean_answer_body_strips_boilerplate_and_source_metadata() -> None:
         "Educational guidance only. Not legal advice."
     )
     assert _clean_answer_body(raw_en) == "A clear answer."
+
+
+def test_system_prompt_requires_plain_language_and_no_raw_markdown() -> None:
+    en = build_tutor_system_prompt("en", "GLOBAL", [])
+    assert "warm, clear, concise" in en.lower()
+    assert "no ### headings" in en.lower()
+    assert "no **bold**" in en.lower()
+    assert "backticks" in en.lower()
+    assert "|---|" in en
+
+    es = build_tutor_system_prompt("es", "GLOBAL", [])
+    assert "parrafos cortos" in es.lower()
+    assert "sin encabezados ###" in es.lower()
+    assert "sin **negrita**" in es.lower()
+    assert "|---|" in es
+    for banned_term in BANNED_TERMS:
+        assert banned_term not in en.lower()
+        assert banned_term not in es.lower()

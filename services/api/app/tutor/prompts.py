@@ -34,6 +34,10 @@ def build_tutor_system_prompt(
 
     rules = "\n".join(
         [
+            "- Talk like a warm, clear, concise helper for everyday people. Use short",
+            "  paragraphs or simple numbered lines, with plain conversational language.",
+            "- Never use raw Markdown: no ### headings, no **bold**, no backticks, and",
+            "  no |---| tables.",
             "- Never calculate money in prose. Any payroll, budget, debt payoff, tax,",
             "  interest, or total amount must come directly from an allowlisted tool call.",
             "- Use only these tools: compute_payroll, compute_budget_summary,",
@@ -59,6 +63,10 @@ def build_tutor_system_prompt(
         rules = "\n".join(
             [
                 rules,
+                "- Habla como un ayudante cercano, claro y breve para personas cotidianas.",
+                "  Usa parrafos cortos o lineas numeradas simples, con lenguaje conversacional.",
+                "- Nunca uses Markdown crudo: sin encabezados ###, sin **negrita**, sin",
+                "  comillas invertidas ni tablas |---|.",
                 "- Nunca calcules dinero en texto. Los montos de nomina, presupuesto,",
                 "  deuda, impuestos o intereses deben venir de una herramienta permitida.",
                 "- No inventes tasas, leyes ni certificaciones. Cita el titulo de la fuente,",

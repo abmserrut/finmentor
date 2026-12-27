@@ -718,6 +718,19 @@ export const UI_COPY = {
       effective: 'Vigente',
       onlineAnswer: 'Tutor en línea · resumen agregado',
       offlineAnswer: 'Guía sin conexión',
+      thinking: 'Pensando...',
+      newChat: 'Nuevo chat',
+      openWorkspace: 'Abrir en espacio Tutor',
+      close: 'Cerrar panel del tutor',
+      menu: 'Más acciones',
+      reviewOffer: 'Revisar oferta',
+      offerPromptTemplate:
+        'Revisa esta oferta antes de firmar. Monto: ..., plazo: ... meses, tasa anual: ...%, cuota mensual: ...',
+      emptyGreeting: '¿En qué te puedo ayudar hoy?',
+      composerPlaceholder: 'Escribe tu pregunta...',
+      offlineStatus: 'Guía disponible sin conexión',
+      privacy: 'Privacidad',
+      glossary: 'Glosario',
       warnings: {
         local_only:
           'Solo local está activado. Respondiendo con la guía guardada en tu equipo.',
@@ -800,6 +813,19 @@ export const UI_COPY = {
       effective: 'Effective',
       onlineAnswer: 'Online tutor · aggregated summary',
       offlineAnswer: 'Offline guide',
+      thinking: 'Thinking...',
+      newChat: 'New chat',
+      openWorkspace: 'Open Tutor workspace',
+      close: 'Close tutor panel',
+      menu: 'More actions',
+      reviewOffer: 'Review offer',
+      offerPromptTemplate:
+        'Review this offer before signing. Amount: ..., term: ... months, annual rate: ...%, monthly payment: ...',
+      emptyGreeting: 'What can I help you with today?',
+      composerPlaceholder: 'Write your question...',
+      offlineStatus: 'Guide available offline',
+      privacy: 'Privacy',
+      glossary: 'Glossary',
       warnings: {
         local_only: 'Local-Only is on. Answering with the built-in offline guide.',
         cloud_provider_unavailable:

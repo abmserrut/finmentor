@@ -2189,6 +2189,7 @@ export default function App() {
         activeMode={tutorSession.session.activeMode}
         onSetActiveMode={tutorSession.setActiveMode}
         onAddExchange={tutorSession.addExchange}
+        onClearHistory={tutorSession.clearHistory}
         floatingTutorVisible={profile.showFloatingTutor !== false}
         onOpen={() => setShowTutorDrawer(true)}
         onClose={() => {

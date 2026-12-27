@@ -8,11 +8,28 @@ from app.schemas.common import ReadModel, WriteModel
 
 TutorLanguage = Literal["en", "es"]
 TutorSource = Literal["gemini", "groq", "ollama", "offline_rag"]
+MAX_TUTOR_HISTORY_TURNS = 10
+MAX_TUTOR_HISTORY_CONTENT_CHARS = 2000
 
 
 class TutorToolCallRequest(WriteModel):
     name: str = Field(min_length=1, max_length=80)
     arguments: dict[str, Any] = Field(default_factory=dict)
+
+
+class TutorHistoryTurn(WriteModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1)
+
+    @field_validator("content", mode="before")
+    @classmethod
+    def trim_and_cap_content(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("content must not be empty")
+        return cleaned[:MAX_TUTOR_HISTORY_CONTENT_CHARS]
 
 
 class TutorAskRequest(WriteModel):
@@ -21,6 +38,10 @@ class TutorAskRequest(WriteModel):
     region: str = Field(default="GLOBAL", min_length=1, max_length=32)
     local_only: bool = True
     use_local_llm: bool = False
+    history: list[TutorHistoryTurn] = Field(
+        default_factory=list,
+        max_length=MAX_TUTOR_HISTORY_TURNS,
+    )
     tool_request: TutorToolCallRequest | None = None
 
     @field_validator("question")
