@@ -511,14 +511,86 @@ export function getContextualTutorPrompts(
     : getBaseContextualTutorPrompts(tab, countryCode, annualPayments);
 }
 
+const OFFLINE_SPANISH_MARKERS = new Set([
+  'hola', 'buenas', 'buenos', 'estas', 'esta', 'como', 'cuando', 'donde', 'quien',
+  'cual', 'cuales', 'que', 'para', 'una', 'uno', 'unas', 'unos', 'por', 'pero',
+  'puedo', 'debo', 'debe', 'deberia', 'tengo', 'tienes', 'quiero', 'necesito',
+  'hipoteca', 'sueldo', 'salario', 'ahorro', 'ahorrar', 'ahorros', 'deuda', 'deudas',
+  'gasto', 'gastos', 'presupuesto', 'dinero', 'prestamo', 'tarjeta', 'tarjetas',
+  'alquiler', 'renta', 'cuota', 'interes', 'intereses', 'tasa', 'banco', 'cuenta',
+  'recomendable', 'persona', 'vida', 'meses', 'gracias', 'ayuda', 'comprar', 'casa',
+]);
+
+const OFFLINE_ENGLISH_MARKERS = new Set([
+  'the', 'and', 'what', 'when', 'where', 'which', 'how', 'should', 'would', 'could',
+  'mortgage', 'budget', 'savings', 'saving', 'save', 'debt', 'loan', 'credit', 'card',
+  'rent', 'groceries', 'grocery', 'expense', 'expenses', 'income', 'salary', 'paycheck',
+  'your', 'you', 'are', 'can', 'does', 'need', 'want', 'help', 'hello', 'thanks',
+  'with', 'for', 'about', 'month', 'months', 'interest', 'rate', 'house', 'home', 'buy',
+]);
+
+const OFFLINE_STOPWORDS = new Set([
+  'para', 'como', 'cuando', 'donde', 'quien', 'cual', 'cuales', 'sobre', 'entre',
+  'hacer', 'puede', 'puedo', 'debe', 'debo', 'tengo', 'tiene', 'estar', 'estas',
+  'esta', 'este', 'esto', 'estos', 'todo', 'todos', 'toda', 'todas', 'persona',
+  'personas', 'realmente', 'vida', 'mejor', 'algo', 'pero', 'porque', 'solo',
+  'desde', 'hasta', 'bajo', 'etapa', 'condiciones', 'deberia', 'quiero', 'necesito',
+  'with', 'without', 'what', 'when', 'where', 'which', 'that', 'this', 'these',
+  'those', 'from', 'into', 'your', 'about', 'have', 'should', 'would', 'could',
+  'really', 'good', 'best', 'life', 'person', 'people', 'need', 'want', 'help',
+  'make', 'does', 'will', 'just', 'some', 'more', 'than', 'money', 'bank', 'monthly',
+]);
+
+function normalizeOfflineMatchText(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9%]+/g, ' ')
+    .trim();
+}
+
+export function detectQuestionLanguage(question: string, fallback: LanguageCode): LanguageCode {
+  const trimmed = question.trim();
+  if (!trimmed) return fallback;
+  let esScore = /[áéíóúüñ¿¡]/i.test(trimmed) ? 2 : 0;
+  let enScore = 0;
+  for (const token of normalizeOfflineMatchText(trimmed).split(/\s+/)) {
+    if (OFFLINE_SPANISH_MARKERS.has(token)) esScore += 1;
+    if (OFFLINE_ENGLISH_MARKERS.has(token)) enScore += 1;
+  }
+  if (esScore > enScore) return 'es';
+  if (enScore > esScore) return 'en';
+  return fallback;
+}
+
 export function generateOfflineMentorResponse(
   req: MentorRequest,
   languageOverride?: LanguageCode,
 ): MentorResponse {
-  const lang = languageOverride ?? getLanguage(req.region);
+  const lang = detectQuestionLanguage(req.question, languageOverride ?? getLanguage(req.region));
   const q = req.question.toLowerCase();
+  const qNorm = normalizeOfflineMatchText(req.question);
   const s = req.anonymizedSummary;
   const curr = s.currency;
+
+  // 0. Short greetings and presence check-ins
+  if (
+    /^(hola|buenas|buenos dias|buenas tardes|buenas noches|estas|estas ahi|sigues ahi|hi|hello|hey|good morning|good afternoon|good evening|are you there|still there)$/.test(
+      qNorm,
+    )
+  ) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight: '',
+      answer:
+        lang === 'es'
+          ? 'Sí, estoy aquí en modo local. Cuéntame qué duda financiera tienes (presupuesto, deudas, ahorro o una compra importante) y te ayudo paso a paso.'
+          : 'Yes, I am here in local mode. Tell me what financial question is on your mind (budget, debt, savings, or a big purchase) and I will walk through it with you.',
+      keyTakeaways: [],
+    };
+  }
+
 
   // 1. Contextual deterministic guides for core everyday questions
   if (/(bola de nieve|snowball|avalancha|avalanche)/.test(q)) {
@@ -809,13 +881,42 @@ export function generateOfflineMentorResponse(
     };
   }
 
-  // 3. Concept Teacher (Glossary match)
+  // 2b. Mortgage / home-buying readiness guide
+  if (/\b(hipoteca|hipotecas|mortgage|mortgages|comprar casa|buy a house|home loan)\b/.test(qNorm)) {
+    return {
+      source: 'offline_deterministic',
+      mathHighlight:
+        lang === 'es'
+          ? 'Guía rápida: cuota de vivienda <= 30% del ingreso, fondo de emergencia de 3 a 6 meses y deudas totales bajo control.'
+          : 'Rule of thumb: housing payment <= 30% of income, 3 to 6 months emergency savings, and manageable total debt.',
+      answer:
+        lang === 'es'
+          ? 'Una hipoteca conviene cuando tienes ingresos estables, poca deuda de intereses altos, un fondo de emergencia intacto y ahorros suficientes para la cuota inicial y los gastos de cierre. También importa que planees quedarte varios años en esa vivienda para amortizar los costos iniciales.'
+          : 'A mortgage usually makes sense when your income is steady, high-interest debt is low, your emergency fund stays intact, and you have saved enough for the down payment and closing costs. Planning to stay in the home for several years also helps absorb upfront fees.',
+      keyTakeaways:
+        lang === 'es'
+          ? [
+              'Evita usar tu fondo de emergencia completo para la cuota inicial.',
+              'Incluye seguros, impuestos y mantenimiento en tu cálculo mensual real.',
+              'Confirma condiciones e impuestos locales con un asesor calificado antes de firmar.',
+            ]
+          : [
+              'Avoid draining your entire emergency cushion for the down payment.',
+              'Include insurance, taxes, and maintenance in your true monthly housing cost.',
+              'Confirm local terms and taxes with a qualified advisor before signing.',
+            ],
+    };
+  }
+
+  // 3. Concept Teacher (Strict whole-word glossary term match)
+  const meaningfulTokens = qNorm
+    .split(/\s+/)
+    .filter((token) => token.length >= 4 && !OFFLINE_STOPWORDS.has(token));
   const matchedGlossary = OFFLINE_GLOSSARY.find((entry) => {
-    const hay = `${entry.term.es} ${entry.term.en} ${entry.plainExplanation.es} ${entry.plainExplanation.en}`.toLowerCase();
-    return q
-      .split(/\s+/)
-      .filter((w) => w.length >= 4)
-      .some((word) => hay.includes(word));
+    const termNorm = normalizeOfflineMatchText(`${entry.term.es} ${entry.term.en}`);
+    const termWords = new Set(termNorm.split(/\s+/).filter((w) => w.length >= 4 && !OFFLINE_STOPWORDS.has(w)));
+    if (termWords.size === 0) return false;
+    return meaningfulTokens.some((token) => termWords.has(token));
   });
 
   if (matchedGlossary) {

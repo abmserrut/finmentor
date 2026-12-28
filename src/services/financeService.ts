@@ -761,6 +761,7 @@ export function detectRecurringCandidates(
   for (const transaction of transactions) {
     if (
       transaction.type !== 'expense' ||
+      transaction.category !== 'subscriptions' ||
       !Number.isFinite(transaction.amount) ||
       transaction.amount <= 0
     ) {
