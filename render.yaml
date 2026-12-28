@@ -41,3 +41,5 @@ services:
         value: "12"
       - key: TUTOR_RATE_LIMIT_PER_DAY
         value: "60"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"

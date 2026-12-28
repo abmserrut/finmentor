@@ -70,6 +70,10 @@ def test_render_blueprint_and_dockerfile_exist_and_stay_safe() -> None:
     assert "maturin build --release" in dockerfile
     assert "COPY database/migrations ./database/migrations" in dockerfile
     assert "alembic upgrade head" in dockerfile
+    assert "--proxy-headers" in dockerfile
+    assert "--forwarded-allow-ips" in dockerfile
+    assert "PIP_ROOT_USER_ACTION=ignore" in dockerfile
+    assert "FORWARDED_ALLOW_IPS" in render_yaml
     assert "USER app" in dockerfile
 
 
