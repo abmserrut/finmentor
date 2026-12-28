@@ -55,6 +55,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
   );
 
   // Debt X-Ray Controls
+  const [simulatorView, setSimulatorView] = useState<'everyday' | 'investing'>('everyday');
   const [debtStrategy, setDebtStrategy] = useState<'avalanche' | 'snowball'>('avalanche');
   const [extraDebtPayment, setExtraDebtPayment] = useState(curr === 'MXN' ? 1500 : 100);
   const [newDebtLabel, setNewDebtLabel] = useState('');
@@ -147,6 +148,49 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
 
   return (
     <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label={lang === 'es' ? 'Vista del simulador' : 'Simulator view'}
+        className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1"
+      >
+        {(
+          [
+            {
+              id: 'everyday' as const,
+              label: lang === 'es' ? 'Plan cotidiano' : 'Everyday plan',
+            },
+            {
+              id: 'investing' as const,
+              label: lang === 'es' ? 'Inversión avanzada' : 'Advanced investing',
+            },
+          ]
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`simulator-tab-${tab.id}`}
+            aria-selected={simulatorView === tab.id}
+            aria-controls={`simulator-panel-${tab.id}`}
+            onClick={() => setSimulatorView(tab.id)}
+            className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${
+              simulatorView === tab.id
+                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {simulatorView === 'everyday' && (
+      <div
+        id="simulator-panel-everyday"
+        role="tabpanel"
+        aria-labelledby="simulator-tab-everyday"
+        className="space-y-6"
+      >
       {/* 1. Real-Time What-If Simulator */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -156,7 +200,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
             </h1>
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               {lang === 'es'
-                ? 'Ajusta ahorro extra, recorte de gastos hormiga y suscripciones pausadas para ver cuánto puedes acumular.'
+                ? 'Ajusta ahorro extra, recorte de gastos pequeños y suscripciones pausadas para ver cuánto puedes acumular.'
                 : 'Adjust extra savings, small spending cuts, and paused subscriptions to see how your savings grow.'}
             </p>
           </div>
@@ -638,6 +682,44 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
         </div>
       </section>
 
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-[var(--text-secondary)]">
+          {lang === 'es'
+            ? 'Cuando tengas tu fondo inicial listo y tus deudas caras bajo control, explora la escalera educativa de inversión.'
+            : 'Once your starter cushion is ready and high-interest debt is under control, explore the educational investing ladder.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => setSimulatorView('investing')}
+          className="fm-btn-secondary min-h-[42px] shrink-0 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap"
+        >
+          {lang === 'es' ? 'Ver inversión avanzada' : 'View advanced investing'}
+        </button>
+      </div>
+      </div>
+      )}
+
+      {simulatorView === 'investing' && (
+      <div
+        id="simulator-panel-investing"
+        role="tabpanel"
+        aria-labelledby="simulator-tab-investing"
+        className="space-y-6"
+      >
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-[var(--text-secondary)]">
+          {lang === 'es'
+            ? 'Sección solo educativa. No es asesoría financiera ni de inversión; prioriza tu ahorro de emergencia y deudas caras.'
+            : 'Educational section only. Not financial or investment advice; prioritize emergency savings and high-interest debt first.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => setSimulatorView('everyday')}
+          className="fm-btn-secondary min-h-[42px] shrink-0 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap"
+        >
+          {lang === 'es' ? 'Volver a plan cotidiano' : 'Back to everyday plan'}
+        </button>
+      </div>
       {/* 3. Stage-Gated Savings & Investment Readiness Ladder */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -779,6 +861,8 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
           </span>
         </p>
       </section>
+      </div>
+      )}
     </div>
   );
 };
