@@ -539,3 +539,47 @@ describe('mentorService: F-06 redaction & F-09 word boundaries', () => {
     assert.match(carEs.answer, /72 meses/i);
   });
 });
+
+describe('mentorService: PR D3 offline language detection & glossary precision', () => {
+  it('replies in Spanish to a Spanish mortgage question even when profile language is English', () => {
+    const res = generateOfflineMentorResponse(
+      makeRequest(
+        'cuando es realmente recomendable para una persona meterse en una hipoteca? en que etapa de la vida y bajo que condiciones economicas debe hacerse?',
+      ),
+      'en',
+    );
+    assert.match(res.answer, /hipoteca/i);
+    assert.doesNotMatch(res.answer, /grocery|Essential Grocery Basket/i);
+  });
+
+  it('replies in English to an English mortgage question even when profile language is Spanish', () => {
+    const res = generateOfflineMentorResponse(
+      makeRequest('When should I consider getting a mortgage to buy a house?'),
+      'es',
+    );
+    assert.match(res.answer, /mortgage/i);
+    assert.doesNotMatch(res.answer, /canasta|hipoteca/i);
+  });
+
+  it('handles short greetings and check-ins without falling back to subscriptions or grocery advice', () => {
+    const checkEs = generateOfflineMentorResponse(makeRequest('estas?'), 'en');
+    assert.match(checkEs.answer, /modo local/i);
+    assert.equal(checkEs.mathHighlight, '');
+    assert.deepEqual(checkEs.keyTakeaways, []);
+
+    const checkEn = generateOfflineMentorResponse(makeRequest('are you there?'), 'es');
+    assert.match(checkEn.answer, /local mode/i);
+    assert.equal(checkEn.mathHighlight, '');
+  });
+
+  it('does not trigger glossary entries on filler words while preserving real topic matches', () => {
+    const filler = generateOfflineMentorResponse(makeRequest('una persona realmente necesita revisar esto'), 'es');
+    assert.doesNotMatch(filler.answer, /canasta básica/i);
+
+    const grocery = generateOfflineMentorResponse(makeRequest('qué es la canasta básica'), 'es');
+    assert.match(grocery.keyTakeaways.join(' '), /canasta básica/i);
+
+    const compound = generateOfflineMentorResponse(makeRequest('explain compound interest'), 'en');
+    assert.match(compound.keyTakeaways.join(' '), /Compound Interest/i);
+  });
+});

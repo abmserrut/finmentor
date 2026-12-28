@@ -1201,17 +1201,40 @@ export default function App() {
     }
   };
 
-  const desktopNavItems: {id: WorkspaceTab; label: string; icon: React.ReactNode}[] = [
-    {id: 'overview', label: copy.nav.overview, icon: <LayoutDashboard className="h-4 w-4" />},
-    {id: 'ledger', label: copy.nav.ledger, icon: <ReceiptText className="h-4 w-4" />},
-    {id: 'simulator', label: copy.nav.simulator, icon: <LineChart className="h-4 w-4" />},
-    {id: 'teacher', label: copy.nav.teacher, icon: <MessageSquareText className="h-4 w-4" />},
-    {id: 'learn', label: copy.nav.learn, icon: <BookOpenCheck className="h-4 w-4" />},
-    {id: 'hub', label: copy.nav.hub, icon: <Target className="h-4 w-4" />},
-    {id: 'about', label: copy.nav.about, icon: <Info className="h-4 w-4" />},
-    {id: 'privacy', label: copy.nav.privacy, icon: <Shield className="h-4 w-4" />},
-    {id: 'profile', label: copy.nav.profile, icon: <UserRound className="h-4 w-4" />},
+  const desktopNavGroups: {
+    id: string;
+    heading: string;
+    items: {id: WorkspaceTab; label: string; icon: React.ReactNode}[];
+  }[] = [
+    {
+      id: 'plan',
+      heading: lang === 'es' ? 'Mi plan' : 'My plan',
+      items: [
+        {id: 'overview', label: copy.nav.overview, icon: <LayoutDashboard className="h-4 w-4" />},
+        {id: 'ledger', label: copy.nav.ledger, icon: <ReceiptText className="h-4 w-4" />},
+        {id: 'simulator', label: copy.nav.simulator, icon: <LineChart className="h-4 w-4" />},
+      ],
+    },
+    {
+      id: 'guidance',
+      heading: lang === 'es' ? 'Ayuda y aprendizaje' : 'Help & learning',
+      items: [
+        {id: 'teacher', label: copy.nav.teacher, icon: <MessageSquareText className="h-4 w-4" />},
+        {id: 'learn', label: copy.nav.learn, icon: <BookOpenCheck className="h-4 w-4" />},
+        {id: 'hub', label: copy.nav.hub, icon: <Target className="h-4 w-4" />},
+      ],
+    },
+    {
+      id: 'account',
+      heading: lang === 'es' ? 'Cuenta y privacidad' : 'Account & privacy',
+      items: [
+        {id: 'privacy', label: copy.nav.privacy, icon: <Shield className="h-4 w-4" />},
+        {id: 'profile', label: copy.nav.profile, icon: <UserRound className="h-4 w-4" />},
+        {id: 'about', label: copy.nav.about, icon: <Info className="h-4 w-4" />},
+      ],
+    },
   ];
+  const desktopNavItems = desktopNavGroups.flatMap((group) => group.items);
 
   const hasBlockingModal =
     showTour ||
@@ -1255,28 +1278,45 @@ export default function App() {
 
             <nav
               aria-label={lang === 'es' ? 'Navegación principal' : 'Main navigation'}
-              className="mt-6 space-y-1"
+              className="mt-6 space-y-5"
             >
-              {desktopNavItems.map((item) => {
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
-                        : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
-                    }`}
+              {desktopNavGroups.map((group) => (
+                <div key={group.id} role="group" aria-labelledby={`nav-group-${group.id}`} className="space-y-1">
+                  <p
+                    id={`nav-group-${group.id}`}
+                    className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
                   >
-                    <span aria-hidden="true">{item.icon}</span>
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
+                    {group.heading}
+                  </p>
+                  {group.items.map((item) => {
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveTab(item.id)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                            : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span aria-hidden="true">{item.icon}</span>
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
+            <button
+              type="button"
+              onClick={handleStartGuided}
+              className="mt-5 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:text-[var(--accent-positive)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+            >
+              <span>{lang === 'es' ? 'Plan guiado paso a paso' : 'Guided step-by-step plan'}</span>
+            </button>
           </div>
 
           <div className="space-y-3 border-t border-[var(--border-hairline)] pt-4">

@@ -273,3 +273,13 @@ test('inspectZipExpansionSafety accepts a valid workbook and blocks expansion bo
     errorCode: 'ARCHIVE_EXPANSION_LIMIT',
   });
 });
+
+test('detectRecurringCandidates ignores non-subscription expense categories', () => {
+  const nonSubExpenses = [
+    {id: 'r1', date: '2026-01-05', description: 'Monthly Rent', amount: 900, type: 'expense' as const, category: 'housing_utilities' as const, wallet: 'personal' as const},
+    {id: 'r2', date: '2026-02-05', description: 'Monthly Rent', amount: 900, type: 'expense' as const, category: 'housing_utilities' as const, wallet: 'personal' as const},
+    {id: 'g1', date: '2026-01-10', description: 'Supermarket', amount: 120, type: 'expense' as const, category: 'essentials_grocery' as const, wallet: 'personal' as const},
+    {id: 'g2', date: '2026-02-10', description: 'Supermarket', amount: 120, type: 'expense' as const, category: 'essentials_grocery' as const, wallet: 'personal' as const},
+  ];
+  assert.deepEqual(detectRecurringCandidates(nonSubExpenses, [], []), []);
+});
