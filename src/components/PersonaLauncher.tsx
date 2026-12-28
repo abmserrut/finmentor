@@ -1,6 +1,6 @@
 import {handleClientLinkClick} from '../navigation';
 import React, {useState} from 'react';
-import {ArrowRight, Lock, Menu, Moon, Plus, ShieldCheck, Sun, X} from 'lucide-react';
+import {ArrowRight, Lock, Menu, Moon, ShieldCheck, Sun, X} from 'lucide-react';
 import type {CountryPresetCode, LanguageCode} from '../types/finance';
 import {
   PAY_CYCLE_LABELS,
@@ -19,9 +19,7 @@ interface PersonaLauncherProps {
   onChangeCountry: (country: CountryPresetCode) => void;
   onToggleTheme: () => void;
   onSelectPersona: (preset: PersonaPreset) => void;
-  onStartBlank: () => void;
   onStartGuided: () => void;
-  hasManualSetupDraft: boolean;
   hasGuidedSetupDraft: boolean;
   onEnterDashboard: () => void;
   onOpenAbout: () => void;
@@ -35,9 +33,7 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
   onChangeCountry,
   onToggleTheme,
   onSelectPersona,
-  onStartBlank,
   onStartGuided,
-  hasManualSetupDraft,
   hasGuidedSetupDraft,
   onEnterDashboard,
   onOpenAbout,
@@ -267,15 +263,6 @@ export const PersonaLauncher: React.FC<PersonaLauncherProps> = ({
                   {hasGuidedSetupDraft ? copy.setup.resumeGuided : copy.setup.guided}
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onStartBlank}
-                className="fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>{hasManualSetupDraft ? copy.setup.resumeManual : copy.setup.manual}</span>
               </button>
 
               <button

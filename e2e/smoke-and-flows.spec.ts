@@ -5,6 +5,7 @@ import {
   expectNoSeriousA11yViolations,
   navigateToTab,
   openPrivacyVault,
+  openSettingsArea,
   openTutorToolsTab,
   readTutorNotesFromIndexedDb,
   trackUnexpectedErrors,
@@ -44,7 +45,8 @@ test('navigates from Learn to Tutor and prefills a question without auto-sending
   });
 
   await enterDemoWorkspace(page);
-  await navigateToTab(page, /Aprende|Aprender|Learn/);
+  await navigateToTab(page, /Tutor/);
+  await page.getByRole('button', {name: /Aprende y glosario|Learn and glossary/}).click();
   await expect(page.getByRole('heading', {name: /^Aprende$|^Learn$/})).toBeVisible();
 
   await page.getByRole('button', {name: 'Preguntar al Tutor', exact: true}).first().click();
@@ -159,10 +161,10 @@ test('creates, searches, pins, persists across reload, and deletes Tutor notes',
 test('keeps core tabs accessible and free of horizontal overflow', async ({page}) => {
   await enterDemoWorkspace(page);
 
-  const screens = [
+  const coreScreens = [
     {
       name: 'overview',
-      tab: /Inicio|Resumen|Overview|Home/,
+      tab: /Mi plan|^Plan$/,
       heading: /Resumen de tu dinero y bienestar|Your income & monthly spending plan/,
     },
     {
@@ -171,40 +173,57 @@ test('keeps core tabs accessible and free of horizontal overflow', async ({page}
       heading: /Importar o descargar tus movimientos|Import or download your activity/,
     },
     {
-      name: 'learn',
-      tab: /Aprende|Aprender|Learn/,
-      heading: /^Aprende$|^Learn$/,
+      name: 'simulator',
+      tab: /Simulador|Simular|Simulator|Sim/,
+      heading: /Simulador "Qué pasa si" en tiempo real|Real-time "what-if" simulator/,
     },
     {
       name: 'tutor',
       tab: /Tutor/,
       heading: /Espacio Tutor|Tutor workspace/,
     },
-    {
-      name: 'profile',
-      tab: /Mi perfil|Perfil|Profile/,
-      heading: /Mi perfil y ajustes|My profile and settings/,
-    },
   ];
 
-  for (const screen of screens) {
+  for (const screen of coreScreens) {
     await navigateToTab(page, screen.tab);
     await expect(page.getByRole('heading', {name: screen.heading})).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await expectNoSeriousA11yViolations(page, `${screen.name} tab`);
   }
 
-  const profileSections = [
-    {name: 'profile account', tab: /^Cuenta$|^Account$/},
-    {name: 'profile preferences', tab: /^Preferencias$|^Preferences$/},
-    {name: 'profile about', tab: /^Acerca y comentarios$|^About and feedback$/},
+  await page.getByRole('button', {name: /Aprende y glosario|Learn and glossary/}).click();
+  await expect(page.getByRole('heading', {name: /^Aprende$|^Learn$/})).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'learn tab');
+
+  await openSettingsArea(page);
+  await expect(
+    page.getByRole('link', {name: /Página pública|Public overview/}),
+  ).toBeVisible();
+  const settingsSections = [
+    {
+      name: 'settings profile',
+      tab: /^Perfil$|^Profile$/,
+      heading: /Mi perfil y ajustes|My profile and settings/,
+    },
+    {
+      name: 'settings privacy',
+      tab: /^Privacidad$|^Privacy$/,
+      heading: /Privacidad y tus datos|Privacy & your data/,
+    },
+    {
+      name: 'settings about',
+      tab: /^Acerca de$|^About & plans$/,
+      heading: /Por qué existe FinMentor|Why we built FinMentor/,
+    },
   ];
 
-  for (const section of profileSections) {
-    const profileTab = page.getByRole('tab', {name: section.tab});
-    await expect(profileTab).toBeVisible();
-    await profileTab.click();
-    await expect(profileTab).toHaveAttribute('aria-selected', 'true');
+  for (const section of settingsSections) {
+    const settingsTab = page.getByRole('tab', {name: section.tab});
+    await expect(settingsTab).toBeVisible();
+    await settingsTab.click();
+    await expect(settingsTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('heading', {name: section.heading})).toBeVisible();
     await expectNoHorizontalOverflow(page);
     await expectNoSeriousA11yViolations(page, section.name);
   }
@@ -224,22 +243,20 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
   ).toHaveCount(0);
 
   await openPrivacyVault(page);
-  const localOnlyOff = page.getByRole('button', {
-    name: /Solo en este equipo · Desactivado|This device only · Off/,
-  });
-  await expect(localOnlyOff).toBeVisible();
-  await expect(localOnlyOff).toHaveAttribute('aria-pressed', 'false');
-  await localOnlyOff.click();
+  const localOnlySwitch = page.getByRole('switch', {name: /Solo en este equipo|Local-Only/});
+  await expect(localOnlySwitch).toBeVisible();
+  await expect(localOnlySwitch).toHaveAttribute('aria-checked', 'false');
+  await localOnlySwitch.click();
+  await expect(localOnlySwitch).toHaveAttribute('aria-checked', 'true');
   await expect(
-    page.getByRole('button', {
-      name: /Solo en este equipo · Activado|This device only · On/,
-    }),
-  ).toHaveAttribute('aria-pressed', 'true');
+    page.getByText(
+      /Ayuda en línea en pausa mientras Solo local está activo\.|Online help paused while Local-Only is on\./,
+    ),
+  ).toBeVisible();
   await expect(
-    page.getByRole('button', {
-      name: /En pausa por Solo local|Paused by Local-Only/,
-    }),
-  ).toHaveAttribute('aria-pressed', 'true');
+    page.getByRole('switch', {name: /Tutor en línea|Online tutor/}),
+  ).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByText(/En pausa por Solo local\.|Paused by Local-Only\./)).toBeVisible();
 
   await navigateToTab(page, /Tutor/);
   await expect(page.locator('#main-content').getByText(/Guía disponible sin conexión|Guide available offline/)).toBeVisible();
@@ -277,16 +294,11 @@ test('opens Privacy from the floating Tutor drawer and keeps controls interactiv
     .poll(() => page.locator('#app-content').evaluate((el) => (el as HTMLElement).inert))
     .toBe(false);
 
-  const localOnlyOff = page.getByRole('button', {
-    name: /Solo en este equipo · Desactivado|This device only · Off/,
-  });
-  await expect(localOnlyOff).toBeVisible();
-  await localOnlyOff.click();
-  await expect(
-    page.getByRole('button', {
-      name: /Solo en este equipo · Activado|This device only · On/,
-    }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  const localOnlySwitch = page.getByRole('switch', {name: /Solo en este equipo|Local-Only/});
+  await expect(localOnlySwitch).toBeVisible();
+  await expect(localOnlySwitch).toHaveAttribute('aria-checked', 'false');
+  await localOnlySwitch.click();
+  await expect(localOnlySwitch).toHaveAttribute('aria-checked', 'true');
   await expectNoHorizontalOverflow(page);
   await expectNoSeriousA11yViolations(page, 'privacy vault opened from tutor drawer');
 });
@@ -423,14 +435,12 @@ test('collapses suggestions and sources inside the floating Tutor drawer after t
 
 test('keeps Privacy vault and expanded media attachments accessible without overflow', async ({page}) => {
   await enterDemoWorkspace(page);
-  await navigateToTab(page, /Mi perfil|Perfil|Profile/);
+  await openSettingsArea(page);
+  const profileTab = page.getByRole('tab', {name: /^Perfil$|^Profile$/});
+  await expect(profileTab).toHaveAttribute('aria-selected', 'true');
   await expect(
     page.getByRole('heading', {name: /Mi perfil y ajustes|My profile and settings/}),
   ).toBeVisible();
-
-  const accountTab = page.getByRole('tab', {name: /^Cuenta$|^Account$/});
-  await accountTab.click();
-  await expect(accountTab).toHaveAttribute('aria-selected', 'true');
 
   const attachmentsToggle = page.getByRole('button', {
     name: /Mis archivos y notas de perfil|My profile files and notes/,
@@ -444,15 +454,9 @@ test('keeps Privacy vault and expanded media attachments accessible without over
   await expectNoHorizontalOverflow(page);
   await expectNoSeriousA11yViolations(page, 'profile expanded media attachments');
 
-  const preferencesTab = page.getByRole('tab', {name: /^Preferencias$|^Preferences$/});
-  await preferencesTab.click();
-  await expect(preferencesTab).toHaveAttribute('aria-selected', 'true');
-
-  const privacyButton = page
-    .getByRole('tabpanel', {name: /^Preferencias$|^Preferences$/})
-    .getByRole('button', {name: /^Privacidad y datos$|^Privacy and data$/});
-  await expect(privacyButton).toBeVisible();
-  await privacyButton.click();
+  const privacyTab = page.getByRole('tab', {name: /^Privacidad$|^Privacy$/});
+  await privacyTab.click();
+  await expect(privacyTab).toHaveAttribute('aria-selected', 'true');
   await expect(
     page.getByRole('heading', {name: /Privacidad y tus datos|Privacy & your data/}),
   ).toBeVisible();
@@ -462,7 +466,7 @@ test('keeps Privacy vault and expanded media attachments accessible without over
     ),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('button', {name: /Solo en este equipo · Desactivado|This device only · Off/}),
+    page.getByRole('switch', {name: /Solo en este equipo|Local-Only/}),
   ).toBeVisible();
   await expect(
     page.getByLabel(/Seleccionar archivo de respaldo|Select backup file/),

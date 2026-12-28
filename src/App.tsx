@@ -1,19 +1,17 @@
-import {navigateTo} from './navigation';
+import {handleClientLinkClick, navigateTo} from './navigation';
 import React, {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {
-  BookOpenCheck,
+  ExternalLink,
   HelpCircle,
-  Info,
   LayoutDashboard,
   LineChart,
   MessageSquareText,
   Moon,
   ReceiptText,
+  Settings,
   Shield,
   Sun,
-  Target,
-  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -489,10 +487,6 @@ export default function App() {
     applyPersonaPreset(preset);
   };
 
-  const handleStartBlank = () => {
-    setShowWizard(true);
-  };
-
   const handleStartGuided = () => {
     setShowGuidedWizard(true);
   };
@@ -719,9 +713,7 @@ export default function App() {
           onChangeCountry={setLauncherCountry}
           onToggleTheme={() => setIsDark((d) => !d)}
           onSelectPersona={handleSelectPersona}
-          onStartBlank={handleStartBlank}
           onStartGuided={handleStartGuided}
-          hasManualSetupDraft={hasSetupDraft('manual')}
           hasGuidedSetupDraft={hasSetupDraft('guided')}
           onEnterDashboard={handleEnterDashboardWithoutSetup}
           onOpenAbout={() => {
@@ -1201,40 +1193,48 @@ export default function App() {
     }
   };
 
-  const desktopNavGroups: {
-    id: string;
-    heading: string;
-    items: {id: WorkspaceTab; label: string; icon: React.ReactNode}[];
-  }[] = [
-    {
-      id: 'plan',
-      heading: lang === 'es' ? 'Mi plan' : 'My plan',
-      items: [
-        {id: 'overview', label: copy.nav.overview, icon: <LayoutDashboard className="h-4 w-4" />},
-        {id: 'ledger', label: copy.nav.ledger, icon: <ReceiptText className="h-4 w-4" />},
-        {id: 'simulator', label: copy.nav.simulator, icon: <LineChart className="h-4 w-4" />},
-      ],
-    },
-    {
-      id: 'guidance',
-      heading: lang === 'es' ? 'Ayuda y aprendizaje' : 'Help & learning',
-      items: [
-        {id: 'teacher', label: copy.nav.teacher, icon: <MessageSquareText className="h-4 w-4" />},
-        {id: 'learn', label: copy.nav.learn, icon: <BookOpenCheck className="h-4 w-4" />},
-        {id: 'hub', label: copy.nav.hub, icon: <Target className="h-4 w-4" />},
-      ],
-    },
-    {
-      id: 'account',
-      heading: lang === 'es' ? 'Cuenta y privacidad' : 'Account & privacy',
-      items: [
-        {id: 'privacy', label: copy.nav.privacy, icon: <Shield className="h-4 w-4" />},
-        {id: 'profile', label: copy.nav.profile, icon: <UserRound className="h-4 w-4" />},
-        {id: 'about', label: copy.nav.about, icon: <Info className="h-4 w-4" />},
-      ],
-    },
+  const primaryNavItems: {id: WorkspaceTab; label: string; icon: React.ReactNode}[] = [
+    {id: 'overview', label: copy.nav.overview, icon: <LayoutDashboard className="h-4 w-4" />},
+    {id: 'ledger', label: copy.nav.ledger, icon: <ReceiptText className="h-4 w-4" />},
+    {id: 'simulator', label: copy.nav.simulator, icon: <LineChart className="h-4 w-4" />},
+    {id: 'teacher', label: copy.nav.teacher, icon: <MessageSquareText className="h-4 w-4" />},
   ];
-  const desktopNavItems = desktopNavGroups.flatMap((group) => group.items);
+
+  const workspaceTabLabels: Record<WorkspaceTab, string> = {
+    overview: copy.nav.overview,
+    ledger: copy.nav.ledger,
+    simulator: copy.nav.simulator,
+    teacher: copy.nav.teacher,
+    learn: copy.nav.learn,
+    hub: copy.nav.hub,
+    about: copy.nav.about,
+    privacy: copy.nav.privacy,
+    profile: copy.nav.profile,
+  };
+
+  type SettingsSection = 'profile' | 'privacy' | 'about';
+  const settingsSections: SettingsSection[] = ['profile', 'privacy', 'about'];
+  const settingsSectionLabels: Record<SettingsSection, string> = {
+    profile: lang === 'es' ? 'Perfil' : 'Profile',
+    privacy: lang === 'es' ? 'Privacidad' : 'Privacy',
+    about: lang === 'es' ? 'Acerca de' : 'About & plans',
+  };
+  const isSettingsArea =
+    activeTab === 'profile' || activeTab === 'privacy' || activeTab === 'about';
+
+  const handleSettingsTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    current: SettingsSection,
+  ) => {
+    const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (direction === 0) return;
+    event.preventDefault();
+    const currentIndex = settingsSections.indexOf(current);
+    const next =
+      settingsSections[(currentIndex + direction + settingsSections.length) % settingsSections.length];
+    setActiveTab(next);
+    document.getElementById(`settings-tab-${next}`)?.focus();
+  };
 
   const hasBlockingModal =
     showTour ||
@@ -1278,44 +1278,34 @@ export default function App() {
 
             <nav
               aria-label={lang === 'es' ? 'Navegación principal' : 'Main navigation'}
-              className="mt-6 space-y-5"
+              className="mt-6 space-y-1.5"
             >
-              {desktopNavGroups.map((group) => (
-                <div key={group.id} role="group" aria-labelledby={`nav-group-${group.id}`} className="space-y-1">
-                  <p
-                    id={`nav-group-${group.id}`}
-                    className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+              {primaryNavItems.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] ${
+                      active
+                        ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                        : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                    }`}
                   >
-                    {group.heading}
-                  </p>
-                  {group.items.map((item) => {
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setActiveTab(item.id)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
-                            : 'border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        <span aria-hidden="true">{item.icon}</span>
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+                    <span aria-hidden="true">{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
             </nav>
             <button
               type="button"
               onClick={handleStartGuided}
-              className="mt-5 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:text-[var(--accent-positive)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+              className="mt-3 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hairline)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
             >
-              <span>{lang === 'es' ? 'Plan guiado paso a paso' : 'Guided step-by-step plan'}</span>
+              <span>{copy.setup.guidedSetup}</span>
             </button>
           </div>
 
@@ -1323,11 +1313,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              aria-current={activeTab === 'profile' ? 'page' : undefined}
-              className={`fm-gradient-border flex w-full min-w-0 items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${
-                activeTab === 'profile'
+              aria-current={isSettingsArea ? 'page' : undefined}
+              aria-label={
+                lang === 'es'
+                  ? `Ajustes de ${getProfileDisplayName(profile, lang)}`
+                  : `Settings for ${getProfileDisplayName(profile, lang)}`
+              }
+              className={`fm-gradient-border flex w-full min-w-0 items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)] ${
+                isSettingsArea
                   ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)]/45'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-emerald)]'
               }`}
             >
               <ProfileAvatar
@@ -1344,6 +1339,7 @@ export default function App() {
                   {getRoleDisplayLabel(profile, lang)}
                 </p>
               </div>
+              <Settings className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -1367,7 +1363,7 @@ export default function App() {
                   type="button"
                   onClick={() => setActiveTab('overview')}
                   className="inline-flex min-w-0 items-center rounded-xl py-1 text-left md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
-                  aria-label={lang === 'es' ? 'Ir a Inicio' : 'Go to overview'}
+                  aria-label={lang === 'es' ? 'Ir a Mi plan' : 'Go to My plan'}
                 >
                   <FinMentorLockup
                     variant="bare"
@@ -1375,7 +1371,7 @@ export default function App() {
                   />
                 </button>
                 <span className="hidden truncate font-display text-base font-bold tracking-tight md:inline">
-                  {desktopNavItems.find((n) => n.id === activeTab)?.label}
+                  {workspaceTabLabels[activeTab]}
                 </span>
               </div>
 
@@ -1432,7 +1428,7 @@ export default function App() {
                         />
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
-                            {lang === 'es' ? 'Mi perfil y ajustes' : 'My profile and settings'}
+                            {lang === 'es' ? 'Ajustes y perfil' : 'Settings and profile'}
                           </span>
                           <span className="block truncate text-[11px] text-[var(--text-secondary)]">
                             {getRoleDisplayLabel(profile, lang)}
@@ -1489,7 +1485,7 @@ export default function App() {
                         className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
                       >
                         <Shield className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
-                        {lang === 'es' ? 'Privacidad y datos' : 'Privacy and data'}
+                        {copy.nav.privacy}
                       </button>
                       <button
                         type="button"
@@ -1591,8 +1587,19 @@ export default function App() {
                     </div>
                   </div>
                   <span className="shrink-0 text-[11px] font-semibold text-[var(--accent-emerald)]">
-                    {lang === 'es' ? 'Mi perfil' : 'Profile'}
+                    {lang === 'es' ? 'Ajustes' : 'Settings'}
                   </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    handleStartGuided();
+                  }}
+                  className="mt-2 flex min-h-[42px] w-full items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                >
+                  {copy.setup.guidedSetup}
                 </button>
 
                 <div className="mt-4 space-y-4">
@@ -1685,14 +1692,11 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {(
                       [
-                        {id: 'simulator', label: lang === 'es' ? 'Simulador' : 'Simulator'},
-                        {id: 'hub', label: lang === 'es' ? 'Retos' : 'Challenges'},
-                        {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
-                        {id: 'about', label: lang === 'es' ? 'Acerca de' : 'About'},
-                        {id: 'learn', label: lang === 'es' ? 'Aprende' : 'Learn'},
+                        {id: 'learn', label: copy.nav.learn},
+                        {id: 'hub', label: copy.nav.hub},
                       ] as const
                     ).map((sub) => (
                       <button
@@ -1732,41 +1736,6 @@ export default function App() {
               </div>
             </div>
           ), document.body)}
-
-          {/* Mobile secondary switcher when inside Hub/About/Privacy */}
-          {(activeTab === 'hub' || activeTab === 'about' || activeTab === 'privacy' || activeTab === 'profile') && (
-            <div className="flex items-center gap-1 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
-              {(
-                [
-                  {id: 'hub', label: lang === 'es' ? 'Retos' : 'Guides'},
-                  {id: 'about', label: lang === 'es' ? 'Acerca de' : 'About'},
-                  {id: 'privacy', label: lang === 'es' ? 'Privacidad' : 'Privacy'},
-                  {id: 'profile', label: lang === 'es' ? 'Perfil' : 'Profile'},
-                ] as const
-              ).map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setActiveTab(sub.id)}
-                  aria-current={activeTab === sub.id ? 'page' : undefined}
-                  className={`min-h-[34px] flex-1 rounded-lg text-xs font-semibold ${
-                    activeTab === sub.id
-                      ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
-                      : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {sub.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={handleReturnToLauncher}
-                className="min-h-[34px] rounded-lg border border-[var(--border-control)] px-2.5 text-xs font-medium"
-              >
-                {lang === 'es' ? 'Perfiles' : 'Profiles'}
-              </button>
-            </div>
-          )}
 
           <main
             id="main-content"
@@ -1884,6 +1853,47 @@ export default function App() {
                 </div>
               </div>
             )}
+            {isSettingsArea && (
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  role="tablist"
+                  aria-label={lang === 'es' ? 'Secciones de ajustes' : 'Settings sections'}
+                  className="grid w-full grid-cols-3 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:w-auto sm:min-w-[22rem]"
+                >
+                  {settingsSections.map((section) => {
+                    const selected = activeTab === section;
+                    return (
+                      <button
+                        key={section}
+                        id={`settings-tab-${section}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        aria-controls="settings-panel"
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => setActiveTab(section)}
+                        onKeyDown={(event) => handleSettingsTabKeyDown(event, section)}
+                        className={`min-h-[42px] min-w-0 rounded-lg px-2 text-xs font-semibold leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${
+                          selected
+                            ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)] shadow-sm'
+                            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {settingsSectionLabels[section]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <a
+                  href="/landing"
+                  onClick={(event) => handleClientLinkClick(event, '/landing')}
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 self-start rounded-lg px-2 text-xs font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-control)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] sm:self-auto"
+                >
+                  <span>{lang === 'es' ? 'Página pública' : 'Public overview'}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </div>
+            )}
             <ChunkErrorBoundary key={activeTab} lang={lang}>
               <Suspense fallback={<ViewLoadingFallback lang={lang} />}>
                 {activeTab === 'overview' && (
@@ -1965,78 +1975,86 @@ export default function App() {
                   />
                 )}
 
-                {activeTab === 'about' && (
-                  <AboutMissionView
-                    lang={lang}
-                    onRestartTour={() => setShowTour(true)}
-                  />
-                )}
+                {isSettingsArea && (
+                  <div
+                    id="settings-panel"
+                    role="tabpanel"
+                    aria-labelledby={`settings-tab-${activeTab}`}
+                    className="min-w-0"
+                  >
+                    {activeTab === 'about' && (
+                      <AboutMissionView
+                        lang={lang}
+                        onRestartTour={() => setShowTour(true)}
+                      />
+                    )}
 
-                {activeTab === 'privacy' && (
-                  <PrivacyVaultView
-                    state={appState}
-                    snapshots={snapshots}
-                    snapshotsLoading={snapshotsLoading}
-                    restoreNotice={restoreNotice}
-                    onClearRestoreNotice={() => setRestoreNotice(null)}
-                    onToggleLocalOnly={() =>
-                      handleUpdateProfile({
-                        privacySettings: {
-                          ...profile.privacySettings,
-                          localOnly: !profile.privacySettings.localOnly,
-                        },
-                      })
-                    }
-                    onToggleAiEnabled={() =>
-                      handleUpdateProfile({
-                        privacySettings: {
-                          ...profile.privacySettings,
-                          aiEnabled: !profile.privacySettings.aiEnabled,
-                        },
-                      })
-                    }
-                    onExportJson={handleExportJson}
-                    onRequestRestoreBackup={(nextState, exportedAt) => {
-                      setRestoreNotice(null);
-                      setPendingAction({kind: 'restore_json', nextState, exportedAt});
-                    }}
-                    onRequestRestoreSnapshot={(snapshot) => {
-                      setRestoreNotice(null);
-                      setPendingAction({kind: 'restore_snapshot', snapshot});
-                    }}
-                    onClearSnapshots={handleClearSnapshots}
-                    onWipeAllData={() => {
-                      void handleWipeAllData();
-                    }}
-                  />
-                )}
+                    {activeTab === 'privacy' && (
+                      <PrivacyVaultView
+                        state={appState}
+                        snapshots={snapshots}
+                        snapshotsLoading={snapshotsLoading}
+                        restoreNotice={restoreNotice}
+                        onClearRestoreNotice={() => setRestoreNotice(null)}
+                        onToggleLocalOnly={() =>
+                          handleUpdateProfile({
+                            privacySettings: {
+                              ...profile.privacySettings,
+                              localOnly: !profile.privacySettings.localOnly,
+                            },
+                          })
+                        }
+                        onToggleAiEnabled={() =>
+                          handleUpdateProfile({
+                            privacySettings: {
+                              ...profile.privacySettings,
+                              aiEnabled: !profile.privacySettings.aiEnabled,
+                            },
+                          })
+                        }
+                        onExportJson={handleExportJson}
+                        onRequestRestoreBackup={(nextState, exportedAt) => {
+                          setRestoreNotice(null);
+                          setPendingAction({kind: 'restore_json', nextState, exportedAt});
+                        }}
+                        onRequestRestoreSnapshot={(snapshot) => {
+                          setRestoreNotice(null);
+                          setPendingAction({kind: 'restore_snapshot', snapshot});
+                        }}
+                        onClearSnapshots={handleClearSnapshots}
+                        onWipeAllData={() => {
+                          void handleWipeAllData();
+                        }}
+                      />
+                    )}
 
-                {activeTab === 'profile' && (
-                  <ProfileView
-                    state={appState}
-                    onUpdateProfile={handleUpdateProfile}
-                    onChangeCountry={handleChangeCountry}
-                    onOpenPayroll={() => setShowPayrollModal(true)}
-                    onOpenQuickLog={() => setShowQuickLog(true)}
-                    onOpenTour={() => setShowTour(true)}
-                    onSwitchPersona={handleReturnToLauncher}
-                    onNavigate={setActiveTab}
-                    showFloatingTutor={profile.showFloatingTutor !== false}
-                    onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
-                    hasManualSetupDraft={hasSetupDraft('manual')}
-                    hasGuidedSetupDraft={hasSetupDraft('guided')}
-                    onResumeManualSetup={() => {
-                      setShowGuidedWizard(false);
-                      setShowWizard(true);
-                    }}
-                    onResumeGuidedSetup={() => {
-                      setShowWizard(false);
-                      setShowGuidedWizard(true);
-                    }}
-                    isDark={isDark}
-                    onToggleTheme={() => setIsDark((dark) => !dark)}
-                    onChangeLanguage={handleChangeWorkspaceLanguage}
-                  />
+                    {activeTab === 'profile' && (
+                      <ProfileView
+                        state={appState}
+                        onUpdateProfile={handleUpdateProfile}
+                        onChangeCountry={handleChangeCountry}
+                        onOpenPayroll={() => setShowPayrollModal(true)}
+                        onOpenQuickLog={() => setShowQuickLog(true)}
+                        onOpenTour={() => setShowTour(true)}
+                        onSwitchPersona={handleReturnToLauncher}
+                        onNavigate={setActiveTab}
+                        showFloatingTutor={profile.showFloatingTutor !== false}
+                        onSetFloatingTutorVisible={handleSetFloatingTutorVisible}
+                        hasGuidedSetupDraft={hasSetupDraft('guided')}
+                        onResumeManualSetup={() => {
+                          setShowGuidedWizard(false);
+                          setShowWizard(true);
+                        }}
+                        onResumeGuidedSetup={() => {
+                          setShowWizard(false);
+                          setShowGuidedWizard(true);
+                        }}
+                        isDark={isDark}
+                        onToggleTheme={() => setIsDark((dark) => !dark)}
+                        onChangeLanguage={handleChangeWorkspaceLanguage}
+                      />
+                    )}
+                  </div>
                 )}
               </Suspense>
             </ChunkErrorBoundary>
@@ -2054,25 +2072,25 @@ export default function App() {
         className="fixed bottom-0 left-0 right-0 z-40 grid min-h-[56px] grid-cols-5 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
       >
         {[
-          {id: 'overview' as const, label: lang === 'es' ? 'Inicio' : 'Home', icon: <LayoutDashboard className="h-4 w-4" />},
+          {id: 'overview' as const, label: lang === 'es' ? 'Plan' : 'Plan', icon: <LayoutDashboard className="h-4 w-4" />},
           {id: 'ledger' as const, label: lang === 'es' ? 'Gastos' : 'Activity', icon: <ReceiptText className="h-4 w-4" />},
+          {id: 'simulator' as const, label: lang === 'es' ? 'Simular' : 'Sim', icon: <LineChart className="h-4 w-4" />},
           {id: 'teacher' as const, label: lang === 'es' ? 'Tutor' : 'Tutor', icon: <MessageSquareText className="h-4 w-4" />},
-          {id: 'learn' as const, label: lang === 'es' ? 'Aprende' : 'Learn', icon: <BookOpenCheck className="h-4 w-4" />},
-          {id: 'profile' as const, label: lang === 'es' ? 'Perfil' : 'Profile', icon: <UserRound className="h-4 w-4" />},
+          {id: 'profile' as const, label: lang === 'es' ? 'Ajustes' : 'Settings', icon: <Settings className="h-4 w-4" />},
         ].map((tab) => {
-          const active = activeTab === tab.id;
+          const active = tab.id === 'profile' ? isSettingsArea : activeTab === tab.id;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold ${
+              className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-center text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${
                 active ? 'text-[var(--accent-emerald)]' : 'text-[var(--text-secondary)]'
               }`}
             >
               <span aria-hidden="true">{tab.icon}</span>
-              <span>{tab.label}</span>
+              <span className="max-w-full truncate">{tab.label}</span>
             </button>
           );
         })}

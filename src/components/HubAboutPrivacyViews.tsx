@@ -5,9 +5,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
-  FileJson,
   History,
-  Lock,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -32,6 +30,8 @@ import {
   getSnapshotReasonLabel,
 } from '../services/storageDiagnostics';
 import {useDialog} from '../hooks/useDialog';
+import {handleClientLinkClick} from '../navigation';
+import {Disclosure} from './ui/Disclosure';
 
 /* 1. CHALLENGES & FREE LEARNING RESOURCES */
 interface HubViewProps {
@@ -218,14 +218,24 @@ export const AboutMissionView: React.FC<{
               {lang === 'es' ? 'Por qué existe FinMentor' : 'Why we built FinMentor'}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={onRestartTour}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold hover:border-[var(--accent-emerald)] whitespace-nowrap"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-            <span>{lang === 'es' ? 'Ver guía de 60 segundos' : 'Replay 60-second tour'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onRestartTour}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold hover:border-[var(--accent-emerald)] whitespace-nowrap"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <span>{lang === 'es' ? 'Ver guía de 60 segundos' : 'Replay 60-second tour'}</span>
+            </button>
+            <a
+              href="/landing"
+              onClick={(event) => handleClientLinkClick(event, '/landing')}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-emerald)] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <span>{lang === 'es' ? 'Ver página pública' : 'View public overview'}</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -332,6 +342,40 @@ interface PrivacyVaultProps {
   onWipeAllData: () => void;
 }
 
+const PrivacyToggleSwitch: React.FC<{
+  checked: boolean;
+  onToggle: () => void;
+  labelledBy: string;
+  describedBy: string;
+}> = ({checked, onToggle, labelledBy, describedBy}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-labelledby={labelledBy}
+    aria-describedby={describedBy}
+    onClick={onToggle}
+    className="inline-flex min-h-[44px] min-w-[68px] shrink-0 items-center justify-center rounded-full px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+  >
+    <span
+      aria-hidden="true"
+      className={`relative inline-flex h-7 w-12 items-center rounded-full border-2 transition-colors duration-150 motion-reduce:transition-none ${
+        checked
+          ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald)]'
+          : 'border-[var(--text-secondary)] bg-[var(--bg-canvas)]'
+      }`}
+    >
+      <span
+        className={`inline-block h-5 w-5 rounded-full shadow-sm transition-transform duration-150 motion-reduce:transition-none ${
+          checked
+            ? 'translate-x-[22px] bg-[var(--btn-primary-text)]'
+            : 'translate-x-[3px] bg-[var(--text-secondary)]'
+        }`}
+      />
+    </span>
+  </button>
+);
+
 export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
   state,
   snapshots,
@@ -431,81 +475,77 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
         </p>
 
         <div className="mt-6 divide-y divide-[var(--border-hairline)]">
-          <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold">
-                {lang === 'es'
-                  ? 'Guardar solo en este equipo'
-                  : 'Keep everything on this device only'}
+          <div className="flex items-start justify-between gap-4 py-4">
+            <div className="min-w-0">
+              <p id="privacy-local-only-label" className="text-sm font-semibold text-[var(--text-primary)]">
+                {lang === 'es' ? 'Solo en este equipo' : 'Local-Only'}
               </p>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p id="privacy-local-only-help" className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                 {profile.privacySettings.localOnly
                   ? lang === 'es'
-                    ? 'Activado: bloquea sincronización e IA en la nube; nada sale de tu equipo.'
-                    : 'On: blocks cloud sync and online AI; zero data leaves your device.'
+                    ? 'Ayuda en línea en pausa mientras Solo local está activo.'
+                    : 'Online help paused while Local-Only is on.'
                   : lang === 'es'
-                    ? 'Desactivado: el tutor en línea puede usar tu pregunta redactada y un resumen agregado si la ayuda en línea está activada. Tus datos siguen guardados en este navegador.'
-                    : 'Off: the online Tutor can use your redacted question and an aggregated summary when online assistance is on. Your data still stays in this browser.'}
+                    ? 'Tus datos se guardan solo en este navegador.'
+                    : 'Your data stays saved in this browser only.'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onToggleLocalOnly}
-              aria-pressed={profile.privacySettings.localOnly}
-              className={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap ${
-                profile.privacySettings.localOnly
-                  ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
-                  : 'fm-btn-secondary'
-              }`}
-            >
-              {profile.privacySettings.localOnly
-                ? lang === 'es'
-                  ? 'Solo en este equipo · Activado'
-                  : 'This device only · On'
-                : lang === 'es'
-                  ? 'Solo en este equipo · Desactivado'
-                  : 'This device only · Off'}
-            </button>
+            <PrivacyToggleSwitch
+              checked={profile.privacySettings.localOnly}
+              onToggle={onToggleLocalOnly}
+              labelledBy="privacy-local-only-label"
+              describedBy="privacy-local-only-help"
+            />
           </div>
 
-          <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold">
-                {lang === 'es' ? 'Ayuda del tutor en línea' : 'Online tutor assistance'}
+          <div className="flex items-start justify-between gap-4 py-4">
+            <div className="min-w-0">
+              <p id="privacy-online-tutor-label" className="text-sm font-semibold text-[var(--text-primary)]">
+                {lang === 'es' ? 'Tutor en línea' : 'Online tutor'}
               </p>
-              <p className="text-xs text-[var(--text-secondary)]">
-                {lang === 'es'
-                  ? profile.privacySettings.localOnly
-                    ? 'Si la apagas, nunca se envían consultas por internet. Con Solo local activado, las consultas en línea quedan bloqueadas aunque esta opción esté activada.'
-                    : 'Si la apagas, nunca se envían consultas por internet. Todos los cálculos y el glosario siguen funcionando igual.'
-                  : profile.privacySettings.localOnly
-                    ? 'Turn this off to block all online questions. With Local-Only on, online requests stay blocked even when this option is enabled.'
-                    : 'Turn this off to block all online questions. Every calculator and the full glossary stay available offline.'}
+              <p id="privacy-online-tutor-help" className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                {profile.privacySettings.localOnly
+                  ? lang === 'es'
+                    ? 'En pausa por Solo local.'
+                    : 'Paused by Local-Only.'
+                  : profile.privacySettings.aiEnabled
+                    ? lang === 'es'
+                      ? 'Usa tu pregunta redactada y un resumen agregado.'
+                      : 'Uses your redacted question and an aggregated summary.'
+                    : lang === 'es'
+                      ? 'Apagado: solo guía sin conexión.'
+                      : 'Off: offline guide only.'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onToggleAiEnabled}
-              aria-pressed={profile.privacySettings.aiEnabled}
-              className={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap ${
-                profile.privacySettings.aiEnabled && !profile.privacySettings.localOnly
-                  ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
-                  : 'fm-btn-secondary'
-              }`}
-            >
-              {profile.privacySettings.aiEnabled
-                ? profile.privacySettings.localOnly
-                  ? lang === 'es'
-                    ? 'En pausa por Solo local'
-                    : 'Paused by Local-Only'
-                  : lang === 'es'
-                    ? 'Activado (resumen + consulta)'
-                    : 'On (summary + question)'
-                : lang === 'es'
-                  ? 'Apagado (solo sin conexión)'
-                  : 'Off (offline guide only)'}
-            </button>
+            <PrivacyToggleSwitch
+              checked={profile.privacySettings.aiEnabled}
+              onToggle={onToggleAiEnabled}
+              labelledBy="privacy-online-tutor-label"
+              describedBy="privacy-online-tutor-help"
+            />
           </div>
+        </div>
+
+        <div className="mt-4">
+          <Disclosure title={lang === 'es' ? 'Cómo funciona' : 'How this works'}>
+            <div className="space-y-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+              <p>
+                {lang === 'es'
+                  ? 'Tus movimientos, deudas, ahorros y perfil se quedan en este navegador. Solo local bloquea las consultas en línea antes de que salgan de tu equipo; los cálculos y el glosario siguen funcionando.'
+                  : 'Your activity, debts, savings, and profile stay in this browser. Local-Only blocks online Tutor requests before they leave your device; calculations and the glossary keep working.'}
+              </p>
+              <p>
+                {lang === 'es'
+                  ? 'Con Solo local desactivado y el Tutor en línea activado, solo se envía tu pregunta redactada y un resumen numérico agregado. Se ocultan patrones comunes como correos, teléfonos y tarjetas, pero evita escribir nombres personales o datos de cuentas.'
+                  : 'When Local-Only is off and Online tutor is on, only your redacted question and an aggregated numeric summary are sent. Common patterns such as emails, phone numbers, and cards are redacted, but avoid typing personal names or account details.'}
+              </p>
+              <p>
+                {lang === 'es'
+                  ? 'Las copias JSON y los puntos de guardado locales (máximo 5) se crean y se leen en tu navegador. Al restaurar, revisamos la estructura y el tamaño (máx. 5 MB) antes de aplicar el cambio; nada se sube a la nube.'
+                  : 'JSON backups and local restore points (max 5) are created and read in your browser. Before restoring, we validate the structure and size (max 5 MB) in your browser; nothing is uploaded to the cloud.'}
+              </p>
+            </div>
+          </Disclosure>
         </div>
 
         <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border-hairline)] pt-5">
@@ -548,15 +588,6 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
           </button>
         </div>
 
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-          <FileJson className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            {lang === 'es'
-              ? 'Verificamos la estructura y el tamaño (máx. 5 MB) del archivo en tu navegador antes de restaurarlo.'
-              : 'We check the file structure and size (max 5 MB) in your browser before restoring it.'}
-          </span>
-        </p>
-
         {activeFeedback && (
           <div
             role={activeFeedback.kind === 'error' ? 'alert' : 'status'}
@@ -595,14 +626,6 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
           </div>
         )}
 
-        <p className="mt-4 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            {lang === 'es'
-              ? 'Sin sellos falsos ni promesas vacías: cada botón de arriba aplica directamente en tu dispositivo.'
-              : 'No fake badges or empty claims: every switch above runs directly on your device.'}
-          </span>
-        </p>
       </section>
 
       {/* Automatic local restore points (max 5) */}
@@ -625,8 +648,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
               {lang === 'es'
-                ? 'Se guardan automáticamente antes de cambiar de perfil, empezar en blanco o restaurar una copia.'
-                : 'Saved automatically before switching profiles, starting from scratch, or restoring a backup.'}
+                ? 'Hasta 5 copias locales automáticas en este navegador.'
+                : 'Up to 5 automatic local copies in this browser.'}
             </p>
           </div>
 
@@ -672,8 +695,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
         ) : snapshots.length === 0 ? (
           <div className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 text-xs text-[var(--text-secondary)]">
             {lang === 'es'
-              ? 'Aún no hay puntos de guardado automáticos en este navegador. Se crearán cuando cambies de perfil, empieces desde cero o restaures una copia.'
-              : 'No automatic restore points are saved in this browser yet. One will be created whenever you switch profiles, start fresh, or restore a backup.'}
+              ? 'Aún no hay copias locales automáticas en este navegador.'
+              : 'No automatic local copies are saved in this browser yet.'}
           </div>
         ) : (
           <ul className="mt-4 space-y-3">

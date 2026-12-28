@@ -135,18 +135,28 @@ export async function navigateToTab(page: Page, labelRegex: RegExp): Promise<voi
   await destination.click();
 }
 
-export async function openPrivacyVault(page: Page): Promise<void> {
-  await navigateToTab(page, /Mi perfil|Perfil|Profile/);
-  const preferencesTab = page.getByRole('tab', {name: /^Preferencias$|^Preferences$/});
-  await expect(preferencesTab).toBeVisible();
-  await preferencesTab.click();
-  await expect(preferencesTab).toHaveAttribute('aria-selected', 'true');
+export async function openSettingsArea(page: Page): Promise<void> {
+  const desktopNavigation = page.getByRole('navigation', {
+    name: /Navegación principal|Main navigation/,
+  });
+  if (await desktopNavigation.isVisible().catch(() => false)) {
+    const settingsCard = page.getByRole('button', {name: /Ajustes de |Settings for /});
+    await expect(settingsCard).toBeVisible();
+    await settingsCard.click();
+  } else {
+    await navigateToTab(page, /^Ajustes$|^Settings$/);
+  }
+  await expect(
+    page.getByRole('tablist', {name: /Secciones de ajustes|Settings sections/}),
+  ).toBeVisible();
+}
 
-  const privacyButton = page
-    .getByRole('tabpanel', {name: /^Preferencias$|^Preferences$/})
-    .getByRole('button', {name: /^Privacidad y datos$|^Privacy and data$/});
-  await expect(privacyButton).toBeVisible();
-  await privacyButton.click();
+export async function openPrivacyVault(page: Page): Promise<void> {
+  await openSettingsArea(page);
+  const privacyTab = page.getByRole('tab', {name: /^Privacidad$|^Privacy$/});
+  await expect(privacyTab).toBeVisible();
+  await privacyTab.click();
+  await expect(privacyTab).toHaveAttribute('aria-selected', 'true');
   await expect(
     page.getByRole('heading', {name: /Privacidad y tus datos|Privacy & your data/}),
   ).toBeVisible();
