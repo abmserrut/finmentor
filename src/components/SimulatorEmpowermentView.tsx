@@ -157,7 +157,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
             <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
               {lang === 'es'
                 ? 'Ajusta ahorro extra, recorte de gastos hormiga y suscripciones pausadas para ver cuánto puedes acumular.'
-                : 'Adjust extra savings, micro-leak cuts, and paused subscriptions to see how your savings grow.'}
+                : 'Adjust extra savings, small spending cuts, and paused subscriptions to see how your savings grow.'}
             </p>
           </div>
           <div className="text-left sm:text-right">
@@ -197,7 +197,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
             <div>
               <div className="flex justify-between text-xs">
                 <label htmlFor="sim-leaks" className="font-medium">
-                  {lang === 'es' ? 'Recorte de gastos hormiga' : 'Micro-leak reduction'}
+                  {lang === 'es' ? 'Recorte de gastos pequeños' : 'Small spending reduction'}
                 </label>
                 <span className="font-mono font-semibold tabular-nums">{leakCutPct}%</span>
               </div>

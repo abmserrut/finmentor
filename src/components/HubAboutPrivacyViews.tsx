@@ -488,7 +488,7 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
               onClick={onToggleAiEnabled}
               aria-pressed={profile.privacySettings.aiEnabled}
               className={`min-h-[40px] rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap ${
-                profile.privacySettings.aiEnabled
+                profile.privacySettings.aiEnabled && !profile.privacySettings.localOnly
                   ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
                   : 'fm-btn-secondary'
               }`}
@@ -496,8 +496,8 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
               {profile.privacySettings.aiEnabled
                 ? profile.privacySettings.localOnly
                   ? lang === 'es'
-                    ? 'Activado · bloqueado por Solo local'
-                    : 'On · blocked by Local-Only'
+                    ? 'En pausa por Solo local'
+                    : 'Paused by Local-Only'
                   : lang === 'es'
                     ? 'Activado (resumen + consulta)'
                     : 'On (summary + question)'

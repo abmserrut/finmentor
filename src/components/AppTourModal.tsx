@@ -28,7 +28,7 @@ const TOUR_STEPS = [
     },
     body: {
       es: 'Sube o prueba un extracto bancario sin entregar contraseñas: ocultamos números de cuenta, descartamos el archivo al instante, detectamos gastos hormiga y te ayudamos a pausar suscripciones que no usas.',
-      en: 'Import or test a bank file with zero bank logins: account numbers are hidden, the original file is discarded right away, micro-leaks are flagged, and rotating subscriptions saves money all year.',
+      en: 'Import or test a bank file with zero bank logins: common account patterns are masked, the original file is not saved, small spends are flagged, and rotating subscriptions saves money all year.',
     },
   },
   {

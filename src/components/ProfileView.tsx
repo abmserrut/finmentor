@@ -371,10 +371,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <SummaryCard label={es ? 'Ingreso mensual' : 'Monthly income'} value={formatCurrency(summary.monthlyIncome, curr)} accent />
-              <SummaryCard label={es ? 'Esenciales al mes' : 'Monthly essentials'} value={formatCurrency(summary.essentialsTotal, curr)} />
+              <SummaryCard label={es ? 'Ingreso mensual' : 'Monthly income'} value={summary.monthlyIncome > 0 ? formatCurrency(summary.monthlyIncome, curr) : es ? 'Sin configurar' : 'Not set'} accent />
+              <SummaryCard label={es ? 'Esenciales al mes' : 'Monthly essentials'} value={summary.essentialsTotal > 0 ? formatCurrency(summary.essentialsTotal, curr) : es ? 'Sin registrar' : 'None logged'} />
               <SummaryCard
-                label={es ? 'Flujo neto y respaldo' : 'Net flow and cushion'}
+                label={es ? 'Disponible al mes y respaldo' : 'Monthly balance and cushion'}
                 value={`${formatCurrency(summary.netMonthlyCashflow, curr)} · ${summary.emergencyMonthsCovered === null ? (es ? 'Sin datos' : 'No data') : `${summary.emergencyMonthsCovered.toFixed(1)}m`}`}
                 negative={summary.netMonthlyCashflow < 0}
               />
