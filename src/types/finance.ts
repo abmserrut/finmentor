@@ -188,13 +188,19 @@ export interface SavingsGoal {
   deadline?: string;
 }
 
+export interface ChallengeStep {
+  text: LocalizedText;
+}
+
 export interface ChallengeItem {
   id: string;
   title: LocalizedText;
   description: LocalizedText;
   durationDays: number;
   estimatedImpactMonthly: number;
+  actionTab: WorkspaceTab;
   launchpadOnly?: boolean;
+  steps: ChallengeStep[];
   stepsTotal: number;
   stepsDone: number;
 }
@@ -274,6 +280,7 @@ export interface AppState {
   savingsGoals?: SavingsGoal[];
   dismissedRecurringKeys?: string[];
   challengeProgress: Record<string, number>;
+  challengeChecklists: Record<string, boolean[]>;
   completedMicroMissions: string[];
   lastUpdatedIso: string;
 }

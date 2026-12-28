@@ -25,6 +25,7 @@ import {
   sanitizePayrollConfig,
 } from './payrollService';
 import {PERSONA_PRESETS} from './personasData';
+import {CHALLENGES_CATALOG} from './connectorRegistry';
 import {normalizeDateInput, toLocalIsoDate} from './dateService';
 import {clearTutorSession} from './tutorSessionService';
 import {clearFeedbackNotes} from './feedbackService';
@@ -46,6 +47,7 @@ const SETUP_DRAFT_KEYS = {
 } as const;
 export const MAX_SNAPSHOTS = 5;
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+export const MAX_CHALLENGE_CHECKLIST_STEPS = 10;
 
 export type SetupDraftKind = keyof typeof SETUP_DRAFT_KEYS;
 
@@ -286,6 +288,65 @@ function sanitizeDismissedRecurringKeys(raw: unknown): string[] {
   );
 }
 
+const CHALLENGE_KEY_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
+const UNSAFE_CHALLENGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeChallengeKey(key: string): boolean {
+  return CHALLENGE_KEY_PATTERN.test(key) && !UNSAFE_CHALLENGE_KEYS.has(key);
+}
+
+export function sanitizeChallengeProgress(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw).filter(
+      ([key, value]) =>
+        isSafeChallengeKey(key) &&
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value >= 0,
+    ),
+  );
+}
+
+export function sanitizeChallengeChecklists(raw: unknown): Record<string, boolean[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, boolean[]> = {};
+  for (const [rawKey, rawSteps] of Object.entries(raw)) {
+    const key = rawKey.trim();
+    if (!isSafeChallengeKey(key) || !Array.isArray(rawSteps)) continue;
+    const steps = rawSteps
+      .slice(0, MAX_CHALLENGE_CHECKLIST_STEPS)
+      .map((value) => value === true);
+    if (steps.length > 0) result[key] = steps;
+  }
+  return result;
+}
+
+export function migrateChallengeChecklists(
+  rawChecklists: unknown,
+  legacyProgress: Record<string, number>,
+): Record<string, boolean[]> {
+  const checklists = sanitizeChallengeChecklists(rawChecklists);
+  const knownTotals = new Map(
+    CHALLENGES_CATALOG.map((challenge) => [
+      challenge.id,
+      Math.max(1, challenge.steps.length || challenge.stepsTotal),
+    ]),
+  );
+  for (const [id, rawCount] of Object.entries(legacyProgress)) {
+    if (Object.prototype.hasOwnProperty.call(checklists, id)) continue;
+    const count = Math.max(0, Math.floor(rawCount));
+    if (count <= 0) continue;
+    const knownTotal = knownTotals.get(id);
+    const length = Math.min(
+      MAX_CHALLENGE_CHECKLIST_STEPS,
+      Math.max(1, knownTotal ?? count),
+    );
+    checklists[id] = Array.from({length}, (_, index) => index < count);
+  }
+  return checklists;
+}
+
 /**
  * Pure, safe state migration so profiles saved under earlier versions upgrade
  * automatically without losing user-entered amounts, transactions, or settings.
@@ -449,16 +510,11 @@ export function migrateAppState(raw: unknown): AppState | null {
     ...(Array.isArray(record.dismissedRecurringKeys)
       ? {dismissedRecurringKeys: sanitizeDismissedRecurringKeys(record.dismissedRecurringKeys)}
       : {}),
-    challengeProgress:
-      record.challengeProgress &&
-      typeof record.challengeProgress === 'object' &&
-      !Array.isArray(record.challengeProgress)
-        ? Object.fromEntries(
-            Object.entries(record.challengeProgress).filter(
-              ([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0,
-            ),
-          )
-        : {},
+    challengeProgress: sanitizeChallengeProgress(record.challengeProgress),
+    challengeChecklists: migrateChallengeChecklists(
+      record.challengeChecklists,
+      sanitizeChallengeProgress(record.challengeProgress),
+    ),
     completedMicroMissions: Array.isArray(record.completedMicroMissions)
       ? record.completedMicroMissions.filter((x): x is string => typeof x === 'string' && x.length > 0)
       : [],
@@ -676,6 +732,7 @@ export const storageRepository: FinanceStorageRepository = {
       persistenceRequested = true;
       void requestPersistentStorage();
     }
+    const safeChallengeProgress = sanitizeChallengeProgress(state.challengeProgress);
     const nextState: AppState = {
       ...state,
       schemaVersion: 3,
@@ -683,6 +740,11 @@ export const storageRepository: FinanceStorageRepository = {
         ...withSanitizedAvatar(state.profile),
         showFloatingTutor: state.profile.showFloatingTutor !== false,
       },
+      challengeProgress: safeChallengeProgress,
+      challengeChecklists: migrateChallengeChecklists(
+        state.challengeChecklists,
+        safeChallengeProgress,
+      ),
       lastUpdatedIso: new Date().toISOString(),
     };
     if (hasIndexedDb()) {
@@ -726,11 +788,20 @@ export const storageRepository: FinanceStorageRepository = {
   },
 
   exportJson(state: AppState): string {
+    const safeChallengeProgress = sanitizeChallengeProgress(state.challengeProgress);
     const sanitized = {
       exportedAt: new Date().toISOString(),
       schemaVersion: '3.0',
       note: 'FinMentor backup copy. No raw bank files or bank credentials are stored.',
-      data: {...state, profile: withSanitizedAvatar(state.profile)},
+      data: {
+        ...state,
+        profile: withSanitizedAvatar(state.profile),
+        challengeProgress: safeChallengeProgress,
+        challengeChecklists: migrateChallengeChecklists(
+          state.challengeChecklists,
+          safeChallengeProgress,
+        ),
+      },
     };
     return JSON.stringify(sanitized, null, 2);
   },

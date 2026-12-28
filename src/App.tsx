@@ -31,6 +31,7 @@ import type {
 } from './types/finance';
 import {UI_COPY, getProfileDisplayName, getRoleDisplayLabel} from './services/i18nService';
 import {createBlankState, PERSONA_PRESETS, type PersonaPreset} from './services/personasData';
+import {CHALLENGES_CATALOG, getChallengeStepChecks} from './services/connectorRegistry';
 import {
   COUNTRY_PAYROLL_PRESETS,
   COUNTRY_PRESET_ORDER,
@@ -1149,13 +1150,28 @@ export default function App() {
     });
   };
 
-  const handleAdvanceChallenge = (id: string, maxSteps: number) => {
-    const cur = appState.challengeProgress[id] ?? 0;
+  const handleToggleChallengeStep = (challengeId: string, stepIndex: number) => {
+    const challenge = CHALLENGES_CATALOG.find((item) => item.id === challengeId);
+    if (!challenge) return;
+    const currentChecks = getChallengeStepChecks(
+      challenge,
+      appState.challengeChecklists,
+      appState.challengeProgress,
+    );
+    if (stepIndex < 0 || stepIndex >= currentChecks.length) return;
+    const nextChecks = currentChecks.map((checked, index) =>
+      index === stepIndex ? !checked : checked,
+    );
+    const completedCount = nextChecks.filter(Boolean).length;
     persistState({
       ...appState,
+      challengeChecklists: {
+        ...(appState.challengeChecklists ?? {}),
+        [challengeId]: nextChecks,
+      },
       challengeProgress: {
         ...appState.challengeProgress,
-        [id]: Math.min(maxSteps, cur + 1),
+        [challengeId]: completedCount,
       },
     });
   };
@@ -1935,6 +1951,8 @@ export default function App() {
                     state={appState}
                     onAddDebt={handleAddDebt}
                     onDeleteDebt={handleDeleteDebt}
+                    onNavigate={setActiveTab}
+                    onAskTutor={handleAskTutor}
                   />
                 )}
 
@@ -1971,7 +1989,8 @@ export default function App() {
                 {activeTab === 'hub' && (
                   <ChallengesHubView
                     state={appState}
-                    onAdvanceChallenge={handleAdvanceChallenge}
+                    onToggleChallengeStep={handleToggleChallengeStep}
+                    onNavigate={setActiveTab}
                   />
                 )}
 
