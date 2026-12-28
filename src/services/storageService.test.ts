@@ -3,15 +3,19 @@ import assert from 'node:assert/strict';
 import {
   MAX_AVATAR_DATA_URL_LENGTH,
   MAX_BACKUP_BYTES,
+  MAX_CHALLENGE_CHECKLIST_STEPS,
   MAX_SNAPSHOTS,
   StoragePersistenceError,
   migrateAppState,
+  migrateChallengeChecklists,
   clearSetupDraft,
   hasSetupDraft,
   parseBackupJson,
   readSetupDraft,
   requestPersistentStorage,
   sanitizeAvatarDataUrl,
+  sanitizeChallengeChecklists,
+  sanitizeChallengeProgress,
   saveSetupDraft,
   storageRepository,
 } from './storageService';
@@ -98,7 +102,109 @@ describe('storageService: hardening, backup & snapshots', () => {
     const m = migrateAppState(raw)!;
     assert.deepEqual(m.transactions.map((t) => [t.id, t.category]), [['ok', 'micro_leak']]);
     assert.deepEqual(m.challengeProgress, {a: 2});
+    assert.deepEqual(m.challengeChecklists, {
+      chal_ant_15: [true, false, false],
+      chal_stream_rotate: [true, false],
+      a: [true, true],
+    });
     assert.deepEqual(m.completedMicroMissions, ['m1']);
+  });
+
+  it('sanitizes manual challenge checklists and caps step count', () => {
+    assert.deepEqual(sanitizeChallengeProgress({chal_ant_15: 2, bad: -1, nan: Number.NaN}), {
+      chal_ant_15: 2,
+    });
+    assert.deepEqual(
+      sanitizeChallengeChecklists({
+        ['__proto__']: [true],
+        constructor: [true],
+        prototype: [true],
+        'bad key': [true],
+        empty: [],
+        mixed: [true, 'true', 1, false, null],
+        long: Array.from({length: MAX_CHALLENGE_CHECKLIST_STEPS + 4}, (_, index) => index % 2 === 0),
+        notArray: {0: true},
+      }),
+      {
+        mixed: [true, false, false, false, false],
+        long: Array.from({length: MAX_CHALLENGE_CHECKLIST_STEPS}, (_, index) => index % 2 === 0),
+      },
+    );
+    assert.deepEqual(
+      sanitizeChallengeProgress({
+        ['__proto__']: 2,
+        ['constructor']: 1,
+        valid_id: 2,
+      }),
+      {valid_id: 2},
+    );
+  });
+
+  it('migrates legacy numeric challenge progress into checklist steps safely', () => {
+    const migrated = migrateChallengeChecklists(undefined, {
+      chal_ant_15: 2,
+      chal_stream_rotate: 9,
+      custom_id: 3,
+      ignored: 0,
+    });
+    assert.deepEqual(migrated.chal_ant_15, [true, true, false]);
+    assert.deepEqual(migrated.chal_stream_rotate, [true, true]);
+    assert.deepEqual(migrated.custom_id, [true, true, true]);
+    assert.equal('ignored' in migrated, false);
+
+    const preserved = migrateChallengeChecklists(
+      {chal_ant_15: [false, true, true, false]},
+      {chal_ant_15: 0},
+    );
+    assert.deepEqual(preserved.chal_ant_15, [false, true, true, false]);
+
+    const raw = baseState() as unknown as Record<string, unknown>;
+    delete raw.challengeChecklists;
+    raw.challengeProgress = {chal_ant_15: 2, bad: -5, nan: Number.NaN};
+    raw.challengeChecklists = undefined;
+    const state = migrateAppState(raw)!;
+    assert.deepEqual(state.challengeProgress, {chal_ant_15: 2});
+    assert.deepEqual(state.challengeChecklists, {chal_ant_15: [true, true, false]});
+
+    const withSaved = baseState() as unknown as Record<string, unknown>;
+    withSaved.challengeProgress = {chal_ant_15: 0};
+    withSaved.challengeChecklists = {
+      chal_ant_15: [false, true, false],
+      'invalid key': [true],
+      short: [true, 'yes'],
+    };
+    const migratedSaved = migrateAppState(withSaved)!;
+    assert.deepEqual(migratedSaved.challengeChecklists, {
+      chal_ant_15: [false, true, false],
+      short: [true, false],
+    });
+  });
+
+  it('sanitizes challenge progress and checklists before saving and exporting', async () => {
+    const store = fakeWindow();
+    const state = baseState();
+    state.challengeProgress = {
+      chal_ant_15: 1,
+      bad: -1,
+      ['__proto__']: 2,
+    } as Record<string, number>;
+    state.challengeChecklists = {
+      chal_ant_15: [true, 'yes', false] as unknown as boolean[],
+      ['__proto__']: [true],
+      ['bad key']: [true],
+    };
+    await storageRepository.saveState(state);
+    const persisted = JSON.parse(store.get('finmentor_state_v1') ?? '{}') as AppState;
+    assert.deepEqual(persisted.challengeProgress, {chal_ant_15: 1});
+    assert.deepEqual(persisted.challengeChecklists, {chal_ant_15: [true, false, false]});
+
+    const exported = JSON.parse(storageRepository.exportJson(state)) as {
+      data?: AppState;
+    };
+    assert.deepEqual(exported.data?.challengeProgress, {chal_ant_15: 1});
+    assert.deepEqual(exported.data?.challengeChecklists, {
+      chal_ant_15: [true, false, false],
+    });
   });
 
   it('sanitizes optional envelopes, savings goals, and dismissed recurring keys', () => {

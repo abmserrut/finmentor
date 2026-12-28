@@ -1,6 +1,22 @@
-import React, {useState} from 'react';
-import {AlertOctagon, CheckCircle2, Lock, Plus, ShieldCheck, Trash2} from 'lucide-react';
-import type {AppState, DebtAccount} from '../types/finance';
+import React, {useEffect, useState} from 'react';
+import {
+  AlertOctagon,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Lock,
+  MessageSquareText,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import type {
+  AppState,
+  DebtAccount,
+  LanguageCode,
+  LocalizedText,
+  WorkspaceTab,
+} from '../types/finance';
 import {
   computeBudgetSummary,
   computeInvestmentLadder,
@@ -12,18 +28,122 @@ import {
   REGION_CONFIGS,
   formatCurrency,
   getDebtDisplayLabel,
+  type RegionalAlternative,
 } from '../services/i18nService';
 
 interface SimulatorEmpowermentViewProps {
   state: AppState;
   onAddDebt: (debt: DebtAccount) => void;
   onDeleteDebt: (id: string) => void;
+  onNavigate: (tab: WorkspaceTab) => void;
+  onAskTutor: (prompt: string) => void;
+}
+
+type LadderStageNumber = 1 | 2 | 3 | 4;
+type LadderActionTarget = WorkspaceTab | 'debt';
+
+interface LadderAction {
+  target: LadderActionTarget;
+  label: string;
+}
+
+interface AlternativeDetailCopy {
+  bestFor: LocalizedText;
+  riskLiquidity: LocalizedText;
+  whatToVerify: LocalizedText;
+}
+
+const ALTERNATIVE_DETAILS: Record<RegionalAlternative['category'], AlternativeDetailCopy> = {
+  checking_zero: {
+    bestFor: {
+      es: 'Gastos del día a día y del mes en curso, no ahorro a largo plazo.',
+      en: 'Everyday bills and this month’s spending, not long-term savings.',
+    },
+    riskLiquidity: {
+      es: 'Muy líquido y con bajo riesgo de perder el saldo, pero la inflación reduce el poder de compra.',
+      en: 'Very liquid and low risk of losing the balance, but inflation erodes purchasing power.',
+    },
+    whatToVerify: {
+      es: 'Revisa comisiones mensuales, requisitos de saldo y si los depósitos están asegurados.',
+      en: 'Check monthly maintenance fees, balance requirements, and whether deposits are insured.',
+    },
+  },
+  high_yield: {
+    bestFor: {
+      es: 'Fondo de emergencia y metas que podrías necesitar en 1 a 3 años.',
+      en: 'Emergency fund and goals you may need in 1 to 3 years.',
+    },
+    riskLiquidity: {
+      es: 'Acceso rápido y riesgo bajo cuando la institución está regulada y los depósitos están asegurados.',
+      en: 'Fast access and low risk when the institution is regulated and deposits are insured.',
+    },
+    whatToVerify: {
+      es: 'Confirma el límite del seguro de depósito, los retiros y las reglas de saldo mínimo.',
+      en: 'Confirm the deposit insurance limit, withdrawal rules, and minimum balance requirements.',
+    },
+  },
+  sovereign_bonds: {
+    bestFor: {
+      es: 'Reserva de impuestos y dinero que no tocarás en 3 a 24 meses.',
+      en: 'Tax reserves and money you will not touch for 3 to 24 months.',
+    },
+    riskLiquidity: {
+      es: 'Bajo riesgo de crédito si lo mantienes hasta el vencimiento; vender antes puede perder valor y las tasas cambian con el mercado.',
+      en: 'Low credit risk if held to maturity; selling early can lose value and rates move with the market.',
+    },
+    whatToVerify: {
+      es: 'Confirma la fecha de vencimiento, cómo vender antes y los costos oficiales de compra.',
+      en: 'Confirm the maturity date, how to sell early, and official purchase costs.',
+    },
+  },
+  index_etf: {
+    bestFor: {
+      es: 'Metas a 5 años o más, después de tener estables los pasos 1 a 3.',
+      en: 'Long-term goals of 5 years or more, after steps 1 to 3 are steady.',
+    },
+    riskLiquidity: {
+      es: 'Alta volatilidad a corto plazo; las acciones pueden caer 20% a 50% en años malos, aunque son fáciles de vender.',
+      en: 'High short-term volatility; shares can fall 20% to 50% in bad years, though they are easy to sell.',
+    },
+    whatToVerify: {
+      es: 'Compara la comisión anual, el índice que replica y si el proveedor está registrado localmente.',
+      en: 'Compare annual fees, the index tracked, and whether the provider is registered locally.',
+    },
+  },
+  btc_satellite: {
+    bestFor: {
+      es: 'Solo una porción educativa opcional, nunca el fondo de emergencia ni dinero que necesites pronto.',
+      en: 'Optional educational slice only, never emergency cash or money you need soon.',
+    },
+    riskLiquidity: {
+      es: 'Volatilidad muy alta y caídas posibles del 50% o más; el valor puede moverse rápido cada día.',
+      en: 'Very high volatility and possible 50% or larger drops; value can swing fast every day.',
+    },
+    whatToVerify: {
+      es: 'Verifica el intercambio o custodio, las reglas de retiro, las comisiones y los impuestos locales antes de comprar.',
+      en: 'Verify the exchange or custodian, withdrawal rules, fees, and local taxes before buying.',
+    },
+  },
+};
+
+const withPeriod = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+function buildAlternativePrompt(
+  alt: RegionalAlternative,
+  regionShortLabel: LocalizedText,
+  lang: LanguageCode,
+): string {
+  return lang === 'es'
+    ? `Ayúdame a entender esta opción en ${regionShortLabel.es}: ${alt.name.es}. Rendimiento típico: ${alt.typicalYield.es}. Quiero saber para qué sirve, sus riesgos y qué debo verificar antes de usarla.`
+    : `Help me understand this option in ${regionShortLabel.en}: ${alt.name.en}. Typical benchmark: ${alt.typicalYield.en}. I want to know what it is best for, its risks, and what I should verify before using it.`;
 }
 
 export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> = ({
   state,
   onAddDebt,
   onDeleteDebt,
+  onNavigate,
+  onAskTutor,
 }) => {
   const {profile, transactions, debts, subscriptions} = state;
   const lang = profile.language;
@@ -63,6 +183,17 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
   const [newDebtBal, setNewDebtBal] = useState('');
   const [newDebtApr, setNewDebtApr] = useState('24');
   const [newDebtMin, setNewDebtMin] = useState('60');
+  const [selectedStage, setSelectedStage] = useState<LadderStageNumber>(ladder.currentStage);
+  const [expandedAlternative, setExpandedAlternative] = useState<string | null>(null);
+  const [debtFocusRequest, setDebtFocusRequest] = useState(0);
+
+  useEffect(() => {
+    if (debtFocusRequest === 0) return;
+    const heading = document.getElementById('debt-checkup-heading');
+    if (!heading) return;
+    heading.scrollIntoView({behavior: 'smooth', block: 'start'});
+    heading.focus({preventScroll: true});
+  }, [debtFocusRequest, simulatorView]);
 
   const avalancheRes = simulateDebtPayoff(debts, extraDebtPayment, 'avalanche');
   const snowballRes = simulateDebtPayoff(debts, extraDebtPayment, 'snowball');
@@ -145,6 +276,236 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
 
   const perMonthSuffix = lang === 'es' ? '/mes' : '/mo';
   const yearsUnit = lang === 'es' ? 'años' : 'years';
+
+  const essentialsRecorded = summary.essentialsTotal > 0;
+  const savingsRecorded = profile.liquidSavings > 0;
+  const stage4Inactive = ladder.btcSatelliteMaxAmount <= 0;
+
+  const stageTitles: Record<LadderStageNumber, string> = {
+    1: lang === 'es' ? 'Paso 1: 1 mes de respaldo + deuda cara' : 'Step 1: 1-month buffer & costly debt',
+    2: lang === 'es' ? 'Paso 2: Fondo de 3 a 6 meses' : 'Step 2: 3 to 6 month emergency fund',
+    3: lang === 'es' ? 'Paso 3: Fondos indexados de bajo costo' : 'Step 3: Low-fee broad index funds',
+    4: lang === 'es' ? 'Paso 4: Porción opcional (1% a 5%)' : 'Step 4: Optional slice (1% to 5% cap)',
+  };
+
+  const stageSummaries: Record<LadderStageNumber, string> = {
+    1:
+      lang === 'es'
+        ? 'Baja primero tarjetas sobre 12% de interés anual antes de invertir con riesgo.'
+        : 'Pay down debt above 12% yearly interest first. No safe option beats 24% interest.',
+    2:
+      lang === 'es'
+        ? 'Cuenta de ahorro remunerada, cooperativa o bonos del Estado disponibles.'
+        : 'High-yield savings or government bills without stock-market swings.',
+    3:
+      lang === 'es'
+        ? `0.05% vs. 2% de comisión bancaria ahorra ${formatCurrency(ladder.feeDragSaved20Yr, curr, true)} en 20 años.`
+        : `0.05% vs. 2% bank fee saves ${formatCurrency(ladder.feeDragSaved20Yr, curr, true)} over 20 years.`,
+    4: stage4Inactive
+      ? lang === 'es'
+        ? 'Aún no aplica: completa primero los pasos 1 a 3.'
+        : 'Not active yet: build steps 1 to 3 first.'
+      : lang === 'es'
+        ? `Prueba de caída del 50% en Bitcoin: tope ${formatCurrency(ladder.btcSatelliteMaxAmount, curr, true)} (podría perder ${formatCurrency(ladder.btcStressTestLoss50Pct, curr, true)} en una caída).`
+        : `Bitcoin 50% drop check: 5% cap = ${formatCurrency(ladder.btcSatelliteMaxAmount, curr, true)} (could lose ${formatCurrency(ladder.btcStressTestLoss50Pct, curr, true)} in a 50% drop).`,
+  };
+
+  const stagePurposes: Record<LadderStageNumber, string> = {
+    1:
+      lang === 'es'
+        ? 'Proteger primero tu vida básica: un colchón inicial de 1 mes de gastos esenciales y cero deuda cara antes de asumir riesgo de inversión.'
+        : 'Protect your basic life first: a starter cushion for 1 month of essentials and no costly debt before taking investing risk.',
+    2:
+      lang === 'es'
+        ? 'Ampliar tu fondo de emergencia hasta cubrir de 3 a 6 meses de gastos esenciales en un lugar seguro y disponible.'
+        : 'Grow your emergency fund to cover 3 to 6 months of essential expenses in a safe, accessible place.',
+    3:
+      lang === 'es'
+        ? 'Con dinero que no necesitarás en 5 años o más, aprender cómo los fondos indexados amplios de bajo costo reducen comisiones.'
+        : 'With money you will not need for 5 years or more, learn how low-cost broad index funds reduce fees.',
+    4:
+      lang === 'es'
+        ? 'Revisión educativa opcional: si consideras una porción muy pequeña en Bitcoin, limítala al 1% a 5% de tu ahorro y simula una caída del 50%.'
+        : 'Optional educational check: if you consider a very small Bitcoin slice, cap it at 1% to 5% of savings and simulate a 50% drop.',
+  };
+
+  const essentialsStatus = essentialsRecorded
+    ? `${formatCurrency(summary.essentialsTotal, curr)}${perMonthSuffix}`
+    : lang === 'es'
+      ? 'Faltan: agrega vivienda, supermercado y transporte esencial.'
+      : 'Missing: add housing, groceries, and essential transport.';
+
+  const savingsStatus = !savingsRecorded
+    ? lang === 'es'
+      ? `${formatCurrency(0, curr)} ahorrado. Aún no hay respaldo registrado.`
+      : `${formatCurrency(0, curr)} saved. No buffer recorded yet.`
+    : ladder.emergencyMonths === null
+      ? lang === 'es'
+        ? `${formatCurrency(profile.liquidSavings, curr)} ahorrados. Agrega esenciales para medir meses cubiertos.`
+        : `${formatCurrency(profile.liquidSavings, curr)} saved. Add essentials to measure months covered.`
+      : lang === 'es'
+        ? `${formatCurrency(profile.liquidSavings, curr)} ahorrados = ${ladder.emergencyMonths.toFixed(1)} meses cubiertos.`
+        : `${formatCurrency(profile.liquidSavings, curr)} saved = ${ladder.emergencyMonths.toFixed(1)} months covered.`;
+
+  const debtStatus =
+    ladder.highInterestDebtTotal > 0
+      ? lang === 'es'
+        ? `${formatCurrency(ladder.highInterestDebtTotal, curr)} en deuda con 12%+ de interés anual.`
+        : `${formatCurrency(ladder.highInterestDebtTotal, curr)} in debt at 12%+ annual interest.`
+      : lang === 'es'
+        ? `${formatCurrency(0, curr)} en deuda con 12%+ de interés anual.`
+        : `${formatCurrency(0, curr)} in debt at 12%+ annual interest.`;
+
+  const debtAction: LadderAction = {
+    target: 'debt',
+    label: lang === 'es' ? 'Revisar deuda cara' : 'Review costly debt',
+  };
+  const ledgerAction: LadderAction = {
+    target: 'ledger',
+    label: lang === 'es' ? 'Abrir Movimientos' : 'Open Activity',
+  };
+  const overviewAction: LadderAction = {
+    target: 'overview',
+    label: lang === 'es' ? 'Abrir Mi plan' : 'Open My plan',
+  };
+  const teacherAction: LadderAction = {
+    target: 'teacher',
+    label: lang === 'es' ? 'Consultar al Tutor' : 'Ask the Tutor',
+  };
+
+  const getFoundationAction = (): LadderAction => {
+    if (ladder.highInterestDebtTotal >= 50) return debtAction;
+    if (!essentialsRecorded) return ledgerAction;
+    if (!savingsRecorded) return overviewAction;
+    return overviewAction;
+  };
+
+  const getStageAction = (stage: LadderStageNumber): LadderAction => {
+    if (stage === 1) {
+      if (ladder.highInterestDebtTotal >= 50) return debtAction;
+      if (!essentialsRecorded) return ledgerAction;
+      return overviewAction;
+    }
+    if (stage === 2) {
+      if (
+        ladder.highInterestDebtTotal >= 50 ||
+        !essentialsRecorded ||
+        ladder.emergencyMonths === null ||
+        ladder.emergencyMonths < 1
+      ) {
+        return getFoundationAction();
+      }
+      return overviewAction;
+    }
+    if (stage === 3) {
+      if (profile.mode === 'launchpad') return overviewAction;
+      if (!ladder.stages[2]?.unlocked) return getFoundationAction();
+      return teacherAction;
+    }
+    if (stage4Inactive || profile.mode === 'senior') return getFoundationAction();
+    if (!ladder.stages[3]?.unlocked) return getFoundationAction();
+    return teacherAction;
+  };
+
+  const getStageStatus = (stage: LadderStageNumber): string => {
+    const months = ladder.emergencyMonths;
+    if (stage === 1) {
+      if (ladder.highInterestDebtTotal >= 50) {
+        return lang === 'es'
+          ? `Baja primero la deuda cara de ${formatCurrency(ladder.highInterestDebtTotal, curr)} al 12% o más antes de invertir con riesgo.`
+          : `Pay down the ${formatCurrency(ladder.highInterestDebtTotal, curr)} in high-interest debt at 12% or more before taking investing risk.`;
+      }
+      if (!essentialsRecorded) {
+        return lang === 'es'
+          ? 'Faltan tus gastos esenciales para medir el colchón de 1 mes.'
+          : 'Your essential expenses are missing, so the 1-month buffer cannot be measured yet.';
+      }
+      if (!savingsRecorded) {
+        return lang === 'es'
+          ? `Tu ahorro registrado es ${formatCurrency(0, curr)}. Empieza con una meta pequeña en Mi plan.`
+          : `Your recorded savings are ${formatCurrency(0, curr)}. Start with a small goal in My plan.`;
+      }
+      if (months !== null && months < 1) {
+        return lang === 'es'
+          ? `Cubres ${months.toFixed(1)} de 1 mes de esenciales. Sigue apartando poco a poco.`
+          : `You cover ${months.toFixed(1)} of 1 month of essentials. Keep setting aside a little at a time.`;
+      }
+      return lang === 'es'
+        ? 'Paso 1 listo: cubres al menos 1 mes de esenciales y no tienes deuda cara pendiente.'
+        : 'Step 1 ready: you cover at least 1 month of essentials and have no high-interest debt pending.';
+    }
+    if (stage === 2) {
+      if (
+        ladder.highInterestDebtTotal >= 50 ||
+        !essentialsRecorded ||
+        months === null ||
+        months < 1
+      ) {
+        return lang === 'es'
+          ? 'Primero completa el Paso 1: colchón de 1 mes y deuda cara bajo control.'
+          : 'First complete Step 1: a 1-month buffer and high-interest debt under control.';
+      }
+      if (months < 3) {
+        return lang === 'es'
+          ? `Cubres ${months.toFixed(1)} de 3 meses. Sigue sumando a tu fondo de emergencia.`
+          : `You cover ${months.toFixed(1)} of 3 months. Keep adding to your emergency fund.`;
+      }
+      if (months < 6) {
+        return lang === 'es'
+          ? `Cubres ${months.toFixed(1)} meses. Ya cumpliste los 3 meses mínimos; llegar a 6 suma más calma.`
+          : `You cover ${months.toFixed(1)} months. You met the 3-month minimum; reaching 6 adds more calm.`;
+      }
+      return lang === 'es'
+        ? `Cubres ${months.toFixed(1)} meses de esenciales, dentro del rango de 3 a 6 meses.`
+        : `You cover ${months.toFixed(1)} months of essentials, within the 3 to 6 month range.`;
+    }
+    if (stage === 3) {
+      if (profile.mode === 'launchpad') {
+        return lang === 'es'
+          ? 'El Paso 3 está en pausa en el perfil de reinicio hasta estabilizar ingresos y los pasos 1 y 2.'
+          : 'Step 3 is paused for the fresh-start profile until income and Steps 1 and 2 are steady.';
+      }
+      if (!ladder.stages[2]?.unlocked) {
+        return lang === 'es'
+          ? 'Primero completa los pasos 1 y 2: 3 meses de fondo de emergencia y deuda cara bajo control.'
+          : 'First complete Steps 1 and 2: a 3-month emergency fund and high-interest debt under control.';
+      }
+      return lang === 'es'
+        ? 'Pasos 1 y 2 listos. Con dinero que no usarás en 5 años o más, compara fondos indexados amplios de bajo costo.'
+        : 'Steps 1 and 2 ready. With money you will not need for 5 years or more, compare low-cost broad index funds.';
+    }
+    if (stage4Inactive) {
+      return lang === 'es'
+        ? 'Aún no aplica: completa primero los pasos 1 a 3.'
+        : 'Not active yet: build steps 1 to 3 first.';
+    }
+    if (profile.mode === 'senior') {
+      return lang === 'es'
+        ? 'En perfiles de cuidado de ahorros, esta porción opcional no es una prioridad.'
+        : 'For capital-preservation profiles, this optional slice is not a priority.';
+    }
+    if (!ladder.stages[3]?.unlocked) {
+      return lang === 'es'
+        ? 'Completa primero los pasos 1 a 3 y un colchón de 6 meses antes de considerar esta porción opcional.'
+        : 'First complete Steps 1 to 3 and a 6-month cushion before considering this optional slice.';
+    }
+    return lang === 'es'
+      ? `Con un tope educativo del 5% (${formatCurrency(ladder.btcSatelliteMaxAmount, curr)}), una caída del 50% sería ${formatCurrency(ladder.btcStressTestLoss50Pct, curr)}.`
+      : `With an educational 5% cap (${formatCurrency(ladder.btcSatelliteMaxAmount, curr)}), a 50% drop would be ${formatCurrency(ladder.btcStressTestLoss50Pct, curr)}.`;
+  };
+
+  const selectedStageData = ladder.stages.find((stage) => stage.stage === selectedStage);
+  const selectedStageAction = getStageAction(selectedStage);
+  const selectedStageStatus = getStageStatus(selectedStage);
+
+  const handleLadderAction = (action: LadderAction) => {
+    if (action.target === 'debt') {
+      setSimulatorView('everyday');
+      setDebtFocusRequest((request) => request + 1);
+      return;
+    }
+    onNavigate(action.target);
+  };
 
   return (
     <div className="space-y-6">
@@ -345,7 +706,11 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-lg font-semibold">
+            <h2
+              id="debt-checkup-heading"
+              tabIndex={-1}
+              className="scroll-mt-24 font-display text-lg font-semibold focus:outline-none"
+            >
               {lang === 'es'
                 ? 'Radiografía de deudas e intereses'
                 : 'Debt checkup & hidden interest'}
@@ -742,65 +1107,114 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
           </span>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              stage: 1,
-              title: lang === 'es' ? 'Paso 1: 1 mes de respaldo + deuda cara' : 'Step 1: 1-month buffer & costly debt',
-              desc:
-                lang === 'es'
-                  ? 'Baja primero tarjetas sobre 12% de interés anual antes de invertir con riesgo.'
-                  : 'Pay down debt above 12% yearly interest first. No safe option beats 24% interest.',
-            },
-            {
-              stage: 2,
-              title: lang === 'es' ? 'Paso 2: Fondo de 3 a 6 meses' : 'Step 2: 3 to 6 month emergency fund',
-              desc:
-                lang === 'es'
-                  ? 'Cuenta de ahorro remunerada, cooperativa o bonos del Estado disponibles.'
-                  : 'High-yield savings or government bills without stock-market swings.',
-            },
-            {
-              stage: 3,
-              title: lang === 'es' ? 'Paso 3: Fondos indexados de bajo costo' : 'Step 3: Low-fee broad index funds',
-              desc:
-                lang === 'es'
-                  ? `0.05% vs. 2% de comisión bancaria ahorra ${formatCurrency(ladder.feeDragSaved20Yr, curr, true)} en 20 años.`
-                  : `0.05% vs. 2% bank fee saves ${formatCurrency(ladder.feeDragSaved20Yr, curr, true)} over 20 years.`,
-            },
-            {
-              stage: 4,
-              title: lang === 'es' ? 'Paso 4: Porción opcional (1% a 5%)' : 'Step 4: Optional slice (1% to 5% cap)',
-              desc:
-                lang === 'es'
-                  ? `Prueba de caída del 50% en Bitcoin: tope ${formatCurrency(ladder.btcSatelliteMaxAmount, curr, true)} (bajaría -${formatCurrency(ladder.btcStressTestLoss50Pct, curr, true)}).`
-                  : `Bitcoin 50% drop check: 5% cap = ${formatCurrency(ladder.btcSatelliteMaxAmount, curr, true)} (could drop -${formatCurrency(ladder.btcStressTestLoss50Pct, curr, true)}).`,
-            },
-          ].map((item, idx) => {
-            const st = ladder.stages[idx];
+        <div
+          role="group"
+          aria-label={lang === 'es' ? 'Pasos de la escalera de inversión' : 'Investment ladder steps'}
+          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {ladder.stages.map((stageData) => {
+            const stage = stageData.stage;
+            const selected = selectedStage === stage;
             return (
-              <div
-                key={item.stage}
-                className={`flex h-full flex-col justify-between rounded-xl border p-4 ${
-                  st.isCurrent
-                    ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)]/50'
-                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)]'
+              <button
+                key={stage}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setSelectedStage(stage)}
+                className={`flex h-full min-h-[44px] min-w-0 flex-col items-start rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${
+                  selected
+                    ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] ring-1 ring-[var(--accent-emerald)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--accent-emerald)]/60 hover:bg-[var(--bg-subtle)]/60'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-xs font-semibold">
-                  <span>{item.title}</span>
-                  {st.unlocked ? (
+                <span className="flex w-full items-start justify-between gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <span className="min-w-0 break-words">{stageTitles[stage]}</span>
+                  {stageData.unlocked ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
                   ) : (
                     <Lock className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                   )}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {item.desc}
-                </p>
-              </div>
+                </span>
+                <span className="mt-2 block text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {stageSummaries[stage]}
+                </span>
+                {stageData.isCurrent && (
+                  <span className="mt-3 inline-flex rounded-full border border-[var(--accent-emerald)]/40 bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-emerald)]">
+                    {lang === 'es' ? 'Enfoque actual' : 'Current focus'}
+                  </span>
+                )}
+              </button>
             );
           })}
+        </div>
+
+        <div
+          className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+          aria-live="polite"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-[var(--accent-emerald)]">
+                {lang === 'es' ? `Detalle del paso ${selectedStage}` : `Step ${selectedStage} details`}
+              </p>
+              <h3 className="mt-0.5 font-display text-base font-semibold break-words">
+                {stageTitles[selectedStage]}
+              </h3>
+            </div>
+            {selectedStageData?.isCurrent && (
+              <span className="inline-flex rounded-full bg-[var(--accent-emerald-soft)] px-2.5 py-1 text-[10px] font-semibold text-[var(--accent-emerald)]">
+                {lang === 'es' ? 'Tu enfoque actual' : 'Your current focus'}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {stagePurposes[selectedStage]}
+          </p>
+
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            <div className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                {lang === 'es' ? 'Gastos esenciales' : 'Essential expenses'}
+              </p>
+              <p className="mt-1 text-xs font-semibold break-words text-[var(--text-primary)]">
+                {essentialsStatus}
+              </p>
+            </div>
+            <div className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                {lang === 'es' ? 'Ahorro y meses cubiertos' : 'Savings and months covered'}
+              </p>
+              <p className="mt-1 text-xs font-semibold break-words text-[var(--text-primary)]">
+                {savingsStatus}
+              </p>
+            </div>
+            <div className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">
+                {lang === 'es' ? 'Deuda cara (12%+ anual)' : 'High-interest debt (12%+ APR)'}
+              </p>
+              <p className="mt-1 text-xs font-semibold break-words text-[var(--text-primary)]">
+                {debtStatus}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-3 rounded-lg border border-[var(--accent-emerald)]/30 bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 text-xs leading-relaxed text-[var(--text-primary)]">
+              <span className="font-semibold">
+                {lang === 'es' ? 'Tu estatus: ' : 'Your status: '}
+              </span>
+              {selectedStageStatus}
+            </p>
+            <button
+              type="button"
+              onClick={() => handleLadderAction(selectedStageAction)}
+              className="fm-btn-gradient inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] sm:w-auto"
+            >
+              <span>{selectedStageAction.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </section>
 
@@ -833,23 +1247,91 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
           </div>
         </div>
 
-        <div className="mt-4 divide-y divide-[var(--border-hairline)]">
-          {regionCfg.alternatives.map((alt) => (
-            <div
-              key={alt.category}
-              className="grid gap-2 py-3 text-xs sm:grid-cols-12 sm:items-center"
-            >
-              <div className="sm:col-span-4">
-                <p className="font-semibold text-[var(--text-primary)]">{alt.name[lang]}</p>
+        <div className="mt-4 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)]">
+          {regionCfg.alternatives.map((alt) => {
+            const expanded = expandedAlternative === alt.category;
+            const detail = ALTERNATIVE_DETAILS[alt.category];
+            const panelId = `regional-alt-details-${alt.category}`;
+            return (
+              <div key={alt.category} className="min-w-0">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
+                  onClick={() =>
+                    setExpandedAlternative((current) =>
+                      current === alt.category ? null : alt.category,
+                    )
+                  }
+                  className={`flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-3 text-left transition-colors hover:bg-[var(--bg-canvas)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent-emerald)] ${
+                    expanded ? 'bg-[var(--bg-canvas)]' : ''
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-[var(--text-primary)] break-words">
+                      {alt.name[lang]}
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[11px] font-semibold tabular-nums text-[var(--accent-emerald)]">
+                      {alt.typicalYield[lang]}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform ${expanded ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {expanded && (
+                  <div
+                    id={panelId}
+                    className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-3 text-xs"
+                  >
+                    <dl className="space-y-2.5">
+                      <div className="min-w-0">
+                        <dt className="font-semibold text-[var(--text-primary)]">
+                          {lang === 'es' ? 'Ideal para' : 'Best for'}
+                        </dt>
+                        <dd className="mt-0.5 break-words leading-relaxed text-[var(--text-secondary)]">
+                          {detail.bestFor[lang]} {withPeriod(alt.educationalNote[lang])}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-semibold text-[var(--text-primary)]">
+                          {lang === 'es' ? 'Riesgo y liquidez' : 'Risk & liquidity'}
+                        </dt>
+                        <dd className="mt-0.5 break-words leading-relaxed text-[var(--text-secondary)]">
+                          {detail.riskLiquidity[lang]}
+                        </dd>
+                      </div>
+                      <div className="min-w-0">
+                        <dt className="font-semibold text-[var(--text-primary)]">
+                          {lang === 'es' ? 'Qué verificar' : 'What to verify'}
+                        </dt>
+                        <dd className="mt-0.5 break-words leading-relaxed text-[var(--text-secondary)]">
+                          <span className="block">{detail.whatToVerify[lang]}</span>
+                          <span className="mt-1 block">
+                            {lang === 'es' ? 'Costos a revisar: ' : 'Fee check: '}
+                            {withPeriod(alt.feeNote[lang])}
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAskTutor(buildAlternativePrompt(alt, regionCfg.shortLabel, lang))
+                      }
+                      className="fm-btn-secondary mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] sm:w-auto"
+                    >
+                      <MessageSquareText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {lang === 'es' ? 'Preguntar al Tutor sobre esto' : 'Ask Tutor about this'}
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="font-mono font-semibold tabular-nums text-[var(--accent-emerald)] sm:col-span-3">
-                {alt.typicalYield[lang]}
-              </div>
-              <div className="text-[var(--text-secondary)] sm:col-span-5">
-                <span>{alt.feeNote[lang]}</span> · <span>{alt.educationalNote[lang]}</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <p className="mt-4 flex items-center gap-1.5 border-t border-[var(--border-hairline)] pt-3 text-[11px] text-[var(--text-muted)]">

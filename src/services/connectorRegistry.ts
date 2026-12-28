@@ -184,8 +184,29 @@ export const CHALLENGES_CATALOG: ChallengeItem[] = [
     },
     durationDays: 15,
     estimatedImpactMonthly: 65,
+    actionTab: 'ledger',
+    steps: [
+      {
+        text: {
+          es: 'Revisa tus últimos 15 días en Movimientos y ubica 3 compras pequeñas repetidas.',
+          en: 'Review your last 15 days in Activity and spot 3 small repeated purchases.',
+        },
+      },
+      {
+        text: {
+          es: 'Decide cuáles 3 compras puedes pausar o reducir este mes.',
+          en: 'Decide which 3 purchases you can pause or reduce this month.',
+        },
+      },
+      {
+        text: {
+          es: 'Mueve esa cantidad a tu colchón de emergencia en Mi plan.',
+          en: 'Move that amount into your starter cushion in My plan.',
+        },
+      },
+    ],
     stepsTotal: 3,
-    stepsDone: 1,
+    stepsDone: 0,
   },
   {
     id: 'chal_stream_rotate',
@@ -199,8 +220,23 @@ export const CHALLENGES_CATALOG: ChallengeItem[] = [
     },
     durationDays: 30,
     estimatedImpactMonthly: 32,
+    actionTab: 'ledger',
+    steps: [
+      {
+        text: {
+          es: 'Revisa tus suscripciones activas y su próxima fecha de cobro en Movimientos.',
+          en: 'Review your active subscriptions and next billing dates in Activity.',
+        },
+      },
+      {
+        text: {
+          es: 'Pausa al menos una plataforma que casi no usas este mes.',
+          en: 'Pause at least one streaming service you rarely use this month.',
+        },
+      },
+    ],
     stepsTotal: 2,
-    stepsDone: 1,
+    stepsDone: 0,
   },
   {
     id: 'chal_biz_split',
@@ -214,10 +250,45 @@ export const CHALLENGES_CATALOG: ChallengeItem[] = [
     },
     durationDays: 14,
     estimatedImpactMonthly: 120,
+    actionTab: 'overview',
+    steps: [
+      {
+        text: {
+          es: 'Revisa tus ingresos independientes o de conducción del mes en Movimientos.',
+          en: 'Review this month’s freelance or driving income in Activity.',
+        },
+      },
+      {
+        text: {
+          es: 'Calcula el 15% para impuestos y mantenimiento con tus números reales.',
+          en: 'Calculate 15% for taxes and upkeep using your real numbers.',
+        },
+      },
+      {
+        text: {
+          es: 'Crea una meta de ahorro para esa reserva en Mi plan.',
+          en: 'Create a savings goal for that reserve in My plan.',
+        },
+      },
+    ],
     stepsTotal: 3,
     stepsDone: 0,
   },
 ];
+
+export function getChallengeStepChecks(
+  challenge: ChallengeItem,
+  checklists: Record<string, boolean[]> | undefined,
+  legacyProgress: Record<string, number> | undefined,
+): boolean[] {
+  const totalSteps = Math.max(1, challenge.steps.length || challenge.stepsTotal);
+  const saved = checklists?.[challenge.id];
+  if (Array.isArray(saved)) {
+    return Array.from({length: totalSteps}, (_, index) => saved[index] === true);
+  }
+  const legacyCount = Math.max(0, Math.floor(legacyProgress?.[challenge.id] ?? 0));
+  return Array.from({length: totalSteps}, (_, index) => index < legacyCount);
+}
 
 export interface LaunchpadMission {
   id: string;

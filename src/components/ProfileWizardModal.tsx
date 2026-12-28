@@ -378,6 +378,7 @@ export const ProfileWizardModal: React.FC<ProfileWizardModalProps> = ({
       debts: [],
       subscriptions: [],
       challengeProgress: {},
+      challengeChecklists: {},
       completedMicroMissions: [],
       lastUpdatedIso: new Date().toISOString(),
     };

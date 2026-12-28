@@ -188,7 +188,7 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
                 value={glossarySearch}
                 onChange={(event) => setGlossarySearch(event.target.value)}
                 placeholder={lang === 'es' ? 'Buscar término...' : 'Search term...'}
-                className="min-h-[40px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs sm:w-56"
+                className="min-h-[40px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] sm:w-56"
               />
             </div>
           </div>
@@ -243,7 +243,11 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
               {filteredGlossary.map((item) => {
                 const expanded = expandedGlossaryIds.has(item.id);
                 return (
-                  <article key={item.id} className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                  <article
+                    key={item.id}
+                    aria-labelledby={`learn-glossary-term-${item.id}`}
+                    className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--accent-emerald)]/60 focus-within:border-[var(--accent-emerald)] focus-within:ring-1 focus-within:ring-[var(--accent-emerald)]/30"
+                  >
                     <p className="text-[11px] font-medium text-[var(--text-muted)]">
                       {item.category === 'informal'
                         ? lang === 'es' ? 'Economía cotidiana' : 'Everyday finance'
@@ -253,15 +257,20 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
                             ? lang === 'es' ? 'Alternativas' : 'Alternatives'
                             : lang === 'es' ? 'Concepto clave' : 'Core concept'}
                     </p>
-                    <h3 className="mt-1 font-display text-base font-semibold">{item.term[lang]}</h3>
+                    <h3
+                      id={`learn-glossary-term-${item.id}`}
+                      className="mt-1 font-display text-base font-semibold break-words"
+                    >
+                      {item.term[lang]}
+                    </h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">{item.plainExplanation[lang]}</p>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       aria-expanded={expanded}
                       aria-controls={`learn-glossary-details-${item.id}`}
                       onClick={() => toggleId(item.id, setExpandedGlossaryIds)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 text-left text-xs font-semibold text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md text-left text-xs font-semibold text-[var(--accent-emerald)] underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                     >
                       <span>
                         {expanded
@@ -273,18 +282,18 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
                     <button
                       type="button"
                       onClick={() => onAskTutor(buildGlossaryQuestion(item, lang))}
-                      className="fm-btn-secondary shrink-0 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      className="fm-btn-secondary shrink-0 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                     >
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      {lang === 'es' ? 'Preguntar al Tutor' : 'Ask Tutor about this'}
+                      <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'es' ? 'Preguntar al Tutor' : 'Ask Tutor about this'}</span>
                     </button>
                     </div>
                     {expanded && (
-                      <div id={`learn-glossary-details-${item.id}`} className="mt-2 space-y-2 rounded-lg bg-[var(--bg-surface)] p-3">
+                      <div id={`learn-glossary-details-${item.id}`} className="mt-2 space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
                         {item.redFlag ? (
                           <p className="flex min-w-0 items-start gap-1.5 text-[11px] font-medium text-[var(--accent-terracotta)]">
                             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>{item.redFlag[lang]}</span>
+                            <span className="min-w-0 break-words">{item.redFlag[lang]}</span>
                           </p>
                         ) : (
                           <p className="text-[11px] text-[var(--text-muted)]">
@@ -314,7 +323,10 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
           {LEARNING_TIPS.map((tip) => {
             const expanded = expandedTipIds.has(tip.id);
             return (
-              <article key={tip.id} className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+              <article
+                key={tip.id}
+                className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 transition-colors hover:border-[var(--accent-emerald)]/60 focus-within:border-[var(--accent-emerald)] focus-within:ring-1 focus-within:ring-[var(--accent-emerald)]/30 sm:p-5"
+              >
                 <div className="flex items-start gap-3">
                   <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-ochre)]" aria-hidden="true" />
                   <div className="min-w-0">
@@ -328,7 +340,7 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
                     <button
                       type="button"
                       onClick={() => onAskTutor(tip.prompt[lang])}
-                      className="fm-btn-secondary mt-3 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      className="fm-btn-secondary mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
                       {lang === 'es' ? 'Preguntar al Tutor' : 'Ask the Tutor'}
@@ -339,7 +351,7 @@ export const LearnView: React.FC<LearnViewProps> = ({state, onAskTutor}) => {
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => toggleId(tip.id, setExpandedTipIds)}
-                  className="mt-3 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                  className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-md text-xs font-semibold text-[var(--accent-emerald)] underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                 >
                   {expanded
                     ? lang === 'es' ? 'Ver menos' : 'Show less'

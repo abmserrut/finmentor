@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -14,8 +15,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type {AppState, ConnectorItem, LanguageCode} from '../types/finance';
-import {CHALLENGES_CATALOG, CONNECTOR_REGISTRY} from '../services/connectorRegistry';
+import type {AppState, ConnectorItem, LanguageCode, WorkspaceTab} from '../types/finance';
+import {
+  CHALLENGES_CATALOG,
+  CONNECTOR_REGISTRY,
+  getChallengeStepChecks,
+} from '../services/connectorRegistry';
 import {UI_COPY, formatCurrency} from '../services/i18nService';
 import {
   MAX_BACKUP_BYTES,
@@ -36,11 +41,17 @@ import {Disclosure} from './ui/Disclosure';
 /* 1. CHALLENGES & FREE LEARNING RESOURCES */
 interface HubViewProps {
   state: AppState;
-  onAdvanceChallenge: (id: string, maxSteps: number) => void;
+  onToggleChallengeStep: (challengeId: string, stepIndex: number) => void;
+  onNavigate: (tab: WorkspaceTab) => void;
 }
 
-export const ChallengesHubView: React.FC<HubViewProps> = ({state, onAdvanceChallenge}) => {
+export const ChallengesHubView: React.FC<HubViewProps> = ({
+  state,
+  onToggleChallengeStep,
+  onNavigate,
+}) => {
   const {profile, challengeProgress} = state;
+  const challengeChecklists = state.challengeChecklists ?? {};
   const lang = profile.language;
   const curr = profile.currency;
   const [filterType, setFilterType] = useState<'all' | ConnectorItem['providerType']>(
@@ -52,10 +63,14 @@ export const ChallengesHubView: React.FC<HubViewProps> = ({state, onAdvanceChall
   });
 
   const perMonthSuffix = lang === 'es' ? '/mes' : '/mo';
+  const getDestinationLabel = (tab: WorkspaceTab) => {
+    const navLabel = UI_COPY[lang].nav[tab];
+    return lang === 'es' ? `Abrir ${navLabel}` : `Open ${navLabel}`;
+  };
 
   return (
     <div className="space-y-6">
-      {/* Practical Micro-Challenges */}
+      {/* Practical Manual Checklists */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
         <div className="flex items-center gap-2">
           <Trophy className="h-5 w-5 text-[var(--accent-emerald)]" aria-hidden="true" />
@@ -69,60 +84,121 @@ export const ChallengesHubView: React.FC<HubViewProps> = ({state, onAdvanceChall
             : 'Small actions tied to your real budget to build steady habits without overwhelm.'}
         </p>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {CHALLENGES_CATALOG.map((ch) => {
-            const done = challengeProgress[ch.id] ?? ch.stepsDone;
-            const complete = done >= ch.stepsTotal;
+            const total = Math.max(1, ch.steps.length || ch.stepsTotal);
+            const checks = getChallengeStepChecks(ch, challengeChecklists, challengeProgress);
+            const done = checks.filter(Boolean).length;
+            const pctComplete = Math.round((done / total) * 100);
             return (
-              <div
+              <article
                 key={ch.id}
-                className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+                className="flex min-w-0 flex-col rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
               >
-                <div>
-                  <p className="text-[11px] font-medium text-[var(--text-muted)]">
-                    {ch.durationDays} {lang === 'es' ? 'días' : 'days'} · +
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-[var(--text-muted)]">
+                  <span>
+                    {ch.durationDays} {lang === 'es' ? 'días' : 'days'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {lang === 'es' ? 'Estimación de ejemplo' : 'Illustrative estimate'}: +
                     {formatCurrency(ch.estimatedImpactMonthly, curr, true)}
                     {perMonthSuffix}
-                  </p>
-                  <h2 className="mt-1 font-display text-base font-semibold">{ch.title[lang]}</h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {ch.description[lang]}
-                  </p>
+                  </span>
                 </div>
+                <h2 className="mt-1.5 font-display text-base font-semibold break-words">
+                  {ch.title[lang]}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {lang === 'es' ? 'Meta: ' : 'Goal: '}
+                  </span>
+                  {ch.description[lang]}
+                </p>
 
-                <div className="mt-4 space-y-2 border-t border-[var(--border-hairline)] pt-3">
-                  <div className="flex justify-between text-xs">
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-[var(--text-secondary)]">
                       {lang === 'es' ? 'Progreso' : 'Progress'}
                     </span>
                     <span className="font-mono font-semibold tabular-nums">
-                      {done}/{ch.stepsTotal}
+                      {done}/{total}
                     </span>
                   </div>
+                  <div
+                    role="progressbar"
+                    aria-label={
+                      lang === 'es'
+                        ? `Progreso de la lista: ${ch.title.es}`
+                        : `Checklist progress: ${ch.title.en}`
+                    }
+                    aria-valuenow={done}
+                    aria-valuemin={0}
+                    aria-valuemax={total}
+                    className="h-2.5 w-full overflow-hidden rounded-full border border-[var(--border-control)]/50 bg-[var(--bg-subtle)]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-[var(--accent-emerald)] transition-[width] duration-300"
+                      style={{width: `${pctComplete}%`}}
+                    />
+                  </div>
+                </div>
+
+                <ul className="mt-3 space-y-1.5 border-t border-[var(--border-hairline)] pt-3">
+                  {ch.steps.map((step, stepIndex) => {
+                    const checked = checks[stepIndex] === true;
+                    const checkboxId = `challenge-${ch.id}-step-${stepIndex}`;
+                    return (
+                      <li key={`${ch.id}-step-${stepIndex}`} className="min-w-0">
+                        <label
+                          htmlFor={checkboxId}
+                          className={`flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-lg border px-2.5 py-2 text-xs leading-relaxed transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-emerald)] ${
+                            checked
+                              ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                              : 'border-transparent text-[var(--text-primary)] hover:border-[var(--border-control)] hover:bg-[var(--bg-surface)]'
+                          }`}
+                        >
+                          <input
+                            id={checkboxId}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => onToggleChallengeStep(ch.id, stepIndex)}
+                            className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--accent-emerald)]"
+                          />
+                          <span
+                            className={`min-w-0 break-words ${checked ? 'line-through' : ''}`}
+                          >
+                            {step.text[lang]}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <p className="mt-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  {lang === 'es'
+                    ? 'Lista manual: marca cada paso cuando lo completes.'
+                    : 'Self-tracked checklist: check off each step as you finish it.'}
+                </p>
+
+                <div className="mt-3 border-t border-[var(--border-hairline)] pt-2">
                   <button
                     type="button"
-                    disabled={complete}
-                    onClick={() => onAdvanceChallenge(ch.id, ch.stepsTotal)}
-                    className={`min-h-[38px] w-full rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
-                      complete
-                        ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
-                        : 'fm-btn-secondary'
-                    }`}
+                    onClick={() => onNavigate(ch.actionTab)}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[var(--accent-emerald)] underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                   >
-                    {complete
-                      ? lang === 'es'
-                        ? 'Completado'
-                        : 'Completed'
-                      : lang === 'es'
-                        ? 'Completar siguiente paso'
-                        : 'Complete next step'}
+                    <span>{getDestinationLabel(ch.actionTab)}</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       </section>
+
+      <hr className="border-[var(--border-hairline)]" />
 
       {/* Open Directory of Regulators, NGOs & Free Training */}
       <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
@@ -151,11 +227,12 @@ export const ChallengesHubView: React.FC<HubViewProps> = ({state, onAdvanceChall
               <button
                 key={f.id}
                 type="button"
+                aria-pressed={filterType === f.id}
                 onClick={() => setFilterType(f.id)}
-                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${
                   filterType === f.id
                     ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
-                    : 'border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    : 'border border-[var(--border-control)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-emerald)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {f[lang]}
@@ -168,13 +245,15 @@ export const ChallengesHubView: React.FC<HubViewProps> = ({state, onAdvanceChall
           {visibleConnectors.map((conn) => (
             <article
               key={conn.id}
-              className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4"
+              className="flex min-w-0 flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--accent-emerald)]/60 focus-within:border-[var(--accent-emerald)]"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-medium text-[var(--accent-emerald)]">
                   {conn.verifiedNote[lang]} · {conn.durationLabel[lang]}
                 </p>
-                <h3 className="mt-1 font-display text-base font-semibold">{conn.name[lang]}</h3>
+                <h3 className="mt-1 font-display text-base font-semibold break-words">
+                  {conn.name[lang]}
+                </h3>
                 <p className="mt-1 text-xs font-medium text-[var(--text-primary)]">
                   {conn.title[lang]}
                 </p>
@@ -187,10 +266,10 @@ export const ChallengesHubView: React.FC<HubViewProps> = ({state, onAdvanceChall
                   href={conn.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent-emerald)] hover:underline"
+                  className="mt-3 inline-flex min-h-[40px] items-center gap-1 self-start text-xs font-semibold text-[var(--accent-emerald)] underline-offset-4 transition-colors hover:text-[var(--accent-emerald-hover)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                 >
                   <span>{lang === 'es' ? 'Abrir sitio oficial' : 'Open official site'}</span>
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </a>
               )}
             </article>

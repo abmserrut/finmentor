@@ -259,6 +259,7 @@ export const GuidedOnboardingWizard: React.FC<GuidedOnboardingWizardProps> = ({
       debts: [],
       subscriptions: [],
       challengeProgress: {},
+      challengeChecklists: {},
       completedMicroMissions: [],
       lastUpdatedIso: new Date().toISOString(),
     };
