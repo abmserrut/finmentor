@@ -8,7 +8,8 @@ This guide covers deploying FinMentor to **Render** (FastAPI + Rust `finmentor-c
 2. Connect `abmserrut/finmentor` and select `render.yaml` at the repository root.
 3. Render creates:
    - `finmentor-db`: Managed PostgreSQL 16 database.
-   - `finmentor-api`: Docker web service compiling `crates/finmentor-core` via `maturin` in a multi-stage build and running `alembic upgrade head && uvicorn app.main:app` on startup.
+   - `finmentor-api`: Docker web service compiling `crates/finmentor-core` via `maturin` in a multi-stage build and running `alembic upgrade head && uvicorn app.main:app --proxy-headers --forwarded-allow-ips` on startup.
+   - Proxy headers (`F-16`): `services/api/Dockerfile` defaults `FORWARDED_ALLOW_IPS` to `127.0.0.1` for safety; `render.yaml` sets `FORWARDED_ALLOW_IPS: "*"` per Render FastAPI proxy guidance so anonymous Tutor rate limiting keys off forwarded client IPs. If migrating to a custom reverse proxy with a fixed CIDR, narrow `FORWARDED_ALLOW_IPS` to that CIDR.
 4. Set required environment values in the Render dashboard (never commit real secrets):
    - `CORS_ORIGINS`: exact production Vercel origin(s), e.g. `https://finmentor.vercel.app` (no wildcards).
    - `TUTOR_CLOUD_PROVIDER`: `none` (offline RAG only), `gemini`, or `groq`.
@@ -71,7 +72,7 @@ rm -f /tmp/finmentor-backup.dump
 
 - Legal & privacy review for Panama **Ley 81 de Proteccion de Datos Personales**, Terms of Use, Privacy Policy, and educational-only disclaimers.
 - Verify no fake certifications, no bank logos, and working Local-Only enforcement.
-- Confirm backup/restore drill completed and documented with date.
+- Backup/restore drill verified on `2026-12-28` UTC (`2026-12-27` UTC-5) using an isolated local PostgreSQL `16.16` cluster (`alembic upgrade head` to `0002_auth_tenant_fk`, `pg_dump --format=custom`, `pg_restore` into a clean drill DB; all 9 tables matched: `accounts`, `alembic_version`, `audit_logs`, `budgets`, `debts`, `profiles`, `refresh_tokens`, `transactions`, `users`; dump deleted immediately). Repeat once against a live Render snapshot before commercial launch.
 - Staged rollout:
   1. **Private Alpha** (5 to 10 trusted testers on real mobile devices).
   2. **Open Beta** (monitor error rates, Tutor 429 rate limits, latency, and feedback).
