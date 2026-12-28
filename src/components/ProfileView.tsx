@@ -3,11 +3,8 @@ import {
   Bell,
   BookOpenCheck,
   Calculator,
-  LineChart,
   Moon,
   Plus,
-  ReceiptText,
-  Shield,
   Sun,
   Target,
   Users,
@@ -55,7 +52,6 @@ interface ProfileViewProps {
   onNavigate: (tab: WorkspaceTab) => void;
   showFloatingTutor: boolean;
   onSetFloatingTutorVisible: (visible: boolean) => void;
-  hasManualSetupDraft: boolean;
   hasGuidedSetupDraft: boolean;
   onResumeManualSetup: () => void;
   onResumeGuidedSetup: () => void;
@@ -63,9 +59,6 @@ interface ProfileViewProps {
   onToggleTheme: () => void;
   onChangeLanguage: (lang: LanguageCode) => void;
 }
-
-type ProfileSection = 'account' | 'preferences' | 'about';
-const PROFILE_SECTIONS: ProfileSection[] = ['account', 'preferences', 'about'];
 
 const PRIORITIES: Record<MonthlyPriority, {es: string; en: string}> = {
   emergency_buffer: {es: 'Colchón de emergencia', en: 'Emergency cushion'},
@@ -85,7 +78,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onNavigate,
   showFloatingTutor,
   onSetFloatingTutorVisible,
-  hasManualSetupDraft,
   hasGuidedSetupDraft,
   onResumeManualSetup,
   onResumeGuidedSetup,
@@ -102,7 +94,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const period = getDefaultBudgetPeriod(transactions);
   const summary = computeBudgetSummary(profile, transactions, subscriptions, period);
   const [osStatus, setOsStatus] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<ProfileSection>('account');
 
   const setPref = (patch: Partial<NotificationSettings>) => {
     onUpdateProfile({notificationSettings: {...prefs, ...patch}});
@@ -118,33 +109,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           : null,
     );
   };
-
-  const sectionLabels: Record<ProfileSection, string> = {
-    account: es ? 'Cuenta' : 'Account',
-    preferences: es ? 'Preferencias' : 'Preferences',
-    about: es ? 'Acerca y comentarios' : 'About and feedback',
-  };
-
-  const handleSectionKeyDown = (
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    current: ProfileSection,
-  ) => {
-    const currentIndex = PROFILE_SECTIONS.indexOf(current);
-    const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (direction === 0) return;
-    event.preventDefault();
-    const nextIndex = (currentIndex + direction + PROFILE_SECTIONS.length) % PROFILE_SECTIONS.length;
-    const next = PROFILE_SECTIONS[nextIndex];
-    setActiveSection(next);
-    document.getElementById(`profile-tab-${next}`)?.focus();
-  };
-
-  const accessItems: {tab: WorkspaceTab; label: string; Icon: typeof Target}[] = [
-    {tab: 'simulator', label: es ? 'Simulador' : 'Simulator', Icon: LineChart},
-    {tab: 'ledger', label: es ? 'Movimientos' : 'Activity', Icon: ReceiptText},
-    {tab: 'hub', label: es ? 'Retos' : 'Challenges', Icon: Target},
-    {tab: 'learn', label: es ? 'Aprende' : 'Learn', Icon: BookOpenCheck},
-  ];
 
   const notificationChoices: {key: keyof NotificationSettings; label: string}[] = [
     {key: 'budgetLimitsEnabled', label: es ? 'Límites por categoría (80% / 100%)' : 'Category limits (80% / 100%)'},
@@ -167,42 +131,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   };
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-4">
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight">
           {es ? 'Mi perfil y ajustes' : 'My profile and settings'}
         </h1>
         <p className="mt-1 text-xs text-[var(--text-secondary)]">
-          {es ? 'Encuentra aquí los datos de tu espacio y tus preferencias.' : 'Manage your workspace details and preferences here.'}
+          {es ? 'Datos de tu espacio, plan guiado, idioma y preferencias.' : 'Your workspace details, guided setup, language, and preferences.'}
         </p>
       </header>
 
-      <div role="tablist" aria-label={es ? 'Secciones del perfil' : 'Profile sections'} className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 sm:gap-2">
-        {PROFILE_SECTIONS.map((section) => (
-          <button
-            key={section}
-            id={`profile-tab-${section}`}
-            type="button"
-            role="tab"
-            aria-selected={activeSection === section}
-            aria-controls={`profile-panel-${section}`}
-            tabIndex={activeSection === section ? 0 : -1}
-            onKeyDown={(event) => handleSectionKeyDown(event, section)}
-            onClick={() => setActiveSection(section)}
-            className={`min-h-[42px] min-w-0 rounded-lg px-1.5 text-[11px] font-semibold leading-tight sm:px-3 sm:text-xs ${
-              activeSection === section
-                ? 'bg-[var(--accent-emerald)] text-[var(--btn-primary-text)]'
-                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)]'
-            }`}
-          >
-            {sectionLabels[section]}
-          </button>
-        ))}
-      </div>
-
-      {activeSection === 'account' && (
-        <div id="profile-panel-account" role="tabpanel" aria-labelledby="profile-tab-account" className="min-w-0 space-y-4">
-          <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
             <ProfileAvatarPicker
               inputId="profile-page-avatar"
               name={getProfileDisplayName(profile, lang)}
@@ -382,41 +321,61 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </section>
 
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
-            <h2 className="font-display text-lg font-bold">{es ? 'Accesos rápidos' : 'Quick access'}</h2>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {accessItems.map(({tab, label, Icon}) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => onNavigate(tab)}
-                  className="fm-btn-secondary fm-gradient-border flex min-h-[46px] items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
-                  <span>{label}</span>
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold">{es ? 'Tu plan' : 'Your plan'}</h2>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                  {es ? 'Registra un movimiento o ajusta tu configuración paso a paso.' : 'Log activity or adjust your setup step by step.'}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={onOpenQuickLog}
-                className="fm-btn-secondary fm-gradient-border flex min-h-[46px] items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold"
+                className="fm-btn-secondary fm-gradient-border inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold"
               >
                 <Plus className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
                 <span>{es ? 'Registrar movimiento' : 'Add activity'}</span>
               </button>
-              {hasManualSetupDraft && (
-                <button type="button" onClick={onResumeManualSetup} className="fm-btn-secondary fm-gradient-border flex min-h-[46px] items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold">
-                  <Calculator className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
-                  <span>{UI_COPY[lang].setup.resumeManual}</span>
-                </button>
-              )}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onResumeManualSetup}
+                className="fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+              >
+                <Calculator className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+                <span>{UI_COPY[lang].setup.fullManual}</span>
+              </button>
               {hasGuidedSetupDraft && (
-                <button type="button" onClick={onResumeGuidedSetup} className="fm-btn-secondary fm-gradient-border flex min-h-[46px] items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={onResumeGuidedSetup}
+                  className="fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-xs font-semibold"
+                >
                   <BookOpenCheck className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
                   <span>{UI_COPY[lang].setup.resumeGuided}</span>
                 </button>
               )}
             </div>
-            <div className="mt-3 border-t border-[var(--border-hairline)] pt-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('hub')}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-control)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                >
+                  <Target className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{es ? 'Retos' : 'Challenges'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('learn')}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-control)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                >
+                  <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{es ? 'Aprende y glosario' : 'Learn and glossary'}</span>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={onSwitchPersona}
@@ -427,18 +386,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </button>
             </div>
           </section>
-          <MediaAttachmentsPanel
-            scope="profile"
-            lang={lang}
-            region={profile.region}
-            defaultExpanded={false}
-            title={es ? 'Mis archivos y notas de perfil' : 'My profile files and notes'}
-          />
-        </div>
-      )}
 
-      {activeSection === 'preferences' && (
-        <div id="profile-panel-preferences" role="tabpanel" aria-labelledby="profile-tab-preferences" className="space-y-4">
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
             <h2 className="font-display text-lg font-bold">{es ? 'Idioma y apariencia' : 'Language and appearance'}</h2>
             <div className="mt-3 flex flex-wrap items-end gap-4">
@@ -487,14 +435,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 className="inline-flex h-9 items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--bg-subtle)]"
               >
                 {es ? 'Guía rápida' : 'Quick tour'}
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('privacy')}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--bg-subtle)]"
-              >
-                <Shield className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
-                {es ? 'Privacidad y datos' : 'Privacy and data'}
               </button>
             </div>
           </section>
@@ -557,32 +497,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             {osStatus && <p role="status" className="mt-2 text-xs text-[var(--fm-cautela)]">{osStatus}</p>}
           </section>
-        </div>
-      )}
 
-      {activeSection === 'about' && (
-        <div id="profile-panel-about" role="tabpanel" aria-labelledby="profile-tab-about" className="space-y-4">
-          <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
-            <h2 className="font-display text-lg font-bold">{es ? 'Acerca de FinMentor' : 'About FinMentor'}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-              {es
-                ? 'FinMentor te ayuda a entender tus decisiones de dinero con herramientas claras, respetuosas y pensadas para tu vida diaria.'
-                : 'FinMentor helps you understand money choices with clear, respectful tools built for everyday life.'}
-            </p>
-            <p className="mt-3 rounded-xl bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-              {UI_COPY[lang].disclaimer}
-            </p>
-            <button
-              type="button"
-              onClick={() => onNavigate('about')}
-              className="fm-btn-secondary fm-gradient-border mt-3 inline-flex min-h-[40px] items-center rounded-xl px-3.5 text-xs font-semibold"
-            >
-              {es ? 'Ver misión y privacidad completa' : 'Read the full mission and privacy details'}
-            </button>
-          </section>
+          <MediaAttachmentsPanel
+            scope="profile"
+            lang={lang}
+            region={profile.region}
+            defaultExpanded={false}
+            title={es ? 'Mis archivos y notas de perfil' : 'My profile files and notes'}
+          />
           <FeedbackCard lang={lang} localOnly={profile.privacySettings.localOnly} />
-        </div>
-      )}
     </div>
   );
 };

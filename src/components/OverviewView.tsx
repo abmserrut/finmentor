@@ -10,6 +10,7 @@ import {
   Plus,
   ShieldAlert,
   Square,
+  Target,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -271,6 +272,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             >
               <Plus className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
               <span>{lang === 'es' ? 'Registrar en 2 toques' : '2-tap quick log'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('hub')}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-control)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <Target className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{lang === 'es' ? 'Retos' : 'Challenges'}</span>
             </button>
           </div>
         </div>
