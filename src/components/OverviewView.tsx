@@ -218,10 +218,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               {profile.mode === 'launchpad'
                 ? lang === 'es'
                   ? 'Sin ingresos / Reimpulso: tus semanas de respaldo'
-                  : 'Fresh Start mode: your weekly safety runway'
+                  : 'Fresh Start mode: weeks your savings cover'
                 : lang === 'es'
                   ? 'Resumen de tu dinero y bienestar'
-                  : 'Your cashflow & balanced buckets'}
+                  : 'Your income & monthly spending plan'}
             </h1>
           </div>
 
@@ -619,7 +619,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="grid gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
               <p className="text-xs font-medium text-[var(--text-muted)]">
-                {lang === 'es' ? 'Semanas de respaldo actuales' : 'Current safety runway'}
+                {lang === 'es' ? 'Semanas que cubre tu ahorro' : 'Weeks your savings cover'}
               </p>
               {summary.survivalRunwayWeeks === null ? (
                 <p className="mt-2 text-lg font-semibold text-[var(--text-secondary)]">
@@ -886,7 +886,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   {lang === 'es' ? 'Ingreso mensual estimado' : 'Estimated monthly income'}
                 </p>
                 <p className="mt-2 font-mono text-2xl font-bold tabular-nums">
-                  {formatCurrency(summary.monthlyIncome, curr, true)}
+                  {summary.monthlyIncome > 0
+                    ? formatCurrency(summary.monthlyIncome, curr, true)
+                    : lang === 'es'
+                      ? 'Sin configurar'
+                      : 'Not set'}
                 </p>
               </div>
               <p className="mt-3 text-xs text-[var(--text-secondary)]">
@@ -900,7 +904,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   {lang === 'es' ? 'Gastos esenciales protegidos' : 'Protected essentials'}
                 </p>
                 <p className="mt-2 font-mono text-2xl font-bold tabular-nums">
-                  {formatCurrency(summary.essentialsTotal, curr, true)}
+                  {summary.essentialsTotal > 0
+                    ? formatCurrency(summary.essentialsTotal, curr, true)
+                    : lang === 'es'
+                      ? 'Sin registrar'
+                      : 'None logged'}
                 </p>
               </div>
               <p className="mt-3 text-xs text-[var(--text-secondary)]">
@@ -935,7 +943,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <div>
                 <div className="flex min-h-[20px] items-start justify-between gap-2">
                   <p className="text-xs leading-4 font-medium text-[var(--text-muted)]">
-                    {lang === 'es' ? 'Fugas + suscripciones' : 'Micro-leaks + active subs'}
+                    {lang === 'es' ? 'Gastos pequeños + suscripciones' : 'Small spends + active subs'}
                   </p>
                   <span
                     className={`shrink-0 text-[11px] font-semibold ${
@@ -969,7 +977,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 {leakAndSubscriptionClear
                   ? lang === 'es'
                     ? 'No hay fugas ni suscripciones activas registradas.'
-                    : 'No micro-leaks or active subscriptions are recorded.'
+                    : 'No small spends or active subscriptions are recorded.'
                   : summary.reclaimedSubscriptionsAnnual > 0
                   ? lang === 'es'
                     ? `Ya recuperas ${formatCurrency(summary.reclaimedSubscriptionsAnnual, curr, true)} al año pausando`
@@ -1037,7 +1045,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     note: lang === 'es' ? 'Disfrute sostenible' : 'Sustainable leisure',
                   },
                   {
-                    label: lang === 'es' ? 'Gastos hormiga + entregas + suscripciones' : 'Micro-leaks + delivery + subscriptions',
+                    label: lang === 'es' ? 'Gastos pequeños + entregas + suscripciones' : 'Small spends + delivery + subscriptions',
                     amount: summary.microLeaks + summary.onDemandMobility + summary.activeSubscriptionsMonthly,
                     note: lang === 'es' ? 'Donde más rápido puedes recuperar dinero' : 'Fastest area to free up cash',
                   },

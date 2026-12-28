@@ -223,7 +223,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
         text:
           lang === 'es'
             ? `Agregamos ${chosen.length} movimiento(s) en este equipo${skippedCount > 0 ? ` y omitimos ${skippedCount} coincidencia(s)` : ''}. ${piiPhrase}${microCount > 0 ? ` Detectamos ${microCount} gasto(s) hormiga (${formatCurrency(microTotal, curr)}).` : ''}`
-            : `Added ${chosen.length} entry/entries on this device${skippedCount > 0 ? ` and skipped ${skippedCount} match(es)` : ''}. ${piiPhrase}${microCount > 0 ? ` Flagged ${microCount} micro-leak(s) (${formatCurrency(microTotal, curr)}).` : ''}`,
+            : `Added ${chosen.length} entry/entries on this device${skippedCount > 0 ? ` and skipped ${skippedCount} match(es)` : ''}. ${piiPhrase}${microCount > 0 ? ` Flagged ${microCount} small purchase(s) (${formatCurrency(microTotal, curr)}).` : ''}`,
       });
     } else {
       setImportNotice({
@@ -586,8 +586,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
               {lang === 'es'
-                ? 'Sube extractos de Excel o hojas de movimientos. Ocultamos números de tarjeta o cuenta al instante, descartamos el archivo original y conservamos compras repetidas legítimas del mismo día.'
-                : 'Upload Excel statements or bank statement tables. Account and card numbers are hidden right away, the original file is discarded, and legitimate same-day repeat purchases are preserved.'}
+                ? 'Sube extractos de Excel o hojas de movimientos. Ocultamos patrones comunes de cuenta o tarjeta en tu navegador, no guardamos el archivo original y conservamos compras repetidas legítimas del mismo día.'
+                : 'Upload Excel statements or bank statement tables. Common account and card number patterns are masked in your browser, the original file is not saved, and legitimate same-day repeat purchases are preserved.'}
             </p>
           </div>
 

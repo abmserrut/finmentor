@@ -113,7 +113,7 @@ export async function enterDemoWorkspace(page: Page): Promise<void> {
 
   await expect(
     page.getByRole('heading', {
-      name: /Resumen de tu dinero y bienestar|Your cashflow & balanced buckets/,
+      name: /Resumen de tu dinero y bienestar|Your income & monthly spending plan/,
     }),
   ).toBeVisible();
 }

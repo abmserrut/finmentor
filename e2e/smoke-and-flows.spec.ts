@@ -163,7 +163,7 @@ test('keeps core tabs accessible and free of horizontal overflow', async ({page}
     {
       name: 'overview',
       tab: /Inicio|Resumen|Overview|Home/,
-      heading: /Resumen de tu dinero y bienestar|Your cashflow & balanced buckets/,
+      heading: /Resumen de tu dinero y bienestar|Your income & monthly spending plan/,
     },
     {
       name: 'ledger',
@@ -237,7 +237,7 @@ test('blocks network calls to /api/mentor while Local-Only is enabled', async ({
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page.getByRole('button', {
-      name: /Activado · bloqueado por Solo local|On · blocked by Local-Only/,
+      name: /En pausa por Solo local|Paused by Local-Only/,
     }),
   ).toHaveAttribute('aria-pressed', 'true');
 
