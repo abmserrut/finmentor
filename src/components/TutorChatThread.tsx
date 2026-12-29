@@ -9,17 +9,23 @@ import {TutorAnswerCard} from './ui/TutorAnswerCard';
 
 interface TutorEmptyStateProps {
   lang: LanguageCode;
+  greeting?: string;
   suggestions: ContextualTutorPrompt[];
   suggestionsId: string;
+  suggestionsLabel?: string;
   disabled?: boolean;
+  children?: React.ReactNode;
   onSelect: (prompt: string, mode: MentorMode) => void;
 }
 
 export const TutorEmptyState: React.FC<TutorEmptyStateProps> = ({
   lang,
+  greeting,
   suggestions,
   suggestionsId,
+  suggestionsLabel,
   disabled = false,
+  children,
   onSelect,
 }) => {
   const copy = UI_COPY[lang].tutor;
@@ -27,8 +33,14 @@ export const TutorEmptyState: React.FC<TutorEmptyStateProps> = ({
   return (
     <div id={suggestionsId} className="flex min-w-0 flex-col gap-3 py-1">
       <p className="text-sm font-medium leading-relaxed text-[var(--text-primary)]">
-        {copy.emptyGreeting}
+        {greeting ?? copy.emptyGreeting}
       </p>
+      {children}
+      {suggestions.length > 0 && suggestionsLabel && (
+        <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+          {suggestionsLabel}
+        </p>
+      )}
       <div className="flex min-w-0 flex-col gap-1.5">
         {suggestions.slice(0, 3).map((item) => (
           <button

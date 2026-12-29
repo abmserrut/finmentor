@@ -67,7 +67,9 @@ test('navigates from Learn to Tutor and prefills a question without auto-sending
   await expect(
     page
       .getByRole('region', {name: /Conversación con el Tutor|Tutor conversation/})
-      .getByText(/¿En qué te puedo ayudar hoy\?|What can I help you with today\?/),
+      .getByText(
+        /¿Qué te gustaría conseguir primero con tu dinero\?|What would you like to sort out first with your money\?/,
+      ),
   ).toBeVisible();
   expect(mentorRequests).toBe(0);
 });
@@ -156,6 +158,84 @@ test('creates, searches, pins, persists across reload, and deletes Tutor notes',
       return notes.some((note) => note.title === 'Plan de situación');
     })
     .toBe(false);
+});
+
+test('builds and saves a guided plan locally with Local-Only on', async ({page}) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  let mentorRequests = 0;
+  await page.route('**/api/mentor', async (route) => {
+    mentorRequests += 1;
+    await route.abort();
+  });
+
+  await enterDemoWorkspace(page);
+  await openPrivacyVault(page);
+  const localOnlySwitch = page.getByRole('switch', {name: /Solo en este equipo|Local-Only/});
+  await localOnlySwitch.click();
+  await expect(localOnlySwitch).toHaveAttribute('aria-checked', 'true');
+
+  await navigateToTab(page, /Tutor/);
+  const conversation = page.getByRole('region', {
+    name: /Conversación con el Tutor|Tutor conversation/,
+  });
+  await expect(
+    conversation.getByText(
+      /¿Qué te gustaría conseguir primero con tu dinero\?|What would you like to sort out first with your money\?/,
+    ),
+  ).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /Organizar mi presupuesto|Organize my monthly budget/}),
+  ).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /Bajar mis deudas|Lower my debt/}),
+  ).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /Armar un colchón de ahorro|Build a safety cushion/}),
+  ).toBeVisible();
+  await expect(
+    conversation.getByRole('button', {name: /Entender un gasto o meta|Understand an expense or goal/}),
+  ).toBeVisible();
+
+  await conversation
+    .getByRole('button', {name: /Armar mi plan paso a paso|Build my plan step by step/})
+    .click();
+  await expect(
+    conversation.getByRole('heading', {name: /¿Cuánto recibes neto|How much do you take home/}),
+  ).toBeVisible();
+  await conversation.getByLabel(/Pago neto|Take-home pay/).fill('800');
+  await conversation.getByRole('button', {name: /Continuar|Continue/}).click();
+  await conversation.getByRole('button', {name: /Saltar por ahora|Skip for now/}).click();
+  await conversation.getByRole('button', {name: /^Sin deudas$|^No debt$/}).click();
+  await conversation.getByRole('button', {name: /Tengo \$0|I have \$0/}).click();
+
+  await expect(
+    conversation.getByRole('heading', {name: /Tu plan sencillo|Your simple plan/}),
+  ).toBeVisible();
+  await expect(conversation.getByText(/No indicado|Not provided/).first()).toBeVisible();
+  await expect(conversation.getByText('$0.00', {exact: true})).toBeVisible();
+  await expect(conversation.getByText(/Un próximo paso|One next step/)).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousA11yViolations(page, 'guided plan summary');
+
+  await conversation.getByRole('button', {name: /Atrás|Back/}).click();
+  await expect(
+    conversation.getByRole('heading', {name: /¿Cuánto tienes ahorrado|How much do you have in savings/}),
+  ).toBeVisible();
+  await conversation.getByRole('button', {name: /Continuar|Continue/}).click();
+  await conversation
+    .getByRole('button', {name: /Guardar en Mi plan|Save to My plan/})
+    .click();
+  await expect(
+    conversation.getByText(/Guardado en Mi plan|Saved to My plan/).first(),
+  ).toBeVisible();
+  await conversation.getByRole('button', {name: /Abrir Mi plan|Open My plan/}).click();
+  await expect(
+    page.getByRole('heading', {name: /Resumen de tu dinero y bienestar|Your income & monthly spending plan/}),
+  ).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  expect(mentorRequests).toBe(0);
+  runtimeErrors.expectNoErrors();
 });
 
 test('keeps core tabs accessible and free of horizontal overflow', async ({page}) => {
