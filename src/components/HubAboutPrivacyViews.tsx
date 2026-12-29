@@ -623,6 +623,19 @@ export const PrivacyVaultView: React.FC<PrivacyVaultProps> = ({
                   ? 'Las copias JSON y los puntos de guardado locales (máximo 5) se crean y se leen en tu navegador. Al restaurar, revisamos la estructura y el tamaño (máx. 5 MB) antes de aplicar el cambio; nada se sube a la nube.'
                   : 'JSON backups and local restore points (max 5) are created and read in your browser. Before restoring, we validate the structure and size (max 5 MB) in your browser; nothing is uploaded to the cloud.'}
               </p>
+              <a
+                href="https://github.com/abmserrut/finmentor/blob/main/docs/PRIVACY_LEY_81_PANAMA.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-w-0 items-center gap-1 text-[11px] font-semibold text-[var(--accent-emerald)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+              >
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="break-words">
+                  {lang === 'es'
+                    ? 'Base de privacidad y notas de Ley 81 · finmentor.hundredth217@aleeas.com'
+                    : 'Privacy baseline & Ley 81 notes · finmentor.hundredth217@aleeas.com'}
+                </span>
+              </a>
             </div>
           </Disclosure>
         </div>

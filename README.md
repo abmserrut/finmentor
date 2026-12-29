@@ -108,6 +108,8 @@ Six everyday money situations, one private workspace. Start from a sample profil
 | **Local-Only switch** | Saved records stay in your browser. Turn on **Local-Only** anytime to pause online Tutor requests. |
 | **Educational simulations only** | Not regulated financial, tax, legal, or investment advice. |
 
+[Privacy baseline & Ley 81 notes](docs/PRIVACY_LEY_81_PANAMA.md) · Contact: finmentor.hundredth217@aleeas.com
+
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;For developers
