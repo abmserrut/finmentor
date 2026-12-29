@@ -158,7 +158,7 @@ Options:
 
 Default narration:
   EN: edge-tts en-US-AndrewMultilingualNeural (-4%)
-  ES: edge-tts es-PA-RobertoNeural (-4%)`);
+  ES: edge-tts es-MX-JorgeNeural (-4%)`);
 }
 
 function findFreePort() {

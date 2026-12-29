@@ -170,48 +170,10 @@ function findOnPath(name) {
   return null;
 }
 
-function findPiperVoice() {
-  if (process.env.PIPER_VOICE && fs.existsSync(process.env.PIPER_VOICE)) {
-    return process.env.PIPER_VOICE;
-  }
-  const home = process.env.HOME;
-  if (!home) return null;
-  const candidates = [
-    path.join(home, '.local/share/piper-voices'),
-    path.join(home, '.local/share/piper'),
-  ];
-  for (const dir of candidates) {
-    if (!fs.existsSync(dir)) continue;
-    const stack = [dir];
-    while (stack.length) {
-      const current = stack.pop();
-      let entries = [];
-      try {
-        entries = fs.readdirSync(current, {withFileTypes: true});
-      } catch {
-        continue;
-      }
-      for (const entry of entries) {
-        const full = path.join(current, entry.name);
-        if (entry.isDirectory()) {
-          stack.push(full);
-        } else if (entry.isFile() && entry.name.endsWith('.onnx')) {
-          return full;
-        }
-      }
-    }
-  }
-  return null;
-}
-
 export function detectTts() {
   const edgeTts = findOnPath('edge-tts');
-  const piper = findOnPath('piper');
-  const piperVoice = piper ? findPiperVoice() : null;
   return {
     edgeTts,
-    piper: piper && piperVoice ? piper : null,
-    piperVoice,
   };
 }
 
@@ -308,10 +270,10 @@ function estimateSilentDuration(text) {
   return Math.max(2.4, words / 2.25 + sentences * 0.25);
 }
 
-async function synthesizeEdgeScene(edgeTts, voice, rate, text, outBase, log) {
+async function synthesizeEdgeScene(edgeTts, voice, rate, text, outBase, log, sceneLabel = 'scene') {
   const media = `${outBase}.mp3`;
   const subtitles = `${outBase}.srt`;
-  const maxAttempts = 8;
+  const maxAttempts = 4;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
       fs.rmSync(media, {force: true});
@@ -341,29 +303,22 @@ async function synthesizeEdgeScene(edgeTts, voice, rate, text, outBase, log) {
       throw new Error('edge-tts returned empty media');
     } catch (error) {
       if (attempt === maxAttempts) {
-        throw error;
+        throw new Error(
+          `edge-tts failed for voice "${voice}" on ${sceneLabel} after ${maxAttempts} attempts: ${String(
+            error.message,
+          ).slice(0, 320)}`,
+        );
       }
+      const backoffMs = 1000 * 2 ** (attempt - 1);
       log(
-        `  edge-tts retry ${attempt}/${maxAttempts - 1}: ${String(error.message).slice(0, 110)}`,
+        `  edge-tts retry ${attempt}/${maxAttempts - 1} (${voice}, ${sceneLabel}) in ${backoffMs}ms: ${String(
+          error.message,
+        ).slice(0, 120)}`,
       );
-      await delay(Math.min(6000, 900 * attempt));
+      await delay(backoffMs);
     }
   }
-  throw new Error('edge-tts failed');
-}
-
-async function synthesizePiperScene(piper, voice, text, outBase) {
-  const media = `${outBase}.wav`;
-  fs.rmSync(media, {force: true});
-  await runProcess(piper, ['--model', voice, '--output_file', media], {
-    input: `${text}\n`,
-    timeoutMs: 120000,
-  });
-  if (!fs.existsSync(media) || fs.statSync(media).size < 512) {
-    throw new Error('piper returned empty media');
-  }
-  const duration = await probeDuration(media);
-  return {audioFile: media, duration, cues: []};
+  throw new Error(`edge-tts failed for voice "${voice}" on ${sceneLabel}`);
 }
 
 export function extractVoiceTexts(lang = 'en') {
@@ -437,81 +392,34 @@ export async function prepareVoice({lang = 'en', workDir, voiceFile, noTts, log}
   }
 
   const tts = detectTts();
-  if (tts.edgeTts) {
-    log(
-      `Synthesizing ${lang.toUpperCase()} narration with edge-tts voice ${locale.voice} (${locale.rate}).`,
+  if (!tts.edgeTts) {
+    throw new Error(
+      `edge-tts is required for ${lang.toUpperCase()} narration (${locale.voice}) and was not found on PATH. Refusing to fall back to Piper or a silent track.`,
     );
-    const ttsDir = path.join(workDir, `tts-${lang}`);
-    fs.mkdirSync(ttsDir, {recursive: true});
-    try {
-      const sceneAudio = [];
-      for (let i = 0; i < scenes.length; i += 1) {
-        const scene = scenes[i];
-        const outBase = path.join(ttsDir, `scene-${i + 1}`);
-        const result = await synthesizeEdgeScene(
-          tts.edgeTts,
-          locale.voice,
-          locale.rate,
-          scene.narration,
-          outBase,
-          log,
-        );
-        log(`  scene ${i + 1}/${scenes.length} ${result.duration.toFixed(2)}s`);
-        sceneAudio.push(result);
-      }
-      return {kind: 'per-scene', sceneAudio, single: null, voiceName: locale.voice};
-    } catch (error) {
-      log(`edge-tts failed after retries: ${String(error.message).slice(0, 180)}`);
-      if (tts.piper && tts.piperVoice && lang === 'en') {
-        log('Trying piper fallback for narration.');
-        try {
-          const sceneAudio = [];
-          for (let i = 0; i < scenes.length; i += 1) {
-            const outBase = path.join(ttsDir, `scene-${i + 1}-piper`);
-            const result = await synthesizePiperScene(
-              tts.piper,
-              tts.piperVoice,
-              scenes[i].narration,
-              outBase,
-            );
-            log(`  piper scene ${i + 1}/${scenes.length} ${result.duration.toFixed(2)}s`);
-            sceneAudio.push(result);
-          }
-          return {kind: 'per-scene', sceneAudio, single: null, voiceName: 'piper'};
-        } catch (piperError) {
-          log(`piper failed: ${String(piperError.message).slice(0, 160)}`);
-        }
-      }
-      return {kind: 'silent', reason: 'tts-failed', voiceName: null};
-    }
   }
-
-  if (tts.piper && tts.piperVoice && lang === 'en') {
-    log(`Synthesizing narration with piper (${tts.piperVoice}).`);
-    const ttsDir = path.join(workDir, `tts-${lang}`);
-    fs.mkdirSync(ttsDir, {recursive: true});
-    try {
-      const sceneAudio = [];
-      for (let i = 0; i < scenes.length; i += 1) {
-        const outBase = path.join(ttsDir, `scene-${i + 1}-piper`);
-        const result = await synthesizePiperScene(
-          tts.piper,
-          tts.piperVoice,
-          scenes[i].narration,
-          outBase,
-        );
-        log(`  piper scene ${i + 1}/${scenes.length} ${result.duration.toFixed(2)}s`);
-        sceneAudio.push(result);
-      }
-      return {kind: 'per-scene', sceneAudio, single: null, voiceName: 'piper'};
-    } catch (error) {
-      log(`piper failed: ${String(error.message).slice(0, 160)}`);
-      return {kind: 'silent', reason: 'tts-failed', voiceName: null};
-    }
+  log(
+    `Synthesizing ${lang.toUpperCase()} narration with edge-tts voice ${locale.voice} (${locale.rate}).`,
+  );
+  const ttsDir = path.join(workDir, `tts-${lang}`);
+  fs.mkdirSync(ttsDir, {recursive: true});
+  const sceneAudio = [];
+  for (let i = 0; i < scenes.length; i += 1) {
+    const scene = scenes[i];
+    const sceneLabel = `scene ${i + 1}/${scenes.length} (${scene.id})`;
+    const outBase = path.join(ttsDir, `scene-${i + 1}`);
+    const result = await synthesizeEdgeScene(
+      tts.edgeTts,
+      locale.voice,
+      locale.rate,
+      scene.narration,
+      outBase,
+      log,
+      sceneLabel,
+    );
+    log(`  ${sceneLabel} ${result.duration.toFixed(2)}s`);
+    sceneAudio.push(result);
   }
-
-  log('No edge-tts or piper voice found; using silent fallback with instrumental bed and burned-in captions.');
-  return {kind: 'silent', reason: 'not-installed', voiceName: null};
+  return {kind: 'per-scene', sceneAudio, single: null, voiceName: locale.voice};
 }
 
 function normalizeSceneCues(cues, audioStart, sceneStart, sceneEnd) {

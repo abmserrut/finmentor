@@ -17,23 +17,26 @@ const SELECTORS = {
       ['Spring break trip', '600', '250'],
     ],
     sofiaButton: /Sofia, college student/,
-    overviewHeading: /Your cashflow & balanced buckets/,
-    envelopesHeading: 'Category envelopes',
+    overviewHeading: /Your income & monthly spending plan/,
+    breakdownHeading: /Budget breakdown/,
+    envelopesHeading: /Category budgets/,
     saveBtn: /Save/,
+    newGoalBtn: /New goal/,
     createGoalBtn: /Create goal/,
-    goalsHeading: 'Savings goals',
+    goalsHeading: /Savings goals/,
     updateBtn: /Update/,
-    guidedBtn: /Set up with the Tutor/,
+    guidedBtn: /Start guided setup/,
     commuteText: 'Essential commute (transit + occasional fuel)',
     commuteIncludes: ['Essential commute', '$42.00', 'On-demand'],
     navLabel: /Main navigation/,
-    navLedger: /Activity & import/,
+    navLedger: /Activity/,
+    importDisclosure: /Import file/,
     pasteToggle: 'Paste bank statement table',
     previewBtn: /^Preview$/,
     mappingRegion: 'Column Mapping Preview',
     sampleRowsText: 'Sample rows (redacted)',
     mappingHeaderText: 'Column Mapping Preview',
-    navSimulator: /Simulator & debt/,
+    navSimulator: /Simulator/,
     debtHeading: /Debt checkup/,
     debtTitle: 'Tuition card',
     addDebtBtn: /Add to simulator/,
@@ -47,6 +50,7 @@ const SELECTORS = {
     promptRegexSource: 'bi-weekly pay \\(26 pays per year\\)',
     navTutor: /Tutor/,
     tutorHeading: /Tutor workspace/,
+    toolsBtn: /^Tools$/,
     newBtn: 'New',
     titleLabel: 'Title',
     contentLabel: 'Content',
@@ -62,12 +66,13 @@ const SELECTORS = {
     pinBtn: 'Pin',
     searchNotesLabel: 'Search notes and plans',
     searchQuery: 'tuition',
-    navPrivacy: /Privacy & data/,
+    settingsNavBtn: /Settings for /,
+    settingsPrivacyTab: /^Privacy$/,
     privacyHeading: /Privacy & your data/,
     privacyCheck: 'never asks for bank logins',
     disclaimerCheck:
       'Educational simulations only. Not regulated financial, tax, or investment advice.',
-    localOnlyBtnText: 'This device only',
+    localOnlySwitchLabel: /Local-Only/,
   },
   es: {
     csvLines: [
@@ -83,22 +88,25 @@ const SELECTORS = {
     ],
     sofiaButton: /Sofía, estudiante universitaria/,
     overviewHeading: /Resumen de tu dinero y bienestar/,
-    envelopesHeading: 'Límites por categoría',
+    breakdownHeading: /Desglose del presupuesto/,
+    envelopesHeading: /Límites por categoría/,
     saveBtn: /Guardar/,
+    newGoalBtn: /Nueva meta/,
     createGoalBtn: /Crear meta/,
-    goalsHeading: 'Metas de ahorro',
+    goalsHeading: /Metas de ahorro/,
     updateBtn: /Actualizar/,
-    guidedBtn: /Configurar con el Tutor/,
+    guidedBtn: /Empezar plan guiado/,
     commuteText: 'Transporte esencial (público + gasolina ocasional)',
     commuteIncludes: ['Transporte esencial', '$42.00', 'aplicación'],
     navLabel: /Navegación principal/,
-    navLedger: /Movimientos y archivo/,
+    navLedger: /Movimientos/,
+    importDisclosure: /Importar archivo/,
     pasteToggle: 'Pegar tabla universal',
     previewBtn: /^Vista previa$/,
     mappingRegion: 'Vista previa del mapeo de columnas',
     sampleRowsText: 'Filas de ejemplo (datos protegidos)',
     mappingHeaderText: 'Vista previa del mapeo de columnas',
-    navSimulator: /Simulador y deudas/,
+    navSimulator: /Simulador/,
     debtHeading: /Radiografía de deudas/,
     debtTitle: 'Tarjeta de estudios',
     addDebtBtn: /Simular deuda/,
@@ -112,6 +120,7 @@ const SELECTORS = {
     promptRegexSource: 'pagos bisemanales \\(26 pagos al año\\)',
     navTutor: /Tutor/,
     tutorHeading: /Espacio Tutor/,
+    toolsBtn: /^Herramientas$/,
     newBtn: 'Nueva',
     titleLabel: 'Título',
     contentLabel: 'Contenido',
@@ -127,12 +136,13 @@ const SELECTORS = {
     pinBtn: 'Fijar',
     searchNotesLabel: 'Buscar notas y planes',
     searchQuery: 'estudios',
-    navPrivacy: /Privacidad y datos/,
+    settingsNavBtn: /Ajustes de /,
+    settingsPrivacyTab: /^Privacidad$/,
     privacyHeading: /Privacidad y tus datos/,
     privacyCheck: 'nunca te pide usuarios ni contraseñas bancarias',
     disclaimerCheck:
       'Simulaciones únicamente educativas. No sustituye asesoría financiera, fiscal o legal regulada.',
-    localOnlyBtnText: 'Solo en este equipo',
+    localOnlySwitchLabel: /Solo en este equipo/,
   },
 };
 
@@ -213,6 +223,11 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
       await context.addInitScript((activeLang) => {
         window.localStorage.setItem('finmentor_language', activeLang);
         window.localStorage.setItem('finmentor_theme', 'dark');
+        // Keep screenshots free of the Linux sandbox's offline-namespace indicator.
+        Object.defineProperty(navigator, 'onLine', {
+          configurable: true,
+          get: () => true,
+        });
       }, locale.lang);
       await context.route('**/api/mentor', async (route) => {
         mentorRequests += 1;
@@ -237,37 +252,61 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
       await settle(page, 220);
     }
 
+    async function toggleDisclosure(page, nameRegex, wantOpen) {
+      const button = page.getByRole('button', {name: nameRegex}).first();
+      await button.waitFor();
+      const expanded = (await button.getAttribute('aria-expanded')) === 'true';
+      if (expanded !== wantOpen) {
+        await button.click();
+        await page.waitForTimeout(140);
+      }
+      return button;
+    }
+
     async function setupOverview(page) {
+      // Expand Category budgets disclosure to configure Sofia's limits.
+      await toggleDisclosure(page, sel.envelopesHeading, true);
       for (const [category, limit] of ENVELOPES) {
         await page.selectOption('#envelope-category', category);
         await page.fill('#envelope-limit', limit);
+        const envBtn = page.getByRole('button', {name: sel.envelopesHeading}).first();
+        const envPanelId = await envBtn.getAttribute('aria-controls');
         await page
-          .locator('section', {
-            has: page.getByRole('heading', {name: sel.envelopesHeading}),
-          })
+          .locator(`#${envPanelId}`)
           .getByRole('button', {name: sel.saveBtn})
           .click();
         await page.waitForTimeout(90);
       }
+      await toggleDisclosure(page, sel.envelopesHeading, false);
+
+      // Expand Savings goals disclosure to create Sofia's goals.
+      await toggleDisclosure(page, sel.goalsHeading, true);
+      const goalsBtn = page.getByRole('button', {name: sel.goalsHeading}).first();
+      const goalsPanelId = await goalsBtn.getAttribute('aria-controls');
+      const goalsPanel = page.locator(`#${goalsPanelId}`);
       for (const [title, target, current] of sel.goals) {
-        await page.fill('#savings-goal-title', title);
-        await page.fill('#savings-goal-target', target);
-        await page.getByRole('button', {name: sel.createGoalBtn}).click();
+        const goalFormInput = goalsPanel.locator('#savings-goal-title');
+        if (!(await goalFormInput.isVisible().catch(() => false))) {
+          await goalsPanel.getByRole('button', {name: sel.newGoalBtn}).click();
+          await goalFormInput.waitFor();
+        }
+        await goalFormInput.fill(title);
+        await goalsPanel.locator('#savings-goal-target').fill(target);
+        await goalsPanel.getByRole('button', {name: sel.createGoalBtn}).click();
         await page.waitForTimeout(180);
-        const goalSection = page.locator('section', {
-          has: page.getByRole('heading', {name: sel.goalsHeading}),
-        });
-        const goalCard = goalSection
-          .locator('div.rounded-lg.bg-\\[var\\(--bg-canvas\\)\\]')
+        const goalCard = goalsPanel
+          .locator('div')
           .filter({hasText: title})
+          .filter({has: page.locator('input[id^="goal-current-"]')})
           .first();
         if (await goalCard.count()) {
-          const input = goalCard.locator('input[id^="goal-current-"]');
+          const input = goalCard.locator('input[id^="goal-current-"]').first();
           await input.fill(current);
-          await goalCard.getByRole('button', {name: sel.updateBtn}).click();
+          await goalCard.getByRole('button', {name: sel.updateBtn}).first().click();
           await page.waitForTimeout(120);
         }
       }
+      await toggleDisclosure(page, sel.goalsHeading, false);
       await page.waitForTimeout(160);
     }
 
@@ -310,8 +349,8 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
       }
     }
 
-    // 2. Overview (populated with Sofia)
-    log(`Capturing overview (${locale.lang})...`);
+    // 2. My plan (calm view populated with Sofia, disclosures collapsed)
+    log(`Capturing My plan (${locale.lang})...`);
     {
       const {context, page} = await openContext();
       try {
@@ -321,25 +360,26 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
         await settle(page, 220);
         const cycleSelect = await viewportBox(page.locator('#cycle-select'));
         const modeSelect = await viewportBox(page.locator('#mode-select'));
+        const nextStepCard = await viewportBox(
+          page.locator('section[aria-labelledby="overview-next-step-title"]').first(),
+        );
         const envelopeSection = await viewportBox(
-          page
-            .locator('section', {
-              has: page.getByRole('heading', {name: sel.envelopesHeading}),
-            })
-            .first(),
+          page.getByRole('button', {name: sel.envelopesHeading}).first(),
         );
         const goalsSection = await viewportBox(
-          page
-            .locator('section', {
-              has: page.getByRole('heading', {name: sel.goalsHeading}),
-            })
-            .first(),
+          page.getByRole('button', {name: sel.goalsHeading}).first(),
         );
         await page.screenshot({path: shot('overview-top.png')});
         await page.screenshot({path: shot('overview-full.png'), fullPage: true});
 
-        await page.getByText(sel.commuteText).first().scrollIntoViewIfNeeded();
-        await page.evaluate(() => window.scrollBy(0, -280));
+        // Expand Budget breakdown to capture the hybrid commute row cleanly.
+        await toggleDisclosure(page, sel.breakdownHeading, true);
+        await settle(page, 220);
+        const commuteTarget = page.getByText(sel.commuteText).first();
+        if (await commuteTarget.count()) {
+          await commuteTarget.scrollIntoViewIfNeeded();
+          await page.evaluate(() => window.scrollBy(0, -280));
+        }
         await settle(page, 240);
         const commuteInfo = await page.evaluate(
           ({labelText, mustInclude}) => {
@@ -376,6 +416,7 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
           height: 900,
           cycleSelect,
           modeSelect,
+          nextStepCard,
           envelopeSection,
           goalsSection,
           commuteRow: commuteInfo
@@ -402,6 +443,7 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
           .getByRole('navigation', {name: sel.navLabel})
           .getByRole('button', {name: sel.navLedger})
           .click();
+        await toggleDisclosure(page, sel.importDisclosure, true);
         await page.getByText(sel.pasteToggle).click();
         await page.fill('#ledger-pasted-csv', sel.csvLines.join('\n'));
         await page.getByRole('button', {name: sel.previewBtn}).click();
@@ -641,8 +683,8 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
       }
     }
 
-    // 6. Notes and plans library
-    log(`Capturing Notes and plans library (${locale.lang})...`);
+    // 6. Redesigned Tutor workspace (warm 5-step guided empty state) and Notes library
+    log(`Capturing Tutor workspace & Notes library (${locale.lang})...`);
     {
       const {context, page} = await openContext();
       try {
@@ -652,7 +694,15 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
           .getByRole('button', {name: sel.navTutor})
           .click();
         await page.getByRole('heading', {name: sel.tutorHeading}).waitFor();
-        await settle(page, 260);
+        await settle(page, 280);
+        await page.screenshot({path: shot('tutor-workspace.png')});
+
+        const toolsBtn = page.getByRole('button', {name: sel.toolsBtn});
+        if ((await toolsBtn.getAttribute('aria-expanded')) !== 'true') {
+          await toolsBtn.click();
+          await page.locator('#tutor-tools-panel').waitFor();
+          await settle(page, 180);
+        }
         await page.getByRole('button', {name: sel.newBtn, exact: true}).click();
         const dialog = page.getByRole('dialog');
         await dialog.waitFor();
@@ -692,16 +742,14 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
       }
     }
 
-    // 7. Privacy and your data
-    log(`Capturing Privacy and your data (${locale.lang})...`);
+    // 7. Settings -> Privacy and your data (with real accessible switches)
+    log(`Capturing Settings / Privacy (${locale.lang})...`);
     {
       const {context, page} = await openContext();
       try {
         await enterSofia(page);
-        await page
-          .getByRole('navigation', {name: sel.navLabel})
-          .getByRole('button', {name: sel.navPrivacy})
-          .click();
+        await page.getByRole('button', {name: sel.settingsNavBtn}).click();
+        await page.getByRole('tab', {name: sel.settingsPrivacyTab}).click();
         await page.getByRole('heading', {name: sel.privacyHeading}).waitFor();
         await page.evaluate(() => window.scrollTo(0, 0));
         await settle(page, 320);
@@ -713,11 +761,9 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
         if (!bodyText.includes(sel.disclaimerCheck)) {
           throw new Error(`Privacy view (${locale.lang}) is missing the educational disclaimer`);
         }
-        const localRow = await page.evaluate((btnLabel) => {
-          const button = [...document.querySelectorAll('button')].find(
-            (el) => el.textContent?.trim() === btnLabel,
-          );
-          if (!button) return null;
+        const localSwitch = page.getByRole('switch', {name: sel.localOnlySwitchLabel});
+        await localSwitch.waitFor();
+        const localRow = await localSwitch.evaluate((button) => {
           const row = button.parentElement ?? button;
           const rect = row.getBoundingClientRect();
           return {
@@ -725,9 +771,9 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
             y: Number(rect.y.toFixed(2)),
             width: Number(rect.width.toFixed(2)),
             height: Number(rect.height.toFixed(2)),
-            pressed: button.getAttribute('aria-pressed'),
+            checked: button.getAttribute('aria-checked'),
           };
-        }, sel.localOnlyBtnText);
+        });
         const section = page
           .getByRole('heading', {name: sel.privacyHeading})
           .locator('xpath=ancestor::section[1]');
@@ -809,6 +855,7 @@ export async function captureApp({baseUrl, workDir, lang = 'en', log}) {
       debtPanelSnowball: shot('debt-panel-snowball.png'),
       tutorDrawer: shot('tutor-drawer.png'),
       tutorDrawerPanel: shot('tutor-drawer-panel.png'),
+      tutorWorkspace: shot('tutor-workspace.png'),
       notesDialog: shot('notes-dialog.png'),
       notesLibrary: shot('notes-library.png'),
       privacy: shot('privacy.png'),

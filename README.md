@@ -28,11 +28,12 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 | Feature | How it helps |
 | :--- | :--- |
-| **Real paydays** | Plan around semi-monthly (15/30), bi-weekly (every 14 days), or monthly (12 or 14 payments/yr). |
-| **Monthly spending limits** | Organize housing, groceries, daily transit, occasional fuel, and savings goals in one place. |
-| **Debt payoff planner** | Compare Avalanche (highest interest first) and Snowball (smallest balance first) side by side. |
-| **Private spreadsheet import** | Files are parsed inside your browser with account details removed automatically. |
-| **Local-Only privacy** | Switch it on to block all online requests, with zero bank logins required. |
+| **Four core views + Settings** | Calm navigation across **My plan**, **Activity**, **Simulator**, and **Tutor**, plus unified **Settings** (**Profile**, **Privacy**, **About & plans**) and a left-aligned **Guided setup** button. |
+| **Calm My plan** | Three primary numbers (**Money in**, **Essential bills**, **Left over**), one tailored **Next step** card, and collapsed disclosures for **Budget breakdown**, **Category budgets**, **Savings goals**, and **Income & household**. |
+| **Activity & private import** | Transaction list, search, and filters lead on top. **Import file** and subscriptions stay collapsed until opened, reading CSV or Excel locally with account numbers masked. |
+| **Simulator & investing ladder** | **Everyday plan** compares Avalanche and Snowball side by side with an honest 0-debt empty state. **Advanced investing** offers an interactive readiness ladder and expandable regional options. |
+| **Guided Tutor & notes** | Opens with a warm 5-step guided local planner (works offline in **Local-Only** mode), natural quick questions, and a collapsed **Tools** panel for searchable notes and plans. |
+| **Local-Only privacy switches** | Real accessible ON/OFF switches for **Local-Only** and **Online tutor** inside **Settings -> Privacy**, with zero bank logins required. |
 
 <br>
 
@@ -45,19 +46,19 @@ https://github.com/user-attachments/assets/92663aaf-fa60-4249-a430-81b5d1f0e6c4
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;A closer look
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Real pay cycles and monthly spending limits
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;My plan: calm numbers first
 
-Track how every paycheck divides across fixed bills, daily commute, occasional fuel, and personal savings goals.
+See **Money in**, **Essential bills**, and **Left over** for your real pay cycle (semi-monthly, bi-weekly, or monthly), one clear **Next step** card, and secondary details neatly folded until you expand them. Launch **Guided setup** anytime from the left-aligned sidebar button.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-01-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-01-en-light.svg" width="100%"></picture><br><img alt="FinMentor overview showing a real paycheck breakdown, monthly spending limits, and savings goals" src="docs/assets/readme/en/01-pay-cycles.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-01-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-01-en-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-01-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-01-en-light.svg" width="100%"></picture><br><img alt="FinMentor My plan view showing three KPIs (Money in, Essential bills, Left over), one Next step card, collapsed disclosures, and the simplified four-destination sidebar with left-aligned Guided setup" src="docs/assets/readme/en/01-pay-cycles.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-01-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-01-en-light.svg" width="100%"></picture>
 
 <br>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Debt payoff planner
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Simulator: Everyday plan and Advanced investing
 
-Compare payoff speed and total interest between Avalanche and Snowball before putting an extra dollar toward any card or loan.
+Compare payoff speed and total interest between Avalanche and Snowball before putting an extra dollar toward any card or loan, with an honest 0-debt empty state. Switch to **Advanced investing** for the interactive readiness ladder and expandable regional options.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-02-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-02-en-light.svg" width="100%"></picture><br><img alt="FinMentor debt payoff planner comparing Avalanche and Snowball strategies side by side" src="docs/assets/readme/en/02-debt-simulator.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-02-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-02-en-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-02-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-02-en-light.svg" width="100%"></picture><br><img alt="FinMentor Simulator Everyday plan comparing Avalanche and Snowball payoff strategies side by side" src="docs/assets/readme/en/02-debt-simulator.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-02-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-02-en-light.svg" width="100%"></picture>
 
 <br>
 
@@ -68,11 +69,11 @@ Compare payoff speed and total interest between Avalanche and Snowball before pu
 
 <br>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Private vault on your device
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Unified Settings & real privacy switches
 
-Start instantly with sample profiles or your own numbers. Export backups, erase local data in one click, and switch Local-Only mode on anytime.
+**Profile**, **Privacy**, and **About & plans** live together inside **Settings**. Export backups, erase local data with confirmation, and toggle **Local-Only** or **Online tutor** using real accessible ON/OFF switches.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-en-light.svg" width="100%"></picture><br><img alt="FinMentor privacy vault with Local-Only mode, local backup export, and one-click data removal" src="docs/assets/readme/en/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-en-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-en-light.svg" width="100%"></picture><br><img alt="FinMentor Settings and Privacy view with real accessible ON/OFF switches for Local-Only and Online tutor, local backup export, and data removal" src="docs/assets/readme/en/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-en-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-en-light.svg" width="100%"></picture>
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
@@ -87,12 +88,22 @@ Six everyday money situations, one private workspace. Start from a sample profil
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Install as an offline PWA
+
+| Platform | Honest install steps |
+| :--- | :--- |
+| **Desktop (Chrome / Edge)** | Click the install icon in the address bar or open the browser menu and choose **Install FinMentor**. |
+| **Android (Chrome)** | Open FinMentor directly in Chrome (not an in-app browser), tap the three-dot menu (`⋮`), and choose **Install app** or **Add to Home screen**. Do **not** tap the top Download-page arrow ("Download webpage"), which only saves a static `.mhtml` file instead of installing the app. |
+| **iOS (Safari)** | Open FinMentor in Safari, tap **Share**, scroll down, and choose **Add to Home Screen**. |
+
+<p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Privacy and disclaimers
 
 | Guarantee | What it means |
 | :--- | :--- |
 | **Zero bank logins** | FinMentor never asks for banking credentials, card numbers, or direct bank links. |
-| **Local-Only switch** | Saved records stay in your browser. Turn on Local-Only anytime to block online Tutor requests. |
+| **Local-Only switch** | Saved records stay in your browser. Turn on **Local-Only** anytime to pause online Tutor requests. |
 | **Educational simulations only** | Not regulated financial, tax, legal, or investment advice. |
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
