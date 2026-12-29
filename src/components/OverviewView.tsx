@@ -10,6 +10,7 @@ import {
   Target,
   Trash2,
   Wallet,
+  X,
 } from 'lucide-react';
 import type {
   AppState,
@@ -44,8 +45,13 @@ import {
 } from '../services/payrollService';
 import {LAUNCHPAD_MICRO_MISSIONS} from '../services/connectorRegistry';
 
-import {TutorCompassIcon} from './BrandLogo';
+import {PWAInstallButton, TutorCompassIcon} from './BrandLogo';
 import {Disclosure} from './ui/Disclosure';
+import {usePWAInstall} from '../hooks/usePWAInstall';
+import {
+  dismissPWAInstallBanner,
+  isPWAInstallBannerDismissed,
+} from '../services/pwaInstallPreferences';
 
 const AmbientSparkles: React.FC<{className?: string}> = ({className = ''}) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -163,6 +169,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const [goalDeadline, setGoalDeadline] = useState('');
   const [goalAmountDrafts, setGoalAmountDrafts] = useState<Record<string, string>>({});
   const [savingsOpenSignal, setSavingsOpenSignal] = useState(0);
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(
+    () => isPWAInstallBannerDismissed(),
+  );
+  const {isInstalled} = usePWAInstall();
   const savingsSectionRef = useRef<HTMLDivElement | null>(null);
   const displayName = getProfileDisplayName(profile, lang);
   const displayRole = getRoleDisplayLabel(profile, lang);
@@ -747,6 +757,43 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </button>
         </div>
       </section>
+
+      {/* Discreet install row after the primary plan content */}
+      {!isInstalled && !installBannerDismissed && (
+        <section
+          aria-label={es ? 'Instalar FinMentor' : 'Install FinMentor'}
+          className="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/70 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="min-w-0 text-xs leading-snug text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">
+              {es ? 'Llévala contigo.' : 'Keep it with you.'}
+            </span>{' '}
+            {es
+              ? 'Acceso sin conexión desde tu pantalla de inicio.'
+              : 'Offline access from your home screen.'}
+          </p>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <PWAInstallButton
+              label={es ? 'Instalar app' : 'Install app'}
+              lang={lang}
+              variant="card"
+              alwaysShow
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                dismissPWAInstallBanner();
+                setInstallBannerDismissed(true);
+              }}
+              aria-label={es ? 'Ocultar sugerencia de instalación' : 'Dismiss install suggestion'}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Below the fold: calm collapsed sections with one-line summaries */}
       <div className="space-y-3">

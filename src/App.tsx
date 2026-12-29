@@ -2,6 +2,7 @@ import {handleClientLinkClick, navigateTo} from './navigation';
 import React, {lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {
+  Compass,
   ExternalLink,
   HelpCircle,
   LayoutDashboard,
@@ -1286,8 +1287,8 @@ export default function App() {
       />
       <div className="relative z-10 mx-auto flex min-h-screen min-h-[100dvh] max-w-[1440px]">
         {/* Desktop Left Rail */}
-        <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 md:flex">
-          <div>
+        <aside className="hidden w-60 shrink-0 flex-col justify-between gap-4 overflow-y-auto overscroll-contain border-r border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 md:sticky md:top-0 md:flex md:h-screen md:max-h-screen">
+          <div className="shrink-0">
             <button
               type="button"
               onClick={handleReturnToLauncher}
@@ -1327,13 +1328,14 @@ export default function App() {
             <button
               type="button"
               onClick={handleStartGuided}
-              className="mt-3 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-transparent px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hairline)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+              className="mt-3 flex min-h-[42px] w-full items-center justify-start gap-3 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
             >
-              <span>{copy.setup.guidedSetup}</span>
+              <Compass className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+              <span className="truncate">{copy.setup.guidedSetup}</span>
             </button>
           </div>
 
-          <div className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
+          <div className="shrink-0 space-y-3 border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
@@ -1408,7 +1410,12 @@ export default function App() {
                 />
 
                 <div className="hidden md:block">
-                  <PWAInstallButton label={copy.actions.installApp} lang={lang} />
+                  <PWAInstallButton
+                    label={copy.actions.installApp}
+                    lang={lang}
+                    variant="header"
+                    alwaysShow
+                  />
                 </div>
 
                 <div className="relative hidden md:block" ref={desktopProfileMenuRef}>
@@ -1511,6 +1518,14 @@ export default function App() {
                         <Shield className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
                         {copy.nav.privacy}
                       </button>
+                      <div className="mt-1">
+                        <PWAInstallButton
+                          label={lang === 'es' ? 'Instalar app' : 'Install app'}
+                          lang={lang}
+                          variant="menu"
+                          alwaysShow
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
@@ -1530,7 +1545,7 @@ export default function App() {
                         }}
                         className="mt-1 flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
                       >
-                        <HelpCircle className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
+                        <ExternalLink className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
                         {lang === 'es' ? 'Página pública' : 'Public site'}
                       </button>
                     </div>
@@ -1621,9 +1636,10 @@ export default function App() {
                     setShowMobileMenu(false);
                     handleStartGuided();
                   }}
-                  className="mt-2 flex min-h-[42px] w-full items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+                  className="mt-2 flex min-h-[44px] w-full items-center justify-start gap-3 rounded-xl border border-[var(--border-control)] bg-[var(--bg-canvas)] px-3 py-2 text-left text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-emerald)] hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
                 >
-                  {copy.setup.guidedSetup}
+                  <Compass className="h-4 w-4 shrink-0 text-[var(--accent-emerald)]" aria-hidden="true" />
+                  <span>{copy.setup.guidedSetup}</span>
                 </button>
 
                 <div className="mt-4 space-y-4">
@@ -1754,7 +1770,12 @@ export default function App() {
                       <Users className="h-4 w-4 text-[var(--accent-emerald)]" aria-hidden="true" />
                       <span>{lang === 'es' ? 'Cambiar de espacio' : 'Switch workspace'}</span>
                     </button>
-                    <PWAInstallButton label={copy.actions.installApp} lang={lang} />
+                    <PWAInstallButton
+                      label={copy.actions.installApp}
+                      lang={lang}
+                      variant="menu"
+                      alwaysShow
+                    />
                   </div>
                 </div>
               </div>

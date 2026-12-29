@@ -79,6 +79,63 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   ).toBe('ok');
 }
 
+export async function expectHeaderControlsWithinViewport(
+  page: Page,
+  headerSelector: string,
+): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate((selector) => {
+          const header = document.querySelector<HTMLElement>(selector);
+          if (!header) return 'missing header';
+          const viewportWidth = document.documentElement.clientWidth;
+          const overflowingControls = Array.from(
+            header.querySelectorAll<HTMLElement>('a, button'),
+          )
+            .filter((element) => {
+              const style = window.getComputedStyle(element);
+              const rect = element.getBoundingClientRect();
+              const hiddenFromUsers =
+                style.display === 'none' ||
+                style.visibility === 'hidden' ||
+                Number.parseFloat(style.opacity) === 0 ||
+                element.closest('[inert], [aria-hidden="true"]') !== null;
+              return !hiddenFromUsers && rect.width > 0 && rect.height > 0;
+            })
+            .map((element) => {
+              const rect = element.getBoundingClientRect();
+              return {
+                label:
+                  element.getAttribute('aria-label') ??
+                  element.textContent?.trim().slice(0, 40) ??
+                  element.tagName,
+                left: Math.round(rect.left * 100) / 100,
+                right: Math.round(rect.right * 100) / 100,
+              };
+            })
+            .filter((control) => control.left < -1 || control.right > viewportWidth + 1);
+
+          const headerRect = header.getBoundingClientRect();
+          const headerOverflow =
+            headerRect.left < -1 || headerRect.right > viewportWidth + 1;
+
+          return overflowingControls.length > 0 || headerOverflow
+            ? JSON.stringify({
+                viewportWidth,
+                header: {
+                  left: Math.round(headerRect.left * 100) / 100,
+                  right: Math.round(headerRect.right * 100) / 100,
+                },
+                overflowingControls,
+              })
+            : 'ok';
+        }, headerSelector),
+      {message: `Header controls overflow the viewport for ${headerSelector}`},
+    )
+    .toBe('ok');
+}
+
 export async function expectNoSeriousA11yViolations(page: Page, label: string): Promise<void> {
   const results = await new AxeBuilder({page})
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

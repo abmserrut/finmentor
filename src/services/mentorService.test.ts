@@ -301,6 +301,21 @@ describe('mentorService: contextual prompts & offline guides (Phase 3)', () => {
     assert.match(paQuincenal[0].en, /semi-monthly pay \(24 pays per year plus the 13th-month bonus\)/);
     assert.match(paQuincenal[0].es, /24 pagos al año y décimo tercer mes/);
   });
+
+  it('uses natural Tutor quick-question copy without self-referential fallback text', () => {
+    const teacherModes = ['concept_teacher', 'bank_offer', 'habit_coach'] as const;
+    for (const mode of teacherModes) {
+      const prompts = getContextualTutorPrompts('teacher', 'PA', 13, mode, 'quincenal');
+      for (const prompt of prompts) {
+        assert.doesNotMatch(prompt.es, /mi pregunta para el Tutor/i);
+        assert.doesNotMatch(prompt.en, /my question for the Tutor/i);
+        assert.doesNotMatch(prompt.es, /mi conversación anterior/i);
+        assert.doesNotMatch(prompt.en, /my earlier conversation/i);
+        assert.ok(prompt.es.length > 20);
+        assert.ok(prompt.en.length > 20);
+      }
+    }
+  });
 });
 
 describe('mentorService: FastAPI tutor adapter', () => {

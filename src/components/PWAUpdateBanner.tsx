@@ -1,9 +1,9 @@
 import React from 'react';
-import {useRegisterSW} from 'virtual:pwa-register/react';
 import type {LanguageCode} from '../types/finance';
+import {useServiceWorkerUpdate} from '../services/pwaServiceWorker';
 
 export const PWAUpdateBanner: React.FC<{lang: LanguageCode}> = ({lang}) => {
-  const {needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker} = useRegisterSW();
+  const {needRefresh, updateServiceWorker, dismissNeedRefresh} = useServiceWorkerUpdate();
 
   if (!needRefresh) return null;
 
@@ -25,7 +25,7 @@ export const PWAUpdateBanner: React.FC<{lang: LanguageCode}> = ({lang}) => {
       </button>
       <button
         type="button"
-        onClick={() => setNeedRefresh(false)}
+        onClick={dismissNeedRefresh}
         aria-label={lang === 'es' ? 'Descartar actualización' : 'Dismiss update'}
         className="min-h-[36px] min-w-[36px] rounded-lg px-2 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-emerald)]"
       >
