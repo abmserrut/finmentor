@@ -301,8 +301,8 @@ export function buildLoopHtml({screens, meta, fontCss, lang = 'en'}) {
                 <div class="l-layer" id="l3-top" style="width:784px">
                   <img src="${url(screens.overviewTop)}" style="width:784px" alt="">
                   ${ringEl('l3-ring-cycle', meta.overview.cycleSelect, overviewDims, {pad: 4})}
-                  ${ringEl('l3-ring-envelopes', meta.overview.envelopeSection, overviewDims, {pad: 4})}
-                  ${ringEl('l3-ring-goals', meta.overview.goalsSection, overviewDims, {pad: 4, tone: '#FFC05A'})}
+                  ${ringEl('l3-ring-envelopes', meta.overview.nextStepCard, overviewDims, {pad: 4})}
+                  ${ringEl('l3-ring-goals', meta.overview.envelopeSection, overviewDims, {pad: 4, tone: '#FFC05A'})}
                 </div>
                 <div class="l-layer" id="l3-commute" style="width:784px;opacity:0">
                   <img src="${url(screens.overviewCommute)}" style="width:784px" alt="">
@@ -386,8 +386,7 @@ export function buildLoopHtml({screens, meta, fontCss, lang = 'en'}) {
               ${winBar(c.winTutor)}
               <div class="l-win-body" style="height:490px">
                 <div class="l-shot" style="width:784px">
-                  <img src="${url(screens.tutorDrawer)}" style="width:784px" alt="">
-                  ${ringEl('l6-ring-prompts', meta.tutor.promptsBox, overviewDims, {pad: 6})}
+                  <img src="${url(screens.tutorWorkspace)}" style="width:784px" alt="">
                 </div>
               </div>
             </div>
@@ -396,7 +395,7 @@ export function buildLoopHtml({screens, meta, fontCss, lang = 'en'}) {
               <h2 class="compact">${c.s6Heading}</h2>
               <div class="quote-card" id="l6-quote">
                 <p class="quote-label">${c.s6QuoteLabel}</p>
-                <p class="quote-text">${highlightedPrompt}</p>
+                <p class="quote-text">${c.gallery.slide5Caption}</p>
               </div>
               <ul class="l-bullets">${s6Bullets}</ul>
             </aside>
@@ -571,8 +570,6 @@ export function buildLoopHtml({screens, meta, fontCss, lang = 'en'}) {
   }
 
   function updateTutor(local) {
-    const ring = ramp(local, 0.08, 0.36);
-    pulseRing($('l6-ring-prompts'), ring, local);
     const q = $('l6-quote');
     const quote = ramp(local, 0.05, 0.45);
     q.style.opacity = quote.toFixed(3);

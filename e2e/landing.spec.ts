@@ -624,7 +624,7 @@ test('keeps walkthrough controls compact and collapses chapters and transcript b
   ).toBeVisible();
 
   const chapter = panel.getByRole('button', {
-    name: /0:06.*Pay cycles and category budgets/,
+    name: /0:06.*My plan: 3 KPIs & Next step/,
   });
   await expect(chapter).toBeVisible();
   await chapter.click();

@@ -410,8 +410,8 @@ export function buildMasterHtml({screens, meta, timeline, fontCss, lang = 'en'})
               <div class="layer" id="s3-top" style="width:1180px">
                 <img src="${url(screens.overviewTop)}" style="width:1180px" alt="">
                 ${ringDiv('s3-ring-cycle', meta.overview.cycleSelect, overviewDims, {pad: 4})}
-                ${ringDiv('s3-ring-envelopes', meta.overview.envelopeSection, overviewDims, {pad: 4})}
-                ${ringDiv('s3-ring-goals', meta.overview.goalsSection, overviewDims, {pad: 4, tone: '#FFC05A'})}
+                ${ringDiv('s3-ring-envelopes', meta.overview.nextStepCard, overviewDims, {pad: 4})}
+                ${ringDiv('s3-ring-goals', meta.overview.envelopeSection, overviewDims, {pad: 4, tone: '#FFC05A'})}
               </div>
               <div class="layer" id="s3-commute" style="width:1180px;opacity:0">
                 <img src="${url(screens.overviewCommute)}" style="width:1180px" alt="">
@@ -493,8 +493,7 @@ export function buildMasterHtml({screens, meta, timeline, fontCss, lang = 'en'})
             ${windowBar(c.winTutor)}
             <div class="win-body">
               <div class="shot-inner" style="width:1178px">
-                <img src="${url(screens.tutorDrawer)}" style="width:1178px;height:auto;display:block" alt="">
-                ${ringDiv('s6-ring-prompts', meta.tutor.promptsBox, overviewDims, {pad: 6})}
+                <img src="${url(screens.tutorWorkspace)}" style="width:1178px;height:auto;display:block" alt="">
               </div>
             </div>
           </div>
@@ -503,7 +502,7 @@ export function buildMasterHtml({screens, meta, timeline, fontCss, lang = 'en'})
             <h2>${c.s6Heading}</h2>
             <div class="prompt-quote" id="s6-quote">
               <p class="quote-kicker">${c.s6QuoteLabel}</p>
-              <p class="quote-body">${highlightedPrompt}</p>
+              <p class="quote-body">${c.gallery.slide5Caption}</p>
             </div>
             <ul class="feature-list">${s6Features}</ul>
           </aside>
@@ -708,8 +707,6 @@ export function buildMasterHtml({screens, meta, timeline, fontCss, lang = 'en'})
   }
 
   function updateS6(local) {
-    const ring = ramp(local, 0.65, 1.1);
-    pulseRing($('s6-ring-prompts'), ring, local, 0.8 + 0.2 * Math.sin(local * 3.6));
     const quote = ramp(local, 0.4, 1.0);
     const q = $('s6-quote');
     setOpacity(q, quote);

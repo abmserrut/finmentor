@@ -30,11 +30,12 @@ https://github.com/user-attachments/assets/1da36179-bae9-4d27-ba02-4bcc6f8393ed
 
 | Función | Cómo te ayuda |
 | :--- | :--- |
-| **Días de pago reales** | Organiza tu dinero según pago quincenal (15/30), bisemanal (cada 14 días) o mensual (12 o 14 pagos/año). |
-| **Límites mensuales** | Agrupa vivienda, comida, transporte diario, gasolina ocasional y metas de ahorro en un solo lugar. |
-| **Planificador de deudas** | Compara Avalancha (mayor interés primero) y Bola de nieve (menor saldo primero) lado a lado. |
-| **Importación privada** | Lee hojas de cálculo dentro de tu navegador y oculta datos sensibles automáticamente. |
-| **Modo Solo local** | Actívalo para bloquear peticiones en línea sin pedir contraseñas bancarias. |
+| **Cuatro vistas + Ajustes** | Navegación tranquila entre **Mi plan**, **Movimientos**, **Simulador** y **Tutor**, más **Ajustes** unificados (**Perfil**, **Privacidad**, **Acerca de**) y el botón alineado a la izquierda **Plan guiado paso a paso**. |
+| **Mi plan sereno** | Tres indicadores clave (**Dinero que entra**, **Gastos esenciales**, **Te queda**), una tarjeta de **Siguiente paso** y secciones plegadas para **Desglose del presupuesto**, **Límites por categoría**, **Metas de ahorro** e **Ingreso y hogar**. |
+| **Movimientos e importación privada** | Lista, búsqueda y filtros arriba. **Importar archivo** y suscripciones quedan plegados hasta abrirlos; lee CSV o Excel en local ocultando números de cuenta. |
+| **Simulador y escalera de inversión** | **Plan cotidiano** compara Avalancha y Bola de nieve lado a lado con estado honesto sin deudas. **Inversión avanzada** incluye una escalera interactiva y opciones regionales expandibles. |
+| **Tutor guiado y notas** | Abre con un planificador local de 5 pasos (funciona sin conexión con **Solo local**), preguntas rápidas naturales y el panel **Herramientas** plegado para notas y planes. |
+| **Interruptores reales Solo local** | Interruptores accesibles ON/OFF para **Solo en este equipo** y **Tutor en línea** dentro de **Ajustes -> Privacidad**, sin pedir contraseñas bancarias. |
 
 <br>
 
@@ -47,19 +48,19 @@ https://github.com/user-attachments/assets/1da36179-bae9-4d27-ba02-4bcc6f8393ed
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Un vistazo por dentro
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Ciclos reales de pago y límites mensuales
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Mi plan: números claros primero
 
-Mira cómo se reparte cada pago entre gastos fijos, transporte diario, gasolina de fin de semana y metas de ahorro.
+Mira **Dinero que entra**, **Gastos esenciales** y **Te queda** según tu ciclo real de pago (quincenal, bisemanal o mensual), una tarjeta de **Siguiente paso** y los detalles secundarios plegados hasta que los necesites. Abre **Plan guiado paso a paso** desde la barra lateral cuando quieras.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-01-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-01-es-light.svg" width="100%"></picture><br><img alt="Vista general de FinMentor en español mostrando reparto del pago, límites mensuales y metas de ahorro" src="docs/assets/readme/es/01-pay-cycles.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-01-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-01-es-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-01-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-01-es-light.svg" width="100%"></picture><br><img alt="Vista Mi plan de FinMentor en español mostrando tres indicadores (Dinero que entra, Gastos esenciales, Te queda), un Siguiente paso, secciones plegadas y la barra lateral simplificada de cuatro vistas con Plan guiado paso a paso" src="docs/assets/readme/es/01-pay-cycles.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-01-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-01-es-light.svg" width="100%"></picture>
 
 <br>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Planificador para salir de deudas
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Simulador: Plan cotidiano e Inversión avanzada
 
-Compara velocidad e intereses totales entre Avalancha y Bola de nieve antes de hacer un abono extra a cualquier tarjeta o préstamo.
+Compara velocidad e intereses totales entre Avalancha y Bola de nieve antes de hacer un abono extra a cualquier tarjeta o préstamo, con un estado honesto sin deudas. Cambia a **Inversión avanzada** para explorar la escalera interactiva y opciones regionales expandibles.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-02-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-02-es-light.svg" width="100%"></picture><br><img alt="Planificador de deudas de FinMentor en español comparando Avalancha y Bola de nieve" src="docs/assets/readme/es/02-debt-simulator.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-02-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-02-es-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-02-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-02-es-light.svg" width="100%"></picture><br><img alt="Simulador de FinMentor en español comparando Avalancha y Bola de nieve dentro de Plan cotidiano" src="docs/assets/readme/es/02-debt-simulator.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-02-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-02-es-light.svg" width="100%"></picture>
 
 <br>
 
@@ -70,11 +71,11 @@ Compara velocidad e intereses totales entre Avalancha y Bola de nieve antes de h
 
 <br>
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Bóveda privada en tu dispositivo
+### <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="9" height="12"></picture>&nbsp;Ajustes unificados e interruptores reales
 
-Empieza al instante con perfiles de ejemplo o con tus propios números. Exporta respaldos, borra tus datos en un clic y activa el modo Solo local cuando quieras.
+**Perfil**, **Privacidad** y **Acerca de** viven juntos dentro de **Ajustes**. Exporta respaldos, borra datos locales con confirmación y activa o apaga **Solo en este equipo** y **Tutor en línea** con interruptores reales accesibles.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-es-light.svg" width="100%"></picture><br><img alt="Bóveda de privacidad de FinMentor en español con modo Solo local, respaldo local y borrado en un clic" src="docs/assets/readme/es/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-es-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-head-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-head-03-es-light.svg" width="100%"></picture><br><img alt="Vista de Ajustes y Privacidad de FinMentor en español con interruptores reales ON/OFF para Solo en este equipo y Tutor en línea, respaldo local y borrado de datos" src="docs/assets/readme/es/03-privacy-vault.jpg" width="100%"><br><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/shot-foot-03-es-dark.svg"><img alt="" src="docs/assets/readme/shot-foot-03-es-light.svg" width="100%"></picture>
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
@@ -89,12 +90,22 @@ Seis situaciones cotidianas de dinero, un solo espacio privado. Empieza con un p
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
+## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Instala como PWA sin conexión
+
+| Plataforma | Pasos honestos de instalación |
+| :--- | :--- |
+| **Escritorio (Chrome / Edge)** | Haz clic en el icono de instalación en la barra de direcciones o abre el menú del navegador y elige **Instalar FinMentor**. |
+| **Android (Chrome)** | Abre FinMentor directamente en Chrome (no en un navegador integrado), toca el menú de tres puntos (`⋮`) y elige **Instalar app** o **Agregar a pantalla de inicio**. **No** toques la flecha de descarga de arriba ("Descargar página"), porque solo guarda un archivo estático `.mhtml` y no instala la app. |
+| **iOS (Safari)** | Abre FinMentor en Safari, toca **Compartir**, desplázate y elige **Agregar a pantalla de inicio**. |
+
+<p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
+
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Privacidad y aviso importante
 
 | Garantía | Qué significa |
 | :--- | :--- |
 | **Sin contraseñas bancarias** | FinMentor nunca pide claves de banco, números de tarjeta ni enlaces directos a cuentas. |
-| **Interruptor Solo local** | Tus registros permanecen en tu navegador. Activa Solo local cuando quieras para bloquear consultas en línea del Tutor. |
+| **Interruptor Solo local** | Tus registros permanecen en tu navegador. Activa **Solo en este equipo** cuando quieras para pausar consultas en línea del Tutor. |
 | **Simulaciones educativas** | No ofrece asesoría financiera, fiscal, legal ni de inversión regulada. |
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>

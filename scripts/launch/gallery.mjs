@@ -22,11 +22,12 @@ function pctBox(box, dims, pad = 4) {
   };
 }
 
-function ring(box, dims, {pad = 5, num = null, tone = '#56D4C3'} = {}) {
+function ring(box, dims, {pad = 5, num = null, tone = '#56D4C3', badgeSide = 'left'} = {}) {
   const style = pctBox(box, dims, pad);
   if (!style) return '';
+  const pos = badgeSide === 'right' ? 'right:-12px;top:-12px;' : 'left:-12px;top:-12px;';
   const badge = num
-    ? `<span class="ring-num" style="background:${tone}">${num}</span>`
+    ? `<span class="ring-num" style="background:${tone};${pos}left:${badgeSide === 'right' ? 'auto' : '-12px'}">${num}</span>`
     : '';
   return `<span class="ring" style="left:${style.left};top:${style.top};width:${style.width};height:${style.height};border-color:${tone};box-shadow:0 0 0 3px ${tone}22,0 0 24px ${tone}55">${badge}</span>`;
 }
@@ -240,8 +241,8 @@ export function buildGalleryHtml({screens, meta, lang = 'en'}) {
             img: url(screens.overviewTop),
             overlay: [
               ring(meta.overview.cycleSelect, overviewDims, {pad: 4, num: '1'}),
-              ring(meta.overview.envelopeSection, overviewDims, {pad: 4, num: '2'}),
-              ring(meta.overview.goalsSection, overviewDims, {pad: 4, num: '3', tone: '#FFC05A'}),
+              ring(meta.overview.nextStepCard, overviewDims, {pad: 4, num: '2', tone: '#7AD692'}),
+              ring(meta.overview.envelopeSection, overviewDims, {pad: 4, num: '3', tone: '#FFC05A', badgeSide: 'right'}),
             ].join(''),
           })}
         </div>
@@ -268,9 +269,9 @@ export function buildGalleryHtml({screens, meta, lang = 'en'}) {
             title: c.winDebt,
             img: url(screens.debtPanel),
             overlay: [
-              ring(debtSegment, debtDims, {pad: 3, num: '1'}),
-              ring(meta.debt.debtFree, debtDims, {pad: 5, num: '2', tone: '#7AD692'}),
-              ring(meta.debt.avalancheSaves, debtDims, {pad: 4, num: '3', tone: '#FFC05A'}),
+              ring(debtSegment, debtDims, {pad: 4, num: '1'}),
+              ring(meta.debt.debtFree, debtDims, {pad: 6, num: '2', tone: '#7AD692', badgeSide: 'right'}),
+              ring(meta.debt.avalancheSaves, debtDims, {pad: 5, num: '3', tone: '#FFC05A', badgeSide: 'right'}),
             ].join(''),
           })}
         </div>
@@ -297,7 +298,7 @@ export function buildGalleryHtml({screens, meta, lang = 'en'}) {
           ${appWindow({
             title: c.winImport,
             img: url(screens.importPanel),
-            overlay: ring(meta.import.redactedUnion, importDims, {pad: 5, num: '1'}),
+            overlay: ring(meta.import.redactedUnion, importDims, {pad: 5, num: '1', badgeSide: 'right'}),
           })}
         </div>
         <aside class="side">
@@ -307,11 +308,6 @@ export function buildGalleryHtml({screens, meta, lang = 'en'}) {
       </div>`,
   });
 
-  const promptText = meta.tutor.firstPromptText;
-  const highlightedPrompt = promptText.replace(
-    locale.promptHighlight,
-    `<span class="hl">${locale.promptHighlight}</span>`,
-  );
   const slide5 = shell({
     index: 5,
     eyebrow: g.slide5Eyebrow,
@@ -321,35 +317,24 @@ export function buildGalleryHtml({screens, meta, lang = 'en'}) {
         <h1>${g.slide5TitleHtml}</h1>
         <p>${g.slide5Sub}</p>
       </div>
-      <div class="tutor-notes-grid">
-        <div class="tutor-col">
-          <div class="tutor-shot">
-            <div class="win-bar">
-              <span class="win-dots"><i></i><i></i><i></i></span>
-              <span class="win-title">${g.slide5Win}</span>
-            </div>
-            <div class="shot-crop">
-              <img src="${url(screens.tutorDrawerPanel)}" alt="">
-            </div>
-          </div>
-          <p class="tutor-caption">${g.slide5Caption}</p>
+      <div class="content-grid">
+        <div class="visual overview-visual">
+          ${appWindow({
+            title: g.slide5Win,
+            img: url(screens.tutorWorkspace),
+          })}
         </div>
-        <div class="notes-col">
+        <aside class="side">
           <div class="quote-card">
             <div class="quote-label">${g.slide5QuoteLabel}</div>
-            <div class="quote-text">${highlightedPrompt}</div>
+            <div class="quote-text">${g.slide5Caption}</div>
           </div>
-          <div class="notes-row">
-            <div class="notes-shot">
-              <img src="${url(screens.notesDialog)}" alt="">
-            </div>
-            <div class="notes-chips">
-              ${g.slide5MiniCards
-                .map((card) => `<div class="mini-card"><b>${card.b}</b><span>${card.span}</span></div>`)
-                .join('')}
-            </div>
+          <div class="notes-chips">
+            ${g.slide5MiniCards
+              .map((card) => `<div class="mini-card"><b>${card.b}</b><span>${card.span}</span></div>`)
+              .join('')}
           </div>
-        </div>
+        </aside>
       </div>`,
   });
 
