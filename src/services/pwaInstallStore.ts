@@ -1,4 +1,4 @@
-export type PWAInstallOutcome = 'accepted' | 'dismissed' | 'error';
+export type PWAInstallOutcome = 'accepted' | 'dismissed' | 'error' | 'unconfirmed';
 export type PWAInstallResult = 'accepted' | 'dismissed' | 'unavailable' | 'error';
 
 export interface BeforeInstallPromptEvent extends Event {
@@ -9,6 +9,7 @@ export interface BeforeInstallPromptEvent extends Event {
 export interface PWAInstallSnapshot {
   isInstallable: boolean;
   isInstalled: boolean;
+  isInstalling: boolean;
   isIOS: boolean;
   isAndroid: boolean;
   isStandalone: boolean;
@@ -41,9 +42,16 @@ export interface PWAInstallWindowLike {
   };
 }
 
+export interface PWAInstallStoreOptions {
+  confirmTimeoutMs?: number;
+  setTimer?: (callback: () => void, delayMs: number) => unknown;
+  clearTimer?: (handle: unknown) => void;
+}
+
 const INITIAL_SNAPSHOT: PWAInstallSnapshot = {
   isInstallable: false,
   isInstalled: false,
+  isInstalling: false,
   isIOS: false,
   isAndroid: false,
   isStandalone: false,
@@ -64,6 +72,7 @@ function getBrowserWindow(): PWAInstallWindowLike | null {
 export class PWAInstallStore {
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
   private isInstalled = false;
+  private isInstalling = false;
   private isIOS = false;
   private isAndroid = false;
   private isStandalone = false;
@@ -73,12 +82,24 @@ export class PWAInstallStore {
   private boundWindow: PWAInstallWindowLike | null = null;
   private mediaQueryList: PWAInstallMediaQueryListLike | null = null;
   private mediaQueryListener: ((event: {matches: boolean}) => void) | null = null;
+  private installConfirmTimer: unknown | null = null;
+  private readonly confirmTimeoutMs: number;
+  private readonly setTimer: (callback: () => void, delayMs: number) => unknown;
+  private readonly clearTimer: (handle: unknown) => void;
   private listeners = new Set<() => void>();
   private snapshot: PWAInstallSnapshot = INITIAL_SNAPSHOT;
 
   constructor(
     private readonly windowProvider: () => PWAInstallWindowLike | null = getBrowserWindow,
-  ) {}
+    options: PWAInstallStoreOptions = {},
+  ) {
+    this.confirmTimeoutMs = options.confirmTimeoutMs ?? 12000;
+    this.setTimer =
+      options.setTimer ?? ((callback, delayMs) => setTimeout(callback, delayMs));
+    this.clearTimer =
+      options.clearTimer ??
+      ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
+  }
 
   init(): void {
     if (this.initialized || this.disposed) return;
@@ -146,15 +167,25 @@ export class PWAInstallStore {
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
-      const outcome: PWAInstallOutcome = choice?.outcome === 'accepted' ? 'accepted' : 'dismissed';
-      if (outcome === 'accepted') {
-        this.isInstalled = true;
-      }
+      const outcome = choice?.outcome === 'accepted' ? 'accepted' : 'dismissed';
+      this.clearInstallConfirmationTimer();
       this.lastOutcome = outcome;
+      if (outcome === 'accepted') {
+        if (this.isInstalled) {
+          this.isInstalling = false;
+        } else {
+          this.isInstalling = true;
+          this.startInstallConfirmationTimer();
+        }
+      } else {
+        this.isInstalling = false;
+      }
       this.refreshSnapshot();
       this.notifyListeners();
       return outcome;
     } catch {
+      this.clearInstallConfirmationTimer();
+      this.isInstalling = false;
       this.lastOutcome = 'error';
       this.refreshSnapshot();
       this.notifyListeners();
@@ -163,6 +194,7 @@ export class PWAInstallStore {
   };
 
   dispose(): void {
+    this.clearInstallConfirmationTimer();
     if (this.boundWindow) {
       this.boundWindow.removeEventListener('beforeinstallprompt', this.handleBeforeInstall);
       this.boundWindow.removeEventListener('appinstalled', this.handleAppInstalled);
@@ -180,6 +212,7 @@ export class PWAInstallStore {
     this.listeners.clear();
     this.deferredPrompt = null;
     this.isInstalled = false;
+    this.isInstalling = false;
     this.isIOS = false;
     this.isAndroid = false;
     this.isStandalone = false;
@@ -198,7 +231,9 @@ export class PWAInstallStore {
   };
 
   private handleAppInstalled = (): void => {
+    this.clearInstallConfirmationTimer();
     this.deferredPrompt = null;
+    this.isInstalling = false;
     this.isInstalled = true;
     this.refreshSnapshot();
     this.notifyListeners();
@@ -207,16 +242,38 @@ export class PWAInstallStore {
   private handleStandaloneChange(matches: boolean): void {
     this.isStandalone = matches;
     if (matches) {
+      this.clearInstallConfirmationTimer();
+      this.isInstalling = false;
       this.isInstalled = true;
     }
     this.refreshSnapshot();
     this.notifyListeners();
   }
 
+  private startInstallConfirmationTimer(): void {
+    this.clearInstallConfirmationTimer();
+    this.installConfirmTimer = this.setTimer(() => {
+      this.installConfirmTimer = null;
+      this.isInstalling = false;
+      if (!this.isInstalled) {
+        this.lastOutcome = 'unconfirmed';
+      }
+      this.refreshSnapshot();
+      this.notifyListeners();
+    }, this.confirmTimeoutMs);
+  }
+
+  private clearInstallConfirmationTimer(): void {
+    if (this.installConfirmTimer === null) return;
+    this.clearTimer(this.installConfirmTimer);
+    this.installConfirmTimer = null;
+  }
+
   private refreshSnapshot(): void {
     this.snapshot = {
       isInstallable: this.deferredPrompt !== null,
       isInstalled: this.isInstalled,
+      isInstalling: this.isInstalling,
       isIOS: this.isIOS,
       isAndroid: this.isAndroid,
       isStandalone: this.isStandalone,
