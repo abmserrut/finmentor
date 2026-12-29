@@ -48,6 +48,10 @@ import {
 } from './services/financeService';
 import {categorizeMerchant} from './services/importerService';
 import {
+  applyGuidedPlanToState,
+  type GuidedPlanAnswers,
+} from './services/guidedPlanService';
+import {
   StoragePersistenceError,
   hasSetupDraft,
   storageRepository,
@@ -1143,6 +1147,10 @@ export default function App() {
     persistState({...appState, debts: [...appState.debts, debt]});
   };
 
+  const handleApplyGuidedPlan = (answers: GuidedPlanAnswers) => {
+    persistState(applyGuidedPlanToState(appState, answers));
+  };
+
   const handleDeleteDebt = (id: string) => {
     persistState({
       ...appState,
@@ -1971,6 +1979,8 @@ export default function App() {
                     onSaveNote={tutorSession.saveNote}
                     onDeleteNote={tutorSession.deleteNote}
                     onCreateSavingsGoal={handleCreateSavingsGoalFromTutor}
+                    onApplyGuidedPlan={handleApplyGuidedPlan}
+                    onNavigateOverview={() => setActiveTab('overview')}
                     onNavigatePrivacy={() => setActiveTab('privacy')}
                     onNavigateLearn={() => setActiveTab('learn')}
                     onNavigateSimulator={() => setActiveTab('simulator')}

@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {BookOpen, ShieldCheck, SquarePen} from 'lucide-react';
+import {BookOpen, ShieldCheck, SquarePen, Wrench} from 'lucide-react';
 import type {AppState, MentorMode} from '../types/finance';
 import {UI_COPY} from '../services/i18nService';
 import {getContextualTutorPrompts} from '../services/mentorService';
@@ -9,7 +9,9 @@ import {
   getProfileCountryCode,
 } from '../services/payrollService';
 import type {TutorExchange, TutorSavedNote} from '../services/tutorSessionService';
+import type {GuidedPlanAnswers, GuidedPlanGoal} from '../services/guidedPlanService';
 import {TutorCompassIcon} from './BrandLogo';
+import {GuidedPlanFlow, GuidedPlanStarter} from './GuidedPlanFlow';
 import {TutorToolsPanel} from './TutorToolsPanel';
 import {TutorChatThread, TutorEmptyState} from './TutorChatThread';
 import {TutorComposer} from './TutorComposer';
@@ -30,14 +32,14 @@ interface TeacherViewProps {
   onSaveNote: (note: TutorSavedNote) => void;
   onDeleteNote: (id: string) => void;
   onCreateSavingsGoal: (title: string, targetAmount: number) => void;
+  onApplyGuidedPlan: (answers: GuidedPlanAnswers) => void;
+  onNavigateOverview: () => void;
   onNavigatePrivacy: () => void;
   onNavigateLearn: () => void;
   onNavigateSimulator: () => void;
   showFloatingTutor: boolean;
   onSetFloatingTutorVisible: (visible: boolean) => void;
 }
-
-type MobileTutorPanel = 'conversation' | 'tools';
 
 export const TeacherView: React.FC<TeacherViewProps> = ({
   state,
@@ -53,6 +55,8 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
   onSaveNote,
   onDeleteNote,
   onCreateSavingsGoal,
+  onApplyGuidedPlan,
+  onNavigateOverview,
   onNavigatePrivacy,
   onNavigateLearn,
   onNavigateSimulator,
@@ -69,9 +73,10 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
     : countryPreset.defaultAnnualPayments;
   const offline =
     !profile.privacySettings.aiEnabled || profile.privacySettings.localOnly;
-  const [mobilePanel, setMobilePanel] = useState<MobileTutorPanel>('conversation');
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [guidedPlanOpen, setGuidedPlanOpen] = useState(false);
+  const [guidedGoal, setGuidedGoal] = useState<GuidedPlanGoal | null>(null);
   const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
-  const shouldFocusQuestionRef = useRef(false);
 
   const {
     question,
@@ -107,14 +112,34 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
     if (trimmed) setQuestion(trimmed);
   }, [prefilledQuestion?.text, prefilledQuestion?.nonce, setQuestion]);
 
-  const conversationVisible = mobilePanel === 'conversation';
+  const closeGuidedPlan = () => {
+    setGuidedPlanOpen(false);
+    setGuidedGoal(null);
+  };
 
-  useEffect(() => {
-    if (mobilePanel === 'conversation' && shouldFocusQuestionRef.current) {
-      shouldFocusQuestionRef.current = false;
-      questionInputRef.current?.focus();
-    }
-  }, [mobilePanel]);
+  const openGuidedPlan = (goal: GuidedPlanGoal | null) => {
+    setGuidedGoal(goal);
+    setGuidedPlanOpen(true);
+  };
+
+  const focusComposer = () => {
+    requestAnimationFrame(() => questionInputRef.current?.focus());
+  };
+
+  const handleRunPrompt = (text: string, mode?: MentorMode) => {
+    if (guidedPlanOpen) closeGuidedPlan();
+    void runPrompt(text, mode);
+  };
+
+  const handleSubmitQuestion = () => {
+    if (guidedPlanOpen) closeGuidedPlan();
+    submitQuestion();
+  };
+
+  const handleSwitchToFreeForm = () => {
+    closeGuidedPlan();
+    focusComposer();
+  };
 
   const saveExchange = (exchange: TutorExchange, kind: 'note' | 'plan') => {
     const title = kind === 'plan'
@@ -124,29 +149,25 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
       ? [exchange.response.answer, ...exchange.response.keyTakeaways].join('\n')
       : exchange.response.answer;
     onSaveNote(makeNote(title, body, kind));
-    setMobilePanel('tools');
+    setToolsOpen(true);
   };
 
   const handleReferenceAttachment = (prompt: string) => {
     setQuestion(prompt);
-    if (conversationVisible) {
-      questionInputRef.current?.focus();
-      return;
-    }
-    shouldFocusQuestionRef.current = true;
-    setMobilePanel('conversation');
+    setToolsOpen(false);
+    focusComposer();
   };
 
   const handleReviewOffer = () => {
     onSetActiveMode('bank_offer');
     setQuestion(copy.tutor.offerPromptTemplate);
-    if (conversationVisible) {
-      requestAnimationFrame(() => questionInputRef.current?.focus());
-      return;
-    }
-    shouldFocusQuestionRef.current = true;
-    setMobilePanel('conversation');
+    setToolsOpen(false);
+    focusComposer();
   };
+
+  const workspaceGreeting = lang === 'es'
+    ? '¿Qué te gustaría conseguir primero con tu dinero?'
+    : 'What would you like to sort out first with your money?';
 
   return (
     <div className="min-w-0 space-y-4">
@@ -167,7 +188,10 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
         <div className="flex min-w-0 flex-wrap items-center gap-1">
           <button
             type="button"
-            onClick={startNewChat}
+            onClick={() => {
+              closeGuidedPlan();
+              startNewChat();
+            }}
             disabled={!hasMessages || loading}
             aria-label={copy.tutor.newChat}
             title={copy.tutor.newChat}
@@ -185,6 +209,20 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
           </button>
           <button
             type="button"
+            aria-expanded={toolsOpen}
+            aria-controls="tutor-tools-panel"
+            onClick={() => setToolsOpen((open) => !open)}
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] ${
+              toolsOpen
+                ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+            {lang === 'es' ? 'Herramientas' : 'Tools'}
+          </button>
+          <button
+            type="button"
             onClick={onNavigatePrivacy}
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
           >
@@ -195,33 +233,11 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
       </header>
 
       <div
-        className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg-subtle)] p-1 lg:hidden"
-        role="tablist"
-        aria-label={lang === 'es' ? 'Secciones del Tutor' : 'Tutor sections'}
+        className={`grid min-w-0 gap-4 ${
+          toolsOpen ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''
+        }`}
       >
-        {([
-          {id: 'conversation', label: lang === 'es' ? 'Conversación' : 'Conversation'},
-          {id: 'tools', label: lang === 'es' ? 'Herramientas' : 'Tools'},
-        ] as const).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={mobilePanel === tab.id}
-            onClick={() => setMobilePanel(tab.id)}
-            className={`min-h-[38px] rounded-lg px-2 text-xs font-semibold ${
-              mobilePanel === tab.id
-                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm'
-                : 'text-[var(--text-secondary)]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className={`min-w-0 ${conversationVisible ? 'block' : 'hidden'} lg:block`}>
+        <div className={`min-w-0 ${toolsOpen ? 'hidden lg:block' : 'block'}`}>
           <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
             <TutorChatThread
               exchanges={chronologicalExchanges}
@@ -233,11 +249,35 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
               emptyState={(
                 <TutorEmptyState
                   lang={lang}
-                  suggestions={contextPrompts}
+                  greeting={workspaceGreeting}
+                  suggestions={guidedPlanOpen ? [] : contextPrompts}
                   suggestionsId="tutor-workspace-suggestions"
+                  suggestionsLabel={
+                    lang === 'es' ? 'O prueba una pregunta rápida' : 'Or ask a quick question'
+                  }
                   disabled={loading}
-                  onSelect={(text, mode) => void runPrompt(text, mode)}
-                />
+                  onSelect={(text, mode) => handleRunPrompt(text, mode)}
+                >
+                  {guidedPlanOpen ? (
+                    <GuidedPlanFlow
+                      state={state}
+                      initialGoal={guidedGoal}
+                      onSave={onApplyGuidedPlan}
+                      onCancel={closeGuidedPlan}
+                      onSwitchToFreeForm={handleSwitchToFreeForm}
+                      onOpenOverview={() => {
+                        closeGuidedPlan();
+                        onNavigateOverview();
+                      }}
+                    />
+                  ) : (
+                    <GuidedPlanStarter
+                      lang={lang}
+                      onSelectGoal={(goal) => openGuidedPlan(goal)}
+                      onStartStepByStep={() => openGuidedPlan(null)}
+                    />
+                  )}
+                </TutorEmptyState>
               )}
               renderExchangeFooter={(exchange) => (
                 <>
@@ -263,57 +303,64 @@ export const TeacherView: React.FC<TeacherViewProps> = ({
               inputRef={questionInputRef}
               value={question}
               onChange={setQuestion}
-              onSubmit={submitQuestion}
+              onSubmit={handleSubmitQuestion}
               loading={loading}
               lang={lang}
               placeholder={copy.tutor.composerPlaceholder}
               suggestions={contextPrompts}
-              onSelectSuggestion={(text, mode) => void runPrompt(text, mode)}
+              onSelectSuggestion={(text, mode) => handleRunPrompt(text, mode)}
               onReviewOffer={handleReviewOffer}
             />
           </div>
         </div>
 
-        <div className={`min-w-0 ${mobilePanel === 'tools' ? 'block' : 'hidden'} lg:block`}>
-          <TutorToolsPanel
-            state={state}
-            notes={notes}
-            notesError={notesError}
-            onClearNotesError={onClearNotesError}
-            onAskTutor={(prompt, mode) => void runPrompt(prompt, mode)}
-            onSaveNote={onSaveNote}
-            onDeleteNote={onDeleteNote}
-            onNavigateSimulator={onNavigateSimulator}
-            onCreateSavingsGoal={onCreateSavingsGoal}
-            onReferenceAttachment={handleReferenceAttachment}
-          />
-          <div className="mt-3 flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[var(--text-primary)]">
-                {copy.floatingTutor.show}
-              </p>
-              <p className="text-[10px] text-[var(--text-muted)]">
-                {copy.floatingTutor.availableOutsideTutor}
-              </p>
+        {toolsOpen && (
+          <div
+            id="tutor-tools-panel"
+            role="region"
+            aria-label={lang === 'es' ? 'Herramientas del Tutor' : 'Tutor tools'}
+            className="min-w-0"
+          >
+            <TutorToolsPanel
+              state={state}
+              notes={notes}
+              notesError={notesError}
+              onClearNotesError={onClearNotesError}
+              onAskTutor={(prompt, mode) => handleRunPrompt(prompt, mode)}
+              onSaveNote={onSaveNote}
+              onDeleteNote={onDeleteNote}
+              onNavigateSimulator={onNavigateSimulator}
+              onCreateSavingsGoal={onCreateSavingsGoal}
+              onReferenceAttachment={handleReferenceAttachment}
+            />
+            <div className="mt-3 flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-[var(--text-primary)]">
+                  {copy.floatingTutor.show}
+                </p>
+                <p className="text-[10px] text-[var(--text-muted)]">
+                  {copy.floatingTutor.availableOutsideTutor}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showFloatingTutor}
+                aria-label={copy.floatingTutor.show}
+                onClick={() => onSetFloatingTutorVisible(!showFloatingTutor)}
+                className={`inline-flex min-h-[36px] min-w-[68px] shrink-0 items-center justify-center rounded-full border px-3 text-[11px] font-semibold ${
+                  showFloatingTutor
+                    ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
+                    : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {showFloatingTutor
+                  ? copy.floatingTutor.enabled
+                  : copy.floatingTutor.disabled}
+              </button>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showFloatingTutor}
-              aria-label={copy.floatingTutor.show}
-              onClick={() => onSetFloatingTutorVisible(!showFloatingTutor)}
-              className={`inline-flex min-h-[36px] min-w-[68px] shrink-0 items-center justify-center rounded-full border px-3 text-[11px] font-semibold ${
-                showFloatingTutor
-                  ? 'border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-positive)]'
-                  : 'border-[var(--border-control)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]'
-              }`}
-            >
-              {showFloatingTutor
-                ? copy.floatingTutor.enabled
-                : copy.floatingTutor.disabled}
-            </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

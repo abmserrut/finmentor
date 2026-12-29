@@ -163,11 +163,12 @@ export async function openPrivacyVault(page: Page): Promise<void> {
 }
 
 export async function openTutorToolsTab(page: Page): Promise<void> {
-  const toolsTab = page.getByRole('tab', {name: /^(Herramientas|Tools)$/});
-  if (await toolsTab.isVisible().catch(() => false)) {
-    await toolsTab.click();
-    await expect(toolsTab).toHaveAttribute('aria-selected', 'true');
-  }
+  const toolsToggle = page.getByRole('button', {name: /^(Herramientas|Tools)$/});
+  await expect(toolsToggle).toBeVisible();
+  await expect(toolsToggle).toHaveAttribute('aria-expanded', 'false');
+  await toolsToggle.click();
+  await expect(toolsToggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#tutor-tools-panel')).toBeVisible();
 }
 
 export interface StoredTutorNote {

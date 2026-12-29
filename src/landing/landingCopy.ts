@@ -258,9 +258,9 @@ export interface LandingCopy {
 export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
   en: {
     meta: {
-      title: 'FinMentor | Bank-free personal finance that runs on your device',
+      title: 'FinMentor | A clear money plan that stays on your device',
       description:
-        'Privacy-first, bank-free personal finance with exact pay-cycle, budget, and debt math. No bank logins. Local-Only mode. Independent ES | EN.',
+        'Private, bank-free money planning. Start with one calm question, see the math in plain words, and know what to do next. No bank logins. Local-Only mode.',
     },
     skipLink: 'Skip to main content',
     header: {
@@ -282,40 +282,40 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       eyebrow: 'Private money clarity, bank-free',
       titleLines: ['Your pay.', 'Your plan.', 'Your device.'],
       description:
-        'FinMentor turns real pay rhythms, everyday spending, and debt choices into clear, exact next steps. No bank logins. Ever.',
-      promptLabel: 'Ask FinMentor anything',
+        "FinMentor takes you from 'I don't know where to start' to 'I have a clear plan and know what to do next.' Answer a few calm questions, see the math in plain words, and keep your data on your device.",
+      promptLabel: 'Ask a money question',
       promptButton: 'Open Tutor',
-      promptNote: 'Opens the Tutor workspace in the app. Nothing you type here is sent or saved.',
+      promptNote: 'Opens the Tutor. Nothing you type here is sent or saved.',
       placeholders: [
-        'How does my semi-monthly paycheck break down?',
-        'What if I add $150 to a debt payment?',
+        'How does my paycheck break down?',
+        'What if I pay $150 extra on a debt?',
         'Where did my grocery budget go this month?',
-        'How do I read my own statement file safely?',
+        'How do I read a bank statement safely?',
       ],
-      chipsLabel: 'Jump straight to a flow',
+      chipsLabel: 'Jump to a calculator',
       chips: [
         {id: 'paycheck', label: 'Calculate paycheck'},
         {id: 'debts', label: 'Plan debts'},
-        {id: 'import', label: 'Import movements'},
+        {id: 'import', label: 'Import a statement'},
         {id: 'commute', label: 'Hybrid commute'},
       ],
       facts: [
         'Zero bank logins',
         'Local-Only mode',
-        'Installable and offline',
+        'Works offline',
         'Independent ES | EN',
-        'Tested exact math',
+        'Math you can check',
       ],
     },
     walkthrough: {
       kicker: 'Walkthrough',
       title: 'See a month move through FinMentor.',
       description:
-        'A silent 20-second loop through the real app: start privately, plan real pay cycles, import safely, compare debt plans, and keep Local-Only on. English captions are available.',
+        'A silent 20-second loop through the real app: start privately, plan your pay, import a statement safely, compare debt plans, and keep Local-Only on. English captions are included.',
       badge: 'Product loop · 0:20',
       sceneTitle: 'FinMentor product tour in 20 seconds',
       sceneSubtitle:
-        'Private by design, from pay cycle to debt payoff, with zero bank logins.',
+        'Private by design, from payday to debt payoff, with zero bank logins.',
       progressLabel: 'Walkthrough progress',
       playLabel: 'Play walkthrough',
       pauseLabel: 'Pause walkthrough',
@@ -327,11 +327,11 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {time: '0:00', label: 'Zero bank logins'},
         {time: '0:03', label: 'Six realistic profiles'},
         {time: '0:06', label: 'Pay cycles and category budgets'},
-        {time: '0:09', label: 'Local spreadsheet import'},
+        {time: '0:09', label: 'Import a statement locally'},
         {time: '0:11', label: 'Avalanche vs Snowball'},
-        {time: '0:13', label: 'Contextual Tutor'},
+        {time: '0:13', label: 'A Tutor that explains plainly'},
         {time: '0:15', label: 'Local-Only privacy'},
-        {time: '0:17', label: 'Clear, private finance'},
+        {time: '0:17', label: 'Clear, private money'},
       ],
       captionsTitle: 'Captions preview',
       captions: [
@@ -346,56 +346,56 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         },
         {
           time: '0:13',
-          text: 'Contextual Tutor prompts use bi-weekly pay of 26 pays per year, with Local-Only on.',
+          text: 'The Tutor answers in plain words while your numbers stay on your device.',
         },
         {
           time: '0:17',
-          text: 'Zero bank logins. ES / EN. Offline PWA. Educational simulations only.',
+          text: 'Zero bank logins. ES / EN. Works offline. Educational simulations only.',
         },
       ],
-      note: 'Muted autoplay starts when the loop scrolls into view and pauses when it leaves. Reduced-motion visitors get the poster until they press play. English captions can be toggled on or off.',
+      note: 'Muted autoplay starts when the loop scrolls into view and pauses when it leaves. With reduced motion, the poster waits until you press play. English captions can be toggled on or off.',
     },
     manifesto: {
       kicker: 'The idea',
-      title: 'Money clarity should feel steady, private, and yours.',
+      title: 'Money clarity should feel calm, private, and yours.',
       paragraphs: [
-        'Most money tools ask for a bank password before showing one useful number. FinMentor starts somewhere quieter: your real pay cycle, your own numbers, and math you can inspect.',
-        'Every calculation runs in tested, repeatable code on your device. The Tutor explains ideas in everyday words and never does the arithmetic behind your plan.',
+        'Most money tools ask for a bank password before showing one useful number. FinMentor starts with a calmer question: what would you like to sort out first?',
+        "From 'I don't know where to start' to 'I have a clear plan and know what to do next.' The math runs on your device, and the Tutor explains each idea in everyday words.",
       ],
       pillars: [
         {
-          title: 'Control you can inspect',
-          body: 'See each deduction, category limit, and payoff curve with the numbers behind it.',
+          title: 'Control you can see',
+          body: 'Check every deduction, category limit, and payoff date with the numbers behind it.',
         },
         {
-          title: 'Privacy by design',
-          body: 'No bank connections and a Local-Only switch that stops online coaching requests before they start.',
+          title: 'Private by default',
+          body: 'No bank connections. Local-Only stops online coaching requests before they leave your device.',
         },
         {
-          title: 'Numbers you can verify',
-          body: 'The same tested math powers the app and the examples on this page.',
+          title: 'Numbers you can check',
+          body: 'The app and the examples on this page use the same tested math.',
         },
       ],
     },
     flows: {
       kicker: 'Live flows',
-      title: 'Watch the math, not a marketing reel.',
+      title: 'See the math for yourself.',
       description:
-        'Each example runs on the same calculation functions as the app. Sample figures are labeled, and they are never presented as predictions.',
+        'Each example runs the same calculations as the app. Sample numbers are always labeled as examples and never shown as predictions.',
       exampleBadge: 'Example numbers',
       liveBadge: 'Live calculation',
       interactiveBadge: 'Interactive example',
       pipelineLabel: 'How a number moves',
-      pipelineNote: 'One traceable path from your numbers to a clear decision.',
+      pipelineNote: 'One clear path from your numbers to a next step.',
       pipelineAriaLabel:
         'Data path: your data, exact engine, budget, Tutor, decision',
       pipelineNodes: ['Your data', 'Exact engine', 'Budget', 'Tutor', 'Decision'],
     },
     importFlow: {
-      title: 'A statement in. Only clean rows out.',
+      title: 'A statement in. Clean rows out.',
       description:
-        'Drop a sample statement to watch local parsing hide account numbers, sort rows into categories, and discard the original file.',
-      steps: ['Local drop', 'Numbers hidden', 'Rows sorted', 'Original discarded'],
+        'Drop a sample statement to watch rows get sorted on your device. Account numbers are hidden and the original file is discarded.',
+      steps: ['Drop locally', 'Hide numbers', 'Sort rows', 'Discard original'],
       dropLabel: 'Sample statement',
       fileName: 'statement-sample.pdf',
       fileMeta: 'Processed on this device',
@@ -404,7 +404,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       accountRedacted: '•••• •••• ••••',
       scanLabel: 'Scanning locally',
       rowsTitle: 'Categorized rows',
-      rowsNote: 'Ready for your ledger',
+      rowsNote: 'Ready for your records',
       sampleRows: [
         {name: 'Supermarket run', category: 'Essentials', amount: 42.5},
         {name: 'Metro and bus pass', category: 'Commute', amount: 24},
@@ -414,32 +414,32 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       discardNote: 'The original file is removed after its rows are read.',
       localBadge: 'Stays on this device',
       exampleNote:
-        'Example only. These sample rows are illustrative and no file leaves your browser.',
+        'Example only. These rows are illustrative and no file leaves your browser.',
       loopLabel: 'Example loop',
     },
     tutorFlow: {
       title: 'Plain-language answers, not money math.',
       description:
-        'Watch a sample question type out, a steady thinking pulse, and a short concept-first reply.',
+        'Watch a sample question get a short, calm reply. In the app, you can also pick a goal and build a simple plan one question at a time.',
       questionLabel: 'Sample question',
       question: 'What is an emergency fund?',
       thinking: 'Thinking in plain words',
       replyLabel: 'Sample Tutor reply',
       replyLines: [
-        'An emergency fund is a small buffer set aside for surprise costs, like a repair or a medical bill.',
-        'It keeps one unexpected expense from turning into new debt. Your exact target belongs in your plan calculations.',
+        'An emergency fund is a small cushion set aside for surprise costs, like a repair or a medical bill.',
+        'It keeps one unexpected expense from turning into new debt. Your exact target belongs in your plan.',
       ],
-      conceptRule: 'The Tutor explains concepts. It never calculates money.',
+      conceptRule: 'The Tutor explains ideas. It never calculates your money.',
       tutorNote:
-        'Paycheck, budget, category limit, and debt figures always come from the exact calculation functions.',
+        'Paycheck, budget, category limit, and debt figures come from the same checked calculations across the app.',
       exampleNote:
         'Example only. This is a fixed sample reply, not live advice.',
       loopLabel: 'Example loop',
     },
     debt: {
-      title: 'Two payoff curves, one clear choice.',
+      title: 'Two payoff paths, one clear choice.',
       description:
-        'Compare minimum payments with an extra monthly amount using the real debt payoff simulator.',
+        'Compare minimum payments with an extra monthly payment using the real debt payoff simulator.',
       strategyLabel: 'Payoff order',
       strategyOptions: {
         avalanche: {label: 'Avalanche', detail: 'Highest rate first'},
@@ -457,7 +457,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       baselinePayoffLabel: 'Baseline payoff',
       baselineInterestLabel: 'Baseline interest',
       planInterestLabel: 'Plan interest',
-      capWarningTitle: 'Payoff not completed within the 360-month limit',
+      capWarningTitle: 'Payoff not finished within the 360-month limit',
       capWarningBody:
         'This example still leaves {balance} unpaid when the 360-month calculation limit is reached. The timeline is not a full payoff.',
       exampleNote:
@@ -467,7 +467,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     envelopesFlow: {
       title: 'Category budgets that warn you early.',
       description:
-        'Watch category budgets fill from real sample transactions and a savings goal move toward its target.',
+        'Watch category budgets fill from sample transactions and a savings goal move toward its target.',
       periodLabel: 'Sample month',
       rowSpentLabel: 'Spent',
       ofLabel: 'of',
@@ -488,13 +488,13 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       goalReachedLabel: 'Goal reached',
       goalInProgressLabel: 'In progress',
       exampleNote:
-        'Example only. Category budget alerts and goal progress come from the same functions used in the app.',
+        'Example only. Category alerts and goal progress come from the same functions used in the app.',
       loopLabel: 'Example loop',
     },
     paycheck: {
-      title: 'From gross pay to take-home',
+      title: 'From gross pay to what you take home',
       description:
-        'Move the example pay or switch pay rhythms and watch every deduction recalculate with the real payroll engine.',
+        'Move the example pay or switch pay rhythms and watch every deduction recalculate with the real payroll math.',
       cycleLabel: 'Pay rhythm',
       cycleOptions: {
         semi_monthly: {label: 'Semi-monthly', detail: '13 payments with 13th month'},
@@ -518,30 +518,30 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       thirteenthMonthNet: 'Net per installment',
       noThirteenthMonth: 'This 12-payment example has no 13th-month installment.',
       exampleNote:
-        'Example only. Panama salaried reference rates, editable in the app. Your own payslip and tax situation decide the real figures.',
+        'Example only. Panama salaried reference rates, editable in the app. Your own payslip and tax situation decide the real numbers.',
       loopLabel: 'Example loop',
     },
     howItWorks: {
       kicker: 'How it works',
       title: 'Add. Understand. Act.',
       description:
-        'Three steady steps in one clear column, built to read comfortably at any width.',
+        'Three simple steps from your first number to one clear next action.',
       lineLabel: 'Progress through the three steps',
       steps: [
         {
           number: '01',
           title: 'Add',
-          body: 'Choose a realistic sample profile or enter your own pay rhythm. Import a statement file locally when you want your own numbers in the mix.',
+          body: 'Start with a sample profile or add your own pay. Import a statement locally when you want your real numbers included.',
         },
         {
           number: '02',
           title: 'Understand',
-          body: 'See paycheck deductions, category budgets, savings goals, and debt payoff curves with plain labels and exact figures.',
+          body: 'See take-home pay, category spending, savings goals, and debt payoff with plain labels and exact figures.',
         },
         {
           number: '03',
           title: 'Act',
-          body: 'Adjust a category limit, compare a debt plan, or ask the Tutor for plain words. You decide what changes.',
+          body: 'Adjust one category limit, compare a debt plan, or ask the Tutor in plain words. You choose what changes.',
         },
       ],
     },
@@ -549,22 +549,22 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: "Who it's for",
       title: 'Built for real pay rhythms.',
       description:
-        'Six everyday situations, one clear workspace. Start from a sample profile or build your own.',
+        'Six everyday situations, one calm workspace. Start from a sample profile or build your own.',
       cards: [
         {
           id: 'salaried',
           title: 'Salaried earners',
-          body: 'Semi-monthly, bi-weekly, or monthly pay. See every deduction and the 13th or 14th payment without guessing.',
+          body: 'Semi-monthly, bi-weekly, or monthly pay. See every deduction and your 13th or 14th payment clearly.',
         },
         {
           id: 'freelancers',
           title: 'Freelancers and gig workers',
-          body: 'Separate platform fees, fuel, business costs, and tax reserves from what you actually keep.',
+          body: 'Separate platform fees, fuel, business costs, and tax reserves from what you keep.',
         },
         {
           id: 'families',
           title: 'Families and households',
-          body: 'Keep essentials, groceries, and shared savings goals in view without handing over a bank login.',
+          body: 'Keep essentials, groceries, and shared savings goals in view without sharing a bank login.',
         },
         {
           id: 'students',
@@ -574,12 +574,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'retirees',
           title: 'Retirees and older adults',
-          body: 'Read fixed income, health costs, and low-risk next steps in a simpler, jargon-free workspace.',
+          body: 'See fixed income, health costs, and low-risk next steps in a calmer, plain-language workspace.',
         },
         {
           id: 'fresh_start',
           title: 'Fresh starts',
-          body: 'Begin from zero income or a blank workspace and build one steady step at a time.',
+          body: 'Start from zero or a blank workspace and build one steady step at a time.',
         },
       ],
     },
@@ -587,7 +587,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Privacy and trust',
       title: 'Promises small enough to verify.',
       description:
-        'No bank connections, no invented seals, no data sales. These are the safeguards built into the app.',
+        'No bank connections, no invented seals, no data sales. These safeguards are built into the app.',
       cards: [
         {
           id: 'bank_free',
@@ -597,41 +597,41 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'local_only',
           title: 'Local-Only mode',
-          body: 'Turn it on to block online coaching requests before any network call is made. Local guides and calculations keep working.',
+          body: 'Turn it on to stop online coaching requests before they leave your device. Local guides and calculations keep working.',
         },
         {
           id: 'statements',
           title: 'Statements leave no copy',
-          body: 'Account and card numbers are hidden during import, and the original statement file is discarded once its rows are read.',
+          body: 'Account and card numbers are hidden during import, and the original file is discarded once its rows are read.',
         },
         {
           id: 'device_first',
           title: 'Device-first records',
-          body: 'Your workspace, snapshots, notes, and media live in this browser on this device. Backups are files you choose to export.',
+          body: 'Your workspace, saved copies, notes, and media stay in this browser on this device. Backups are files you choose to export.',
         },
       ],
-      note: 'FinMentor is an educational tool, not a bank, lender, or regulated adviser. There are no fabricated certifications, bank logos, or testimonials on this page.',
+      note: 'FinMentor is an educational tool, not a bank, lender, or regulated adviser. There are no invented certifications, bank logos, or testimonials on this page.',
     },
     faq: {
       kicker: 'FAQ',
       title: 'Clear answers before you start.',
       description:
-        'Straight facts about privacy, local data, the Tutor, and what FinMentor is for.',
+        'Straight answers about privacy, local data, the Tutor, and what FinMentor is for.',
       items: [
         {
           question: 'Does FinMentor connect to my bank?',
           answer:
-            'No. There is no bank login, account linking, or credential request. You enter numbers yourself or import your own statement file locally.',
+            'No. There is no bank login, account linking, or request for bank credentials. You enter numbers yourself or import a statement locally.',
         },
         {
-          question: 'Is the math on this page live or illustrative?',
+          question: 'Is the math on this page real or just an example?',
           answer:
-            'The Paycheck example runs the same payroll functions used in the app. Its sample inputs are labeled as examples, and unit tests pin the results.',
+            'The Paycheck example uses the same payroll math as the app. Sample inputs are marked as examples, and automated tests pin the results.',
         },
         {
           question: 'Does the Tutor calculate my money?',
           answer:
-            'No. Budgets, payroll, and debt comparisons come from exact calculation functions. The Tutor explains ideas in plain language and does not perform the arithmetic behind your plan.',
+            'No. Budgets, paycheck math, and debt comparisons come from checked calculations. The Tutor explains ideas in plain language and does not do the arithmetic behind your plan.',
         },
         {
           question: 'What happens to a statement file I import?',
@@ -652,15 +652,15 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     },
     cta: {
       kicker: 'Start quietly',
-      title: 'Start with one clear number.',
+      title: 'One calm question can lead to a clear plan.',
       description:
-        'Open the workspace, try a sample profile, or read the privacy screen first. No signup and no bank login.',
+        'Open the workspace, try a sample profile, or read the privacy page first. No signup and no bank login.',
       demo: 'Try a sample profile',
       openApp: 'Open FinMentor',
       privacy: 'Open privacy workspace',
     },
     footer: {
-      tagline: 'Bank-free personal finance that runs on your device.',
+      tagline: 'A clear money plan that stays on your device.',
       navLabel: 'Footer links',
       links: [
         {label: 'Open app', href: '/'},
@@ -670,14 +670,14 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       ],
       disclaimer: LANDING_ENGLISH_DISCLAIMER,
       backToTop: 'Back to top',
-      sourceNote: 'Built as an educational tool for clearer everyday money decisions.',
+      sourceNote: 'Built as an educational tool for calmer everyday money decisions.',
     },
   },
   es: {
     meta: {
-      title: 'FinMentor | Finanzas personales sin bancos que corren en tu equipo',
+      title: 'FinMentor | Un plan claro de dinero que se queda en tu equipo',
       description:
-        'Finanzas personales privadas y sin bancos con matemática exacta de nómina, presupuesto y deudas. Sin accesos bancarios. Modo Solo local. ES | EN independiente.',
+        'Planificación privada y sin bancos. Empieza con una pregunta sencilla, mira las cuentas en palabras claras y sabe qué hacer después. Sin accesos bancarios. Modo Solo local.',
     },
     skipLink: 'Ir al contenido principal',
     header: {
@@ -699,40 +699,40 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       eyebrow: 'Claridad financiera privada, sin bancos',
       titleLines: ['Tu pago.', 'Tu plan.', 'Tu equipo.'],
       description:
-        'FinMentor convierte tu ritmo real de pago, tus gastos diarios y tus decisiones de deuda en pasos claros y exactos. Sin accesos bancarios. Nunca.',
-      promptLabel: 'Pregúntale lo que quieras a FinMentor',
+        "FinMentor te lleva de 'no sé por dónde empezar' a 'tengo un plan claro y sé qué hacer después'. Responde unas preguntas sencillas, mira las cuentas en palabras claras y guarda tus datos en tu equipo.",
+      promptLabel: 'Haz una pregunta sobre tu dinero',
       promptButton: 'Abrir Tutor',
-      promptNote: 'Abre el espacio Tutor en la app. Nada de lo que escribas aquí se envía ni se guarda.',
+      promptNote: 'Abre el Tutor. Nada de lo que escribas aquí se envía ni se guarda.',
       placeholders: [
-        '¿Cómo se desglosa mi quincena?',
-        '¿Qué pasa si sumo $150 al pago de una deuda?',
+        '¿Cómo se desglosa mi pago?',
+        '¿Qué pasa si pago $150 extra de una deuda?',
         '¿En qué se fue mi presupuesto de comida este mes?',
-        '¿Cómo leo mi archivo de estado de cuenta con seguridad?',
+        '¿Cómo leo mi estado de cuenta con seguridad?',
       ],
-      chipsLabel: 'Ve directo a un flujo',
+      chipsLabel: 'Ve directo a una calculadora',
       chips: [
-        {id: 'paycheck', label: 'Calcular quincena'},
+        {id: 'paycheck', label: 'Calcular pago'},
         {id: 'debts', label: 'Plan de deudas'},
-        {id: 'import', label: 'Importar movimientos'},
+        {id: 'import', label: 'Importar estado de cuenta'},
         {id: 'commute', label: 'Transporte híbrido'},
       ],
       facts: [
         'Cero accesos bancarios',
         'Modo Solo local',
-        'Instalable y sin conexión',
+        'Funciona sin conexión',
         'ES | EN independiente',
-        'Matemática exacta probada',
+        'Cuentas que puedes revisar',
       ],
     },
     walkthrough: {
       kicker: 'Recorrido',
       title: 'Mira cómo se mueve un mes en FinMentor.',
       description:
-        'Un recorrido silencioso de 20 segundos por la app real: empieza en privado, planifica ciclos de pago reales, importa con seguridad, compara planes de deuda y mantén activo Solo local. Incluye subtítulos en español.',
+        'Un recorrido silencioso de 20 segundos por la app real: empieza en privado, planifica tu pago, importa un estado de cuenta con seguridad, compara planes de deuda y mantén activo Solo local. Incluye subtítulos en español.',
       badge: 'Recorrido del producto · 0:20',
       sceneTitle: 'Recorrido del producto FinMentor en 20 segundos',
       sceneSubtitle:
-        'Privado por diseño, del ciclo de pago a la libertad de deuda, sin accesos bancarios.',
+        'Privado por diseño, del día de pago a la libertad de deuda, sin accesos bancarios.',
       progressLabel: 'Progreso del recorrido',
       playLabel: 'Reproducir recorrido',
       pauseLabel: 'Pausar recorrido',
@@ -744,9 +744,9 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {time: '0:00', label: 'Cero accesos bancarios'},
         {time: '0:03', label: 'Seis perfiles realistas'},
         {time: '0:06', label: 'Ciclos de pago y presupuestos por categoría'},
-        {time: '0:09', label: 'Importación local de hojas'},
+        {time: '0:09', label: 'Importación local de estado de cuenta'},
         {time: '0:11', label: 'Avalancha vs. Bola de nieve'},
-        {time: '0:13', label: 'Tutor contextual'},
+        {time: '0:13', label: 'Un Tutor que explica en palabras claras'},
         {time: '0:15', label: 'Privacidad Solo local'},
         {time: '0:17', label: 'Finanzas claras y privadas'},
       ],
@@ -763,63 +763,63 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         },
         {
           time: '0:13',
-          text: 'El Tutor contextual usa pago bisemanal de 26 pagos al año, con Solo local activo.',
+          text: 'El Tutor responde en palabras claras mientras tus números se quedan en tu dispositivo.',
         },
         {
           time: '0:17',
-          text: 'Cero accesos bancarios. ES / EN. PWA sin conexión. Simulaciones educativas solamente.',
+          text: 'Cero accesos bancarios. ES / EN. Funciona sin conexión. Simulaciones educativas solamente.',
         },
       ],
-      note: 'El recorrido silencioso se reproduce al entrar en pantalla y se pausa al salir. Con movimiento reducido verás el póster hasta pulsar reproducir. Los subtítulos en español se activan o desactivan con el botón.',
+      note: 'El recorrido silencioso se reproduce al entrar en pantalla y se pausa al salir. Con movimiento reducido, verás el póster hasta pulsar reproducir. Los subtítulos en español se pueden activar o desactivar.',
     },
     manifesto: {
       kicker: 'La idea',
-      title: 'La claridad con el dinero debe sentirse sencilla, privada y tuya.',
+      title: 'La claridad con el dinero debe sentirse tranquila, privada y tuya.',
       paragraphs: [
-        'Casi todas las herramientas piden la contraseña del banco antes de mostrar un solo número útil. FinMentor empieza en un lugar más sencillo: tu ciclo real de pago, tus propios números y matemática que puedes revisar.',
-        'Cada cálculo corre con código probado y repetible en tu equipo. El Tutor explica las ideas con palabras cotidianas y nunca hace la aritmética detrás de tu plan.',
+        'Casi todas las herramientas piden la contraseña del banco antes de mostrar un solo número útil. FinMentor empieza con una pregunta más tranquila: ¿qué te gustaría ordenar primero?',
+        "De 'no sé por dónde empezar' a 'tengo un plan claro y sé qué hacer después'. Las cuentas corren en tu equipo y el Tutor explica cada idea con palabras cotidianas.",
       ],
       pillars: [
         {
-          title: 'Control que puedes revisar',
-          body: 'Mira cada descuento, límite por categoría y curva de pago con los números que hay detrás.',
+          title: 'Control que puedes ver',
+          body: 'Revisa cada descuento, límite por categoría y fecha de pago con los números detrás.',
         },
         {
-          title: 'Privacidad por diseño',
-          body: 'Sin conexiones bancarias y con un interruptor Solo local que detiene las consultas en línea antes de empezar.',
+          title: 'Privado por defecto',
+          body: 'Sin conexiones bancarias. Solo local detiene las consultas en línea antes de que salgan de tu equipo.',
         },
         {
-          title: 'Números que puedes verificar',
-          body: 'La misma matemática probada impulsa la app y los ejemplos de esta página.',
+          title: 'Números que puedes revisar',
+          body: 'La app y los ejemplos de esta página usan las mismas cuentas comprobadas.',
         },
       ],
     },
     flows: {
       kicker: 'Flujos en vivo',
-      title: 'Mira la matemática, no un video de marketing.',
+      title: 'Mira las cuentas por ti mismo.',
       description:
-        'Cada ejemplo usa las mismas funciones de cálculo que la app. Las cifras de muestra están señaladas y nunca se presentan como predicciones.',
+        'Cada ejemplo usa los mismos cálculos que la app. Las cifras de muestra siempre se señalan como ejemplos y nunca se presentan como predicciones.',
       exampleBadge: 'Cifras de ejemplo',
       liveBadge: 'Cálculo en vivo',
       interactiveBadge: 'Ejemplo interactivo',
       pipelineLabel: 'Cómo se mueve un número',
-      pipelineNote: 'Un camino trazable desde tus números hasta una decisión clara.',
+      pipelineNote: 'Un camino claro desde tus números hasta un próximo paso.',
       pipelineAriaLabel:
         'Ruta de datos: tus datos, motor exacto, presupuesto, Tutor, decisión',
       pipelineNodes: ['Tus datos', 'Motor exacto', 'Presupuesto', 'Tutor', 'Decisión'],
     },
     importFlow: {
-      title: 'Entra un estado de cuenta. Salen solo filas limpias.',
+      title: 'Entra un estado de cuenta. Salen filas limpias.',
       description:
-        'Suelta un estado de cuenta de ejemplo para ver cómo el análisis local oculta los números de cuenta, ordena las filas por categoría y descarta el archivo original.',
-      steps: ['Carga local', 'Números ocultos', 'Filas ordenadas', 'Original descartado'],
+        'Suelta un estado de cuenta de ejemplo para ver cómo se ordenan las filas en tu dispositivo. Los números de cuenta se ocultan y el archivo original se descarta.',
+      steps: ['Carga local', 'Ocultar números', 'Ordenar filas', 'Descartar original'],
       dropLabel: 'Estado de cuenta de ejemplo',
       fileName: 'estado-de-cuenta-ejemplo.pdf',
       fileMeta: 'Procesado en este equipo',
       accountLabel: 'Número de cuenta',
       accountOriginal: '0048 1922 7710',
       accountRedacted: '•••• •••• ••••',
-      scanLabel: 'Análisis local',
+      scanLabel: 'Lectura local',
       rowsTitle: 'Filas clasificadas',
       rowsNote: 'Listas para tu registro',
       sampleRows: [
@@ -831,32 +831,32 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       discardNote: 'El archivo original se elimina después de leer sus filas.',
       localBadge: 'Se queda en este equipo',
       exampleNote:
-        'Solo ejemplo. Estas filas de muestra son ilustrativas y ningún archivo sale de tu navegador.',
+        'Solo ejemplo. Estas filas son ilustrativas y ningún archivo sale de tu navegador.',
       loopLabel: 'Bucle de ejemplo',
     },
     tutorFlow: {
       title: 'Respuestas en palabras claras, no cuentas de dinero.',
       description:
-        'Mira cómo se escribe una pregunta de ejemplo, una pausa sencilla para pensar y una respuesta breve centrada en el concepto.',
+        'Mira una pregunta de ejemplo y una respuesta breve y tranquila. En la app también puedes elegir una meta y armar un plan sencillo pregunta por pregunta.',
       questionLabel: 'Pregunta de ejemplo',
       question: '¿Qué es un fondo de emergencia?',
       thinking: 'Pensando en palabras claras',
       replyLabel: 'Respuesta de ejemplo del Tutor',
       replyLines: [
         'Un fondo de emergencia es un pequeño colchón guardado para gastos imprevistos, como una reparación o una cuenta médica.',
-        'Evita que un gasto inesperado se convierta en deuda nueva. Tu meta exacta vive en los cálculos de tu plan.',
+        'Evita que un gasto inesperado se convierta en deuda nueva. Tu meta exacta vive en tu plan.',
       ],
-      conceptRule: 'El Tutor explica conceptos. Nunca calcula dinero.',
+      conceptRule: 'El Tutor explica ideas. Nunca calcula tu dinero.',
       tutorNote:
-        'Las cifras de nómina, presupuesto, límite por categoría y deuda siempre salen de las funciones exactas de cálculo.',
+        'Las cifras de pago, presupuesto, límite por categoría y deuda salen de los mismos cálculos comprobados en toda la app.',
       exampleNote:
         'Solo ejemplo. Esta es una respuesta fija de muestra, no asesoría en vivo.',
       loopLabel: 'Bucle de ejemplo',
     },
     debt: {
-      title: 'Dos curvas de pago, una decisión clara.',
+      title: 'Dos caminos de pago, una decisión clara.',
       description:
-        'Compara pagos mínimos con un monto extra al mes usando el simulador real de pago de deudas.',
+        'Compara pagos mínimos con un pago extra al mes usando el simulador real de deudas.',
       strategyLabel: 'Orden de pago',
       strategyOptions: {
         avalanche: {label: 'Avalancha', detail: 'Tasa más alta primero'},
@@ -884,7 +884,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     envelopesFlow: {
       title: 'Presupuestos por categoría que te avisan a tiempo.',
       description:
-        'Mira cómo avanzan los presupuestos por categoría con transacciones reales de ejemplo y cómo una meta de ahorro se acerca a su objetivo.',
+        'Mira cómo avanzan los presupuestos por categoría con transacciones de ejemplo y cómo una meta de ahorro se acerca a su objetivo.',
       periodLabel: 'Mes de ejemplo',
       rowSpentLabel: 'Gastado',
       ofLabel: 'de',
@@ -905,13 +905,13 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       goalReachedLabel: 'Meta alcanzada',
       goalInProgressLabel: 'En progreso',
       exampleNote:
-        'Solo ejemplo. Las alertas de presupuestos por categoría y el avance de la meta salen de las mismas funciones de la app.',
+        'Solo ejemplo. Las alertas por categoría y el avance de la meta salen de las mismas funciones de la app.',
       loopLabel: 'Bucle de ejemplo',
     },
     paycheck: {
-      title: 'Del salario bruto al neto',
+      title: 'Del salario bruto a lo que te queda',
       description:
-        'Mueve el pago de ejemplo o cambia el ritmo de pago y mira cómo se recalcula cada descuento con el motor real de nómina.',
+        'Mueve el pago de ejemplo o cambia el ritmo de pago y mira cómo se recalcula cada descuento con las cuentas reales de nómina.',
       cycleLabel: 'Ritmo de pago',
       cycleOptions: {
         semi_monthly: {label: 'Quincenal', detail: '13 pagas con décimo'},
@@ -942,23 +942,23 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Cómo funciona',
       title: 'Agrega. Entiende. Actúa.',
       description:
-        'Tres pasos sencillos en una sola columna clara, pensada para leerse cómodamente en cualquier ancho.',
+        'Tres pasos sencillos desde tu primer número hasta una acción clara.',
       lineLabel: 'Avance por los tres pasos',
       steps: [
         {
           number: '01',
           title: 'Agrega',
-          body: 'Elige un perfil de ejemplo realista o ingresa tu propio ritmo de pago. Importa un archivo de estado de cuenta localmente cuando quieras sumar tus cifras.',
+          body: 'Empieza con un perfil de ejemplo o agrega tu propio pago. Importa un estado de cuenta localmente cuando quieras incluir tus cifras reales.',
         },
         {
           number: '02',
           title: 'Entiende',
-          body: 'Mira descuentos de nómina, presupuestos por categoría, metas de ahorro y curvas de pago de deuda con etiquetas claras y cifras exactas.',
+          body: 'Mira tu pago neto, gastos por categoría, metas de ahorro y pago de deudas con etiquetas claras y cifras exactas.',
         },
         {
           number: '03',
           title: 'Actúa',
-          body: 'Ajusta un límite por categoría, compara un plan de deuda o pide al Tutor palabras sencillas. Tú decides qué cambia.',
+          body: 'Ajusta un límite por categoría, compara un plan de deuda o pídele al Tutor palabras claras. Tú decides qué cambia.',
         },
       ],
     },
@@ -966,12 +966,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Para quién es',
       title: 'Hecho para ritmos reales de pago.',
       description:
-        'Seis situaciones cotidianas, un solo espacio sencillo. Empieza con un perfil de ejemplo o crea el tuyo.',
+        'Seis situaciones cotidianas, un espacio tranquilo. Empieza con un perfil de ejemplo o crea el tuyo.',
       cards: [
         {
           id: 'salaried',
           title: 'Asalariados',
-          body: 'Pago quincenal, bisemanal o mensual. Mira cada descuento y la paga 13 o 14 sin adivinar.',
+          body: 'Pago quincenal, bisemanal o mensual. Mira cada descuento y tu paga 13 o 14 con claridad.',
         },
         {
           id: 'freelancers',
@@ -981,7 +981,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'families',
           title: 'Familias y hogares',
-          body: 'Mantén a la vista lo esencial, el mercado y las metas compartidas sin entregar una clave bancaria.',
+          body: 'Mantén a la vista lo esencial, el mercado y las metas compartidas sin compartir una clave bancaria.',
         },
         {
           id: 'students',
@@ -991,12 +991,12 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'retirees',
           title: 'Jubilados y adultos mayores',
-          body: 'Lee ingresos fijos, gastos de salud y próximos pasos de bajo riesgo en un espacio más sencillo y sin jerga.',
+          body: 'Mira ingresos fijos, gastos de salud y próximos pasos de bajo riesgo en un espacio más tranquilo y sin jerga.',
         },
         {
           id: 'fresh_start',
           title: 'Nuevos comienzos',
-          body: 'Empieza desde cero ingresos o un espacio en blanco y construye un paso firme a la vez.',
+          body: 'Empieza desde cero o con un espacio en blanco y construye un paso firme a la vez.',
         },
       ],
     },
@@ -1004,7 +1004,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       kicker: 'Privacidad y confianza',
       title: 'Promesas pequeñas que puedes verificar.',
       description:
-        'Sin conexiones bancarias, sin sellos inventados y sin venta de datos. Estas son las protecciones construidas en la app.',
+        'Sin conexiones bancarias, sin sellos inventados y sin venta de datos. Estas protecciones están construidas en la app.',
       cards: [
         {
           id: 'bank_free',
@@ -1014,7 +1014,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'local_only',
           title: 'Modo Solo local',
-          body: 'Actívalo para bloquear consultas en línea antes de cualquier llamada de red. Las guías locales y los cálculos siguen funcionando.',
+          body: 'Actívalo para detener las consultas en línea antes de que salgan de tu dispositivo. Las guías locales y los cálculos siguen funcionando.',
         },
         {
           id: 'statements',
@@ -1024,7 +1024,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           id: 'device_first',
           title: 'Registros primero en tu equipo',
-          body: 'Tu espacio, copias, notas y archivos viven en este navegador y en este equipo. Las copias de seguridad son archivos que tú decides exportar.',
+          body: 'Tu espacio, copias guardadas, notas y archivos se quedan en este navegador y en este equipo. Las copias de seguridad son archivos que tú decides exportar.',
         },
       ],
       note: 'FinMentor es una herramienta educativa, no un banco, prestamista ni asesor regulado. En esta página no hay certificaciones inventadas, logos de bancos ni testimonios.',
@@ -1038,22 +1038,22 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
         {
           question: '¿FinMentor se conecta con mi banco?',
           answer:
-            'No. No hay acceso bancario, vinculación de cuentas ni solicitud de credenciales. Ingresas tus números o importas tu archivo de estado de cuenta localmente.',
+            'No. No hay acceso bancario, vinculación de cuentas ni solicitud de credenciales. Ingresas tus números o importas un estado de cuenta localmente.',
         },
         {
-          question: '¿La matemática de esta página es en vivo o ilustrativa?',
+          question: '¿Las cuentas de esta página son reales o solo un ejemplo?',
           answer:
-            'El ejemplo de nómina usa las mismas funciones de nómina de la app. Sus datos de muestra están señalados como ejemplos y las pruebas automáticas fijan los resultados.',
+            'El ejemplo de nómina usa las mismas cuentas de nómina de la app. Los datos de muestra se señalan como ejemplos y las pruebas automáticas fijan los resultados.',
         },
         {
           question: '¿El Tutor calcula mi dinero?',
           answer:
-            'No. Los presupuestos, la nómina y las comparaciones de deuda salen de funciones de cálculo exactas. El Tutor explica ideas en lenguaje sencillo y no hace la aritmética detrás de tu plan.',
+            'No. Los presupuestos, las cuentas de nómina y las comparaciones de deuda salen de cálculos comprobados. El Tutor explica ideas en lenguaje sencillo y no hace la aritmética detrás de tu plan.',
         },
         {
-          question: '¿Qué pasa con el archivo de estado de cuenta que importo?',
+          question: '¿Qué pasa con el estado de cuenta que importo?',
           answer:
-            'Se lee localmente en tu navegador, los números de cuenta y tarjeta se ocultan, y el archivo original se descarta cuando sus filas se procesan.',
+            'Se lee localmente en tu navegador, los números de cuenta y tarjeta se ocultan, y el archivo original se descarta cuando se procesan sus filas.',
         },
         {
           question: '¿Puedo usar FinMentor sin conexión?',
@@ -1069,15 +1069,15 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
     },
     cta: {
       kicker: 'Empieza paso a paso',
-      title: 'Empieza con un número claro.',
+      title: 'Una pregunta sencilla puede llevar a un plan claro.',
       description:
-        'Abre el espacio, prueba un perfil de ejemplo o lee primero la pantalla de privacidad. Sin registro y sin acceso bancario.',
+        'Abre el espacio, prueba un perfil de ejemplo o lee primero la página de privacidad. Sin registro y sin acceso bancario.',
       demo: 'Probar un perfil de ejemplo',
       openApp: 'Abrir FinMentor',
       privacy: 'Abrir espacio de privacidad',
     },
     footer: {
-      tagline: 'Finanzas personales sin bancos que corren en tu equipo.',
+      tagline: 'Un plan claro de dinero que se queda en tu equipo.',
       navLabel: 'Enlaces del pie',
       links: [
         {label: 'Abrir app', href: '/'},
@@ -1088,7 +1088,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       disclaimer:
         'Simulaciones educativas únicamente. No es asesoría financiera, fiscal ni de inversión regulada.',
       backToTop: 'Volver arriba',
-      sourceNote: 'Hecho como herramienta educativa para decisiones diarias de dinero más claras.',
+      sourceNote: 'Hecho como herramienta educativa para decisiones diarias de dinero más tranquilas.',
     },
   },
 };
