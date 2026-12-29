@@ -1,6 +1,7 @@
 import React, {useRef, useState} from 'react';
 import {
   AlertTriangle,
+  ChevronDown,
   Download,
   FileSpreadsheet,
   PauseCircle,
@@ -45,6 +46,7 @@ import {
 import {normalizeDateInput, type DateOrderHint} from '../services/dateService';
 import {BankPortabilityPanel} from './BankPortabilityPanel';
 import {MediaAttachmentsPanel} from './MediaAttachmentsPanel';
+import {Disclosure} from './ui/Disclosure';
 import {
   downloadTransactionsCsv,
   downloadTransactionsXlsx,
@@ -104,6 +106,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
 }) => {
   const {profile, transactions, subscriptions} = state;
   const [pendingDeleteSubId, setPendingDeleteSubId] = useState<string | null>(null);
+  const [recurringOpen, setRecurringOpen] = useState(false);
+  const [importOpenSignal, setImportOpenSignal] = useState(0);
   const lang = profile.language;
   const curr = profile.currency;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -425,6 +429,11 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     finalizeImport(all, 0, pendingReview.detectedSubscriptions, pendingReview.piiRedactedCount);
   };
 
+  const openImportFilePicker = () => {
+    setImportOpenSignal((count) => count + 1);
+    fileInputRef.current?.click();
+  };
+
   const handleExportExcel = async () => {
     if (transactions.length === 0) return;
     await downloadTransactionsXlsx(transactions, lang);
@@ -467,6 +476,33 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
     ? pendingReview.duplicates.filter((d) => pendingReview.includeDuplicateIds[d.incoming.id]).length
     : 0;
 
+  const disclosureTitle = (title: string, detail: string) => (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="shrink-0 text-xs font-semibold text-[var(--text-primary)]">{title}</span>
+      <span className="min-w-0 truncate text-[11px] font-normal text-[var(--text-muted)]">{detail}</span>
+    </span>
+  );
+
+  const recurringCountLabel = lang === 'es'
+    ? `${recurringCandidates.length} ${
+        recurringCandidates.length === 1
+          ? 'suscripción recurrente por revisar'
+          : 'suscripciones recurrentes por revisar'
+      }`
+    : `${recurringCandidates.length} recurring ${
+        recurringCandidates.length === 1 ? 'subscription' : 'subscriptions'
+      } to review`;
+  const importSummary = lang === 'es'
+    ? 'CSV o Excel · sin claves bancarias'
+    : 'CSV or Excel · no bank logins';
+  const subscriptionsSummary = subscriptions.length === 0
+    ? lang === 'es'
+      ? 'Sin suscripciones'
+      : 'No subscriptions yet'
+    : lang === 'es'
+      ? `${subscriptions.length} ${subscriptions.length === 1 ? 'suscripción' : 'suscripciones'} · Ahorro ${formatCurrency(reclaimedAnnual, curr)}/año`
+      : `${subscriptions.length} ${subscriptions.length === 1 ? 'subscription' : 'subscriptions'} · Save ${formatCurrency(reclaimedAnnual, curr)}/yr`;
+
   const renderMappingSelect = (
     field: keyof SpreadsheetColumnMapping,
     label: string,
@@ -498,601 +534,125 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
   );
 
   return (
-    <div className="min-w-0 space-y-6">
-      {recurringCandidates.length > 0 && (
-        <section
-          aria-label={lang === 'es' ? 'Revisión de cargos recurrentes' : 'Recurring charge review'}
-          className="rounded-2xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60 p-4 sm:p-5"
-        >
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-ochre)]" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <h2 className="font-display text-sm font-semibold">
-                {lang === 'es' ? 'Cargos recurrentes por revisar' : 'Recurring charges to review'}
-              </h2>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                {lang === 'es'
-                  ? 'Confirma los que quieras seguir como suscripciones o descarta los que no correspondan.'
-                  : 'Confirm charges you want to track as subscriptions, or dismiss ones that should not be tracked.'}
-              </p>
-              <div className="mt-3 space-y-2">
-                {recurringCandidates.map((candidate) => (
-                  <div
-                    key={candidate.key}
-                    className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words text-xs font-semibold">{candidate.description}</p>
-                      <p className="mt-1 break-words text-[11px] text-[var(--text-secondary)]">
-                        {formatCurrency(candidate.estimatedMonthlyAmount, curr)}
-                        {perMonthSuffix} · {candidate.occurrences}{' '}
-                        {lang === 'es' ? 'cargos' : 'charges'} ·{' '}
-                        {CATEGORY_LABELS[candidate.category][lang]}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => onConfirmRecurringCandidate(candidate)}
-                        className="fm-btn-gradient min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
-                      >
-                        {lang === 'es' ? 'Confirmar' : 'Confirm'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDismissRecurringCandidate(candidate.key)}
-                        className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-terracotta)]"
-                      >
-                        {lang === 'es' ? 'Descartar' : 'Dismiss'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <BankPortabilityPanel
-        state={state}
-        onSelectImport={() => fileInputRef.current?.click()}
-        onOpenQuickLog={onOpenQuickLog}
-      />
-      <MediaAttachmentsPanel
-        scope="budget"
-        lang={lang}
-        region={profile.region}
-        defaultExpanded={false}
-        title={lang === 'es' ? 'Capturas, recibos y notas' : 'Screenshots, receipts, and notes'}
+    <div className="min-w-0 space-y-4">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.csv"
+        onChange={(e) => void handleFileChange(e)}
+        className="sr-only"
+        id="csv-file-upload"
+        aria-label={lang === 'es' ? 'Seleccionar archivo de movimientos' : 'Select activity file'}
       />
 
-      {/* Private spreadsheet importer */}
-      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-[var(--accent-emerald)]">
-              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                {lang === 'es'
-                  ? 'Lectura privada en tu equipo · Excel y hojas de movimientos hasta 5 MB / 5,000 filas'
-                  : 'Private on-device reading · Excel and bank statement tables up to 5 MB / 5,000 rows'}
-              </span>
-            </div>
-            <h1 className="mt-1 font-display text-xl font-bold">
+      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-bold tracking-tight">
               {lang === 'es'
                 ? 'Importar o descargar tus movimientos'
                 : 'Import or download your activity'}
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
               {lang === 'es'
-                ? 'Sube extractos de Excel o hojas de movimientos. Ocultamos patrones comunes de cuenta o tarjeta en tu navegador, no guardamos el archivo original y conservamos compras repetidas legítimas del mismo día.'
-                : 'Upload Excel statements or bank statement tables. Common account and card number patterns are masked in your browser, the original file is not saved, and legitimate same-day repeat purchases are preserved.'}
+                ? 'Revisa y edita tus movimientos en este equipo, o importa un archivo cuando lo necesites.'
+                : 'Review and edit your activity on this device, or import a file when you need it.'}
             </p>
           </div>
-
-        </div>
-
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="min-w-0">
-            <label
-              htmlFor="ledger-amount-format"
-              className="block text-xs font-medium text-[var(--text-secondary)]"
-            >
-              {lang === 'es' ? 'Formato de números' : 'Number format'}
-            </label>
-            <select
-              id="ledger-amount-format"
-              value={amountFormat}
-              onChange={(event) => setAmountFormat(event.target.value as NumericAmountFormat)}
-              className="mt-1 min-h-[42px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
-            >
-              <option value="auto">{lang === 'es' ? 'Automático' : 'Automatic'}</option>
-              <option value="dot_decimal">
-                {lang === 'es' ? 'Punto decimal · 1,234.56' : 'Dot decimal · 1,234.56'}
-              </option>
-              <option value="comma_decimal">
-                {lang === 'es' ? 'Coma decimal · 1.234,56' : 'Comma decimal · 1.234,56'}
-              </option>
-            </select>
-          </div>
-          <div className="min-w-0">
-            <label
-              htmlFor="ledger-date-order"
-              className="block text-xs font-medium text-[var(--text-secondary)]"
-            >
-              {lang === 'es' ? 'Orden de fecha' : 'Date order'}
-            </label>
-            <select
-              id="ledger-date-order"
-              value={dateOrder}
-              onChange={(event) => setDateOrder(event.target.value as DateOrderHint)}
-              className="mt-1 min-h-[42px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
-            >
-              <option value="dmy">DD/MM/YYYY</option>
-              <option value="mdy">MM/DD/YYYY</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-start gap-2 sm:justify-end">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx,.csv"
-            onChange={(e) => void handleFileChange(e)}
-            className="sr-only"
-            id="csv-file-upload"
-            aria-label={lang === 'es' ? 'Seleccionar archivo de movimientos' : 'Select activity file'}
-          />
           <button
             type="button"
-            disabled={isReading}
-            onClick={() => fileInputRef.current?.click()}
-            className="fm-btn-gradient inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
+            onClick={onOpenQuickLog}
+            className="fm-btn-gradient inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap sm:w-auto"
           >
-            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {isReading
-                ? lang === 'es'
-                  ? 'Leyendo archivo...'
-                  : 'Reading file...'
-                : lang === 'es'
-                  ? 'Subir Excel o tabla de movimientos'
-                  : 'Upload Excel or bank statement table'}
-            </span>
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{lang === 'es' ? 'Agregar actividad' : 'Add activity'}</span>
           </button>
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="fm-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap"
-          >
-            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{lang === 'es' ? 'Probar ejemplo' : 'Load sample'}</span>
-          </button>
-        </div>
-
-        <details className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
-          <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
-            {lang === 'es' ? 'Pegar tabla universal' : 'Paste bank statement table'}
-          </summary>
-          <label htmlFor="ledger-pasted-csv" className="sr-only">
-            {lang === 'es' ? 'Contenido de la tabla' : 'Statement table contents'}
-          </label>
-          <textarea
-            id="ledger-pasted-csv"
-            rows={4}
-            value={pastedCsv}
-            onChange={(event) => setPastedCsv(event.target.value)}
-            placeholder={lang === 'es' ? 'Fecha,Concepto,Monto…' : 'Date,Description,Amount…'}
-            className="mt-3 min-h-[96px] w-full min-w-0 resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-xs"
-          />
-          <button
-            type="button"
-            onClick={handlePreviewPastedCsv}
-            className="fm-btn-secondary mt-2 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
-          >
-            {lang === 'es' ? 'Vista previa' : 'Preview'}
-          </button>
-        </details>
-
-        {pendingMappingPreview && (
-          <div
-            role="region"
-            aria-label={
-              lang === 'es'
-                ? 'Vista previa del mapeo de columnas'
-                : 'Column Mapping Preview'
-            }
-            className="mt-4 min-w-0 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--bg-canvas)] p-3 sm:p-4"
-          >
-            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold">
-                  {lang === 'es' ? 'Vista previa del mapeo de columnas' : 'Column Mapping Preview'}
-                </h2>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  {lang === 'es'
-                    ? 'Los ejemplos ocultan automáticamente números de cuenta y tarjeta.'
-                    : 'Sample values automatically redact account and card numbers.'}
-                </p>
-              </div>
-            </div>
-
-            {pendingMappingPreview.preview.headers.length === 0 ? (
-              <p className="mt-3 rounded-lg border border-[var(--accent-terracotta)]/35 bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">
-                {lang === 'es' ? 'No encontramos encabezados en estos datos.' : 'No headers were found in this data.'}
-              </p>
-            ) : (
-              <>
-                <div className="mt-3 flex min-w-0 flex-wrap gap-1.5" aria-label={lang === 'es' ? 'Encabezados' : 'Headers'}>
-                  {pendingMappingPreview.preview.headers.map((header, index) => (
-                    <span
-                      key={`header-${index}`}
-                      className="max-w-full break-words rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-secondary)]"
-                    >
-                      {index + 1}. {header || (lang === 'es' ? 'Sin título' : 'Untitled')}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {renderMappingSelect('dateCol', lang === 'es' ? 'Fecha' : 'Date')}
-                  {renderMappingSelect('descriptionCol', lang === 'es' ? 'Concepto' : 'Description')}
-                  {renderMappingSelect('amountCol', lang === 'es' ? 'Monto' : 'Amount', true)}
-                  {renderMappingSelect('debitCol', lang === 'es' ? 'Débito (opcional)' : 'Debit (optional)', true)}
-                  {renderMappingSelect('creditCol', lang === 'es' ? 'Crédito (opcional)' : 'Credit (optional)', true)}
-                  {renderMappingSelect('typeCol', lang === 'es' ? 'Tipo (opcional)' : 'Type (optional)', true)}
-                </div>
-
-                <div className="mt-3 space-y-2">
-                  <h3 className="text-[11px] font-semibold text-[var(--text-secondary)]">
-                    {lang === 'es' ? 'Filas de ejemplo (datos protegidos)' : 'Sample rows (redacted)'}
-                  </h3>
-                  {pendingMappingPreview.preview.sampleRows.length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {lang === 'es' ? 'No hay filas de ejemplo disponibles.' : 'No sample rows available.'}
-                    </p>
-                  ) : (
-                    pendingMappingPreview.preview.sampleRows.map((row, rowIndex) => (
-                      <div
-                        key={`sample-${rowIndex}`}
-                        className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 sm:grid-cols-2"
-                      >
-                        {pendingMappingPreview.preview.headers.map((header, columnIndex) => (
-                          <div key={`sample-${rowIndex}-column-${columnIndex}`} className="min-w-0">
-                            <p className="break-words text-[10px] font-medium text-[var(--text-muted)]">
-                              {header || (lang === 'es' ? `Columna ${columnIndex + 1}` : `Column ${columnIndex + 1}`)}
-                            </p>
-                            <p className="break-words text-xs text-[var(--text-primary)]">
-                              {row[columnIndex] ?? ''}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    ))
-                  )}
-                </div>
-              </>
-            )}
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={isReading || pendingMappingPreview.preview.headers.length === 0}
-                onClick={() => void handleImportWithMapping()}
-                className="fm-btn-gradient min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
-              >
-                {isReading
-                  ? lang === 'es'
-                    ? 'Importando...'
-                    : 'Importing...'
-                  : lang === 'es'
-                    ? 'Importar con mapeo'
-                    : 'Import with mapping'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPendingMappingPreview(null)}
-                className="min-h-[40px] rounded-lg border border-[var(--border-hairline)] px-3 py-2 text-xs font-medium"
-              >
-                {lang === 'es' ? 'Cancelar' : 'Cancel'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Duplicate Preview Panel (only when matching already-saved entries) */}
-        {pendingReview && (
-          <div
-            role="region"
-            aria-label={lang === 'es' ? 'Revisión de movimientos repetidos' : 'Duplicate entries review'}
-            className="mt-4 rounded-xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60 p-4"
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-ochre)]"
-                aria-hidden="true"
-              />
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  {lang === 'es'
-                    ? `Encontramos ${pendingReview.duplicates.length} coincidencia(s) con movimientos ya guardados`
-                    : `Found ${pendingReview.duplicates.length} match(es) with already-saved entries`}
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  {lang === 'es'
-                    ? `Hay ${pendingReview.uniqueToImport.length} movimiento(s) nuevos listos para agregar. Las coincidencias de abajo están desmarcadas para no repetirlas; marca cualquiera si fue una compra distinta.`
-                    : `${pendingReview.uniqueToImport.length} new entry(ies) are ready to add. Matching rows below are unchecked to avoid duplicates; check any row if it was a separate real purchase.`}
-                  {pendingReview.piiRedactedCount > 0 &&
-                    (lang === 'es'
-                      ? ` (${pendingReview.piiRedactedCount} números de cuenta ocultados.)`
-                      : ` (${pendingReview.piiRedactedCount} account numbers hidden.)`)}
-                </p>
-
-                <div className="mt-3 max-h-48 divide-y divide-[var(--border-hairline)] overflow-y-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
-                  {pendingReview.duplicates.slice(0, 50).map((match) => {
-                    const checked = Boolean(pendingReview.includeDuplicateIds[match.incoming.id]);
-                    return (
-                      <label
-                        key={match.incoming.id}
-                        className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[var(--bg-canvas)]/70"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) =>
-                              setPendingReview((prev) =>
-                                prev
-                                  ? {
-                                      ...prev,
-                                      includeDuplicateIds: {
-                                        ...prev.includeDuplicateIds,
-                                        [match.incoming.id]: e.target.checked,
-                                      },
-                                    }
-                                  : null,
-                              )
-                            }
-                            className="h-4 w-4 shrink-0 accent-[var(--accent-emerald)]"
-                          />
-                          <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] shrink-0">
-                            {formatLocalizedDate(match.incoming.date, profile.region, lang)}
-                          </span>
-                          <span className="truncate font-medium text-[var(--text-primary)]">
-                            {match.incoming.description}
-                          </span>
-                        </span>
-                        <span className="font-mono font-semibold tabular-nums shrink-0">
-                          {match.incoming.type === 'income' ? '+' : '-'}
-                          {formatCurrency(match.incoming.amount, curr)}
-                        </span>
-                      </label>
-                    );
-                  })}
-                  {pendingReview.duplicates.length > 50 && (
-                    <p className="px-3 py-2 text-[11px] text-[var(--text-muted)]">
-                      {lang === 'es'
-                        ? `... y ${pendingReview.duplicates.length - 50} coincidencia(s) más.`
-                        : `... and ${pendingReview.duplicates.length - 50} more match(es).`}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleConfirmSelected}
-                    className="fm-btn-gradient min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold"
-                  >
-                    {(() => {
-                      const toImport = pendingReview.uniqueToImport.length + selectedDupCount;
-                      const toSkip = pendingReview.duplicates.length - selectedDupCount;
-                      if (toImport === 0) {
-                        return lang === 'es'
-                          ? `Omitir ${toSkip} coincidencia(s)`
-                          : `Skip all ${toSkip} match(es)`;
-                      }
-                      return lang === 'es'
-                        ? `Importar ${toImport} (omitir ${toSkip})`
-                        : `Import ${toImport} (skip ${toSkip})`;
-                    })()}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleImportAllWithDuplicates}
-                    className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-emerald)]"
-                  >
-                    {lang === 'es'
-                      ? `Importar todo (${pendingReview.uniqueToImport.length + pendingReview.duplicates.length})`
-                      : `Import all (${pendingReview.uniqueToImport.length + pendingReview.duplicates.length})`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingReview(null)}
-                    className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  >
-                    {lang === 'es' ? 'Cancelar' : 'Cancel'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {importNotice && (
-          <div
-            role={importNotice.tone === 'error' ? 'alert' : 'status'}
-            className={`mt-4 rounded-xl border p-3 text-xs font-medium ${
-              importNotice.tone === 'error'
-                ? 'border-[var(--accent-terracotta)]/40 bg-[var(--accent-terracotta-soft)] text-[var(--accent-terracotta)]'
-                : 'border-[var(--accent-emerald)]/30 bg-[var(--accent-emerald-soft)] text-[var(--text-primary)]'
-            }`}
-          >
-            {importNotice.text}
-          </div>
-        )}
-
-        {/* Export row */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5">
-          <p className="text-[11px] text-[var(--text-muted)]">
-            {lang === 'es'
-              ? 'Exporta tu historial limpio para abrirlo en Excel o Hojas de cálculo (formato antiguo .xls desactivado por seguridad).'
-              : 'Download your clean history for Excel or Sheets (legacy .xls files are blocked for safety).'}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={transactions.length === 0}
-              onClick={() => void handleExportExcel()}
-              className="fm-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-45 whitespace-nowrap"
-            >
-              <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-              <span>{lang === 'es' ? 'Descargar Excel (.xlsx)' : 'Download Excel (.xlsx)'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={transactions.length === 0}
-              onClick={handleExportCsv}
-              className="fm-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-45 whitespace-nowrap"
-            >
-              <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
-              <span>{lang === 'es' ? 'Descargar hoja de movimientos' : 'Download bank statement table'}</span>
-            </button>
-          </div>
         </div>
       </section>
 
-      {/* Digital Subscriptions & Smart Monthly Rotation */}
-      <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-display text-lg font-semibold">
-              {lang === 'es'
-                ? 'Suscripciones y rotación mensual'
-                : 'Digital subscriptions & monthly rotation'}
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-              {lang === 'es'
-                ? 'Deja 1 o 2 plataformas activas al mes y pausa el resto sin renunciar a tu entretenimiento.'
-                : 'Keep 1 to 2 platforms active each month and pause idle ones without giving up fun.'}
-            </p>
-          </div>
-          <div className="text-left sm:text-right">
-            <p className="text-xs text-[var(--text-muted)]">
-              {lang === 'es' ? 'Costo anual si pagas todas' : 'Annual cost keeping all active'}:{' '}
-              <span className="font-mono font-semibold tabular-nums">
-                {formatCurrency(allSubsAnnual, curr)}
+      {recurringCandidates.length > 0 && (
+        <section
+          aria-label={lang === 'es' ? 'Revisión de cargos recurrentes' : 'Recurring charge review'}
+          className="min-w-0 overflow-hidden rounded-2xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60"
+        >
+          <button
+            type="button"
+            aria-expanded={recurringOpen}
+            aria-controls="ledger-recurring-content"
+            onClick={() => setRecurringOpen((open) => !open)}
+            className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-3 text-left"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <AlertTriangle
+                className="h-4 w-4 shrink-0 text-[var(--accent-ochre)]"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 break-words text-xs font-semibold text-[var(--text-primary)]">
+                {recurringCountLabel}
               </span>
-            </p>
-            <p className="font-mono text-sm font-bold tabular-nums text-[var(--accent-emerald)]">
-              {lang === 'es' ? 'Ahorro al año:' : 'Saved per year:'}{' '}
-              {formatCurrency(reclaimedAnnual, curr)}
-            </p>
-          </div>
-        </div>
-
-        {subscriptions.length === 0 ? (
-          <p className="mt-4 text-xs text-[var(--text-muted)]">
-            {lang === 'es'
-              ? 'Todavía no hay suscripciones registradas. Prueba el archivo de ejemplo para detectarlas automáticamente.'
-              : 'No subscriptions recorded yet. Load the sample file to spot recurring passes automatically.'}
-          </p>
-        ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {subscriptions.map((sub) => {
-              const subName = getSubDisplayName(sub, lang);
-              return (
-                <div
-                  key={sub.id}
-                  className="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{subName}</p>
-                      <p className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-                        {formatCurrency(sub.monthlyCost, curr)}
-                        {perMonthSuffix} · {formatCurrency(sub.monthlyCost * 12, curr)}
-                        {perYearSuffix}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onToggleSubscriptionRotation(sub.id)}
-                        aria-label={
-                          lang === 'es'
-                            ? `${sub.activeInRotation ? 'Pausar' : 'Activar'} ${subName}`
-                            : `${sub.activeInRotation ? 'Pause' : 'Activate'} ${subName}`
-                        }
-                        className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                          sub.activeInRotation
-                            ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {sub.activeInRotation ? (
-                          <>
-                            <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{lang === 'es' ? 'Activa' : 'Active'}</span>
-                          </>
-                        ) : (
-                          <>
-                            <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{lang === 'es' ? 'Pausada' : 'Paused'}</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingDeleteSubId(pendingDeleteSubId === sub.id ? null : sub.id)}
-                        aria-label={lang === 'es' ? `Eliminar ${subName}` : `Delete ${subName}`}
-                        title={lang === 'es' ? 'Eliminar suscripción' : 'Delete subscription'}
-                        className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] transition-colors hover:border-[var(--accent-coral)]/50 hover:text-[var(--accent-coral)]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                  {pendingDeleteSubId === sub.id && (
-                    <div className="rounded-lg border border-[var(--accent-coral)]/30 bg-[var(--accent-coral-soft)] p-2.5 text-xs">
-                      <p className="text-[var(--text-primary)]">
-                        {lang === 'es'
-                          ? 'Se quitará de futuras proyecciones. Tu historial pasado se conserva.'
-                          : 'Removed from future projections. Past transactions stay saved.'}
-                      </p>
-                      <div className="mt-2 flex items-center gap-2">
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-[var(--text-secondary)] transition-transform ${
+                recurringOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+          <div
+            id="ledger-recurring-content"
+            hidden={!recurringOpen}
+            className="min-w-0 border-t border-[var(--accent-ochre)]/30 p-4"
+          >
+            {recurringOpen && (
+              <>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {lang === 'es'
+                    ? 'Confirma los que quieras seguir como suscripciones o descarta los que no correspondan.'
+                    : 'Confirm charges you want to track as subscriptions, or dismiss ones that should not be tracked.'}
+                </p>
+                <div className="mt-3 space-y-2">
+                  {recurringCandidates.map((candidate) => (
+                    <div
+                      key={candidate.key}
+                      className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <div className="min-w-0">
+                        <p className="break-words text-xs font-semibold">{candidate.description}</p>
+                        <p className="mt-1 break-words text-[11px] text-[var(--text-secondary)]">
+                          {formatCurrency(candidate.estimatedMonthlyAmount, curr)}
+                          {perMonthSuffix} · {candidate.occurrences}{' '}
+                          {lang === 'es' ? 'cargos' : 'charges'} ·{' '}
+                          {CATEGORY_LABELS[candidate.category][lang]}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={() => {
-                            onDeleteSubscription(sub.id);
-                            setPendingDeleteSubId(null);
-                          }}
-                          className="min-h-[34px] rounded-md bg-[var(--accent-coral)] px-2.5 font-semibold text-white"
+                          onClick={() => onConfirmRecurringCandidate(candidate)}
+                          className="fm-btn-gradient min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
                         >
                           {lang === 'es' ? 'Confirmar' : 'Confirm'}
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPendingDeleteSubId(null)}
-                          className="min-h-[34px] rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-2.5 font-medium text-[var(--text-primary)]"
+                          onClick={() => onDismissRecurringCandidate(candidate.key)}
+                          className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-terracotta)]"
                         >
-                          {lang === 'es' ? 'Cancelar' : 'Cancel'}
+                          {lang === 'es' ? 'Descartar' : 'Dismiss'}
                         </button>
                       </div>
                     </div>
-                  )}
+                  ))}
                 </div>
-              );
-            })}
+              </>
+            )}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Activity Table */}
-      <section className="fm-gradient-border rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      {/* Activity list first so entries can be reviewed, edited, or deleted right away */}
+      <section className="fm-gradient-border min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
+        <div className="flex min-w-0 flex-col gap-3">
           <h2 className="font-display text-lg font-semibold">
             {lang === 'es' ? 'Historial de movimientos' : 'Activity history'}{' '}
             <span className="font-mono text-sm font-normal tabular-nums text-[var(--text-muted)]">
@@ -1100,8 +660,8 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
             </span>
           </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="relative min-w-0 w-full sm:min-w-[180px] sm:flex-1">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
@@ -1115,7 +675,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={lang === 'es' ? 'Buscar...' : 'Search...'}
-                className="min-h-[38px] w-full max-w-[180px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs"
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] pl-8 pr-3 text-xs"
               />
             </div>
 
@@ -1126,7 +686,7 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
               id="ledger-cat-filter"
               value={catFilter}
               onChange={(e) => setCatFilter(e.target.value)}
-              className="min-h-[38px] max-w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+              className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs sm:w-auto sm:max-w-[220px]"
             >
               <option value="all">{lang === 'es' ? 'Todas las categorías' : 'All categories'}</option>
               {categories.map((c) => (
@@ -1141,22 +701,13 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
                 aria-label={lang === 'es' ? 'Filtrar billetera' : 'Filter wallet'}
                 value={walletFilter}
                 onChange={(e) => setWalletFilter(e.target.value as 'all' | 'personal' | 'business')}
-                className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs"
+                className="min-h-[42px] w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 text-xs sm:w-auto"
               >
                 <option value="all">{lang === 'es' ? 'Todas las billeteras' : 'All wallets'}</option>
                 <option value="personal">Personal</option>
                 <option value="business">{lang === 'es' ? 'Negocio' : 'Business'}</option>
               </select>
             )}
-
-            <button
-              type="button"
-              onClick={onOpenQuickLog}
-              className="fm-btn-secondary inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold"
-            >
-              <Plus className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-              <span>{lang === 'es' ? 'Agregar' : 'Add'}</span>
-            </button>
           </div>
         </div>
 
@@ -1493,6 +1044,532 @@ export const LedgerCsvView: React.FC<LedgerCsvViewProps> = ({
           </div>
         )}
       </section>
+
+      <div className="min-w-0 space-y-3">
+        <Disclosure
+          key={`import-${importOpenSignal}`}
+          defaultOpen={importOpenSignal > 0}
+          title={disclosureTitle(lang === 'es' ? 'Importar archivo' : 'Import file', importSummary)}
+          panelClassName="space-y-4 p-3 sm:p-4"
+        >
+          <div className="flex items-start gap-2 text-xs">
+            <ShieldCheck
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-emerald)]"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium text-[var(--text-primary)]">
+                {lang === 'es'
+                  ? 'Importa un archivo de movimientos bancarios. No pedimos claves bancarias.'
+                  : 'Import a bank statement file. No bank logins requested.'}
+              </p>
+              <p className="leading-relaxed text-[var(--text-secondary)]">
+                {lang === 'es'
+                  ? 'Lectura privada en tu equipo (Excel o CSV hasta 5 MB / 5,000 filas). Ocultamos patrones comunes de cuenta o tarjeta en tu navegador, descartamos el archivo original y conservamos compras repetidas legítimas del mismo día.'
+                  : 'Private on-device reading (Excel or CSV up to 5 MB / 5,000 rows). Common account and card number patterns are masked in your browser, the original file is discarded, and legitimate same-day repeat purchases are preserved.'}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0">
+              <label
+                htmlFor="ledger-amount-format"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {lang === 'es' ? 'Formato de números' : 'Number format'}
+              </label>
+              <select
+                id="ledger-amount-format"
+                value={amountFormat}
+                onChange={(event) => setAmountFormat(event.target.value as NumericAmountFormat)}
+                className="mt-1 min-h-[42px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+              >
+                <option value="auto">{lang === 'es' ? 'Automático' : 'Automatic'}</option>
+                <option value="dot_decimal">
+                  {lang === 'es' ? 'Punto decimal · 1,234.56' : 'Dot decimal · 1,234.56'}
+                </option>
+                <option value="comma_decimal">
+                  {lang === 'es' ? 'Coma decimal · 1.234,56' : 'Comma decimal · 1.234,56'}
+                </option>
+              </select>
+            </div>
+            <div className="min-w-0">
+              <label
+                htmlFor="ledger-date-order"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {lang === 'es' ? 'Orden de fecha' : 'Date order'}
+              </label>
+              <select
+                id="ledger-date-order"
+                value={dateOrder}
+                onChange={(event) => setDateOrder(event.target.value as DateOrderHint)}
+                className="mt-1 min-h-[42px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 text-xs focus-visible:outline-2 focus-visible:outline-[var(--accent-emerald)]"
+              >
+                <option value="dmy">DD/MM/YYYY</option>
+                <option value="mdy">MM/DD/YYYY</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-start gap-2 sm:justify-end">
+            <button
+              type="button"
+              disabled={isReading}
+              onClick={() => fileInputRef.current?.click()}
+              className="fm-btn-gradient inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60 whitespace-nowrap"
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {isReading
+                  ? lang === 'es'
+                    ? 'Leyendo archivo...'
+                    : 'Reading file...'
+                  : lang === 'es'
+                    ? 'Subir Excel o tabla de movimientos'
+                    : 'Upload Excel or bank statement table'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLoadSample}
+              className="fm-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{lang === 'es' ? 'Probar ejemplo' : 'Load sample'}</span>
+            </button>
+          </div>
+
+          <details className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3">
+            <summary className="cursor-pointer text-xs font-semibold text-[var(--text-primary)]">
+              {lang === 'es' ? 'Pegar tabla universal' : 'Paste bank statement table'}
+            </summary>
+            <label htmlFor="ledger-pasted-csv" className="sr-only">
+              {lang === 'es' ? 'Contenido de la tabla' : 'Statement table contents'}
+            </label>
+            <textarea
+              id="ledger-pasted-csv"
+              rows={4}
+              value={pastedCsv}
+              onChange={(event) => setPastedCsv(event.target.value)}
+              placeholder={lang === 'es' ? 'Fecha,Concepto,Monto…' : 'Date,Description,Amount…'}
+              className="mt-3 min-h-[96px] w-full min-w-0 resize-y rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 font-mono text-xs"
+            />
+            <button
+              type="button"
+              onClick={handlePreviewPastedCsv}
+              className="fm-btn-secondary mt-2 min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              {lang === 'es' ? 'Vista previa' : 'Preview'}
+            </button>
+          </details>
+
+          {pendingMappingPreview && (
+            <div
+              role="region"
+              aria-label={
+                lang === 'es'
+                  ? 'Vista previa del mapeo de columnas'
+                  : 'Column Mapping Preview'
+              }
+              className="mt-4 min-w-0 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--bg-canvas)] p-3 sm:p-4"
+            >
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold">
+                    {lang === 'es' ? 'Vista previa del mapeo de columnas' : 'Column Mapping Preview'}
+                  </h2>
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                    {lang === 'es'
+                      ? 'Los ejemplos ocultan automáticamente números de cuenta y tarjeta.'
+                      : 'Sample values automatically redact account and card numbers.'}
+                  </p>
+                </div>
+              </div>
+
+              {pendingMappingPreview.preview.headers.length === 0 ? (
+                <p className="mt-3 rounded-lg border border-[var(--accent-terracotta)]/35 bg-[var(--accent-terracotta-soft)] p-3 text-xs text-[var(--accent-terracotta)]">
+                  {lang === 'es' ? 'No encontramos encabezados en estos datos.' : 'No headers were found in this data.'}
+                </p>
+              ) : (
+                <>
+                  <div className="mt-3 flex min-w-0 flex-wrap gap-1.5" aria-label={lang === 'es' ? 'Encabezados' : 'Headers'}>
+                    {pendingMappingPreview.preview.headers.map((header, index) => (
+                      <span
+                        key={`header-${index}`}
+                        className="max-w-full break-words rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[10px] text-[var(--text-secondary)]"
+                      >
+                        {index + 1}. {header || (lang === 'es' ? 'Sin título' : 'Untitled')}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {renderMappingSelect('dateCol', lang === 'es' ? 'Fecha' : 'Date')}
+                    {renderMappingSelect('descriptionCol', lang === 'es' ? 'Concepto' : 'Description')}
+                    {renderMappingSelect('amountCol', lang === 'es' ? 'Monto' : 'Amount', true)}
+                    {renderMappingSelect('debitCol', lang === 'es' ? 'Débito (opcional)' : 'Debit (optional)', true)}
+                    {renderMappingSelect('creditCol', lang === 'es' ? 'Crédito (opcional)' : 'Credit (optional)', true)}
+                    {renderMappingSelect('typeCol', lang === 'es' ? 'Tipo (opcional)' : 'Type (optional)', true)}
+                  </div>
+
+                  <div className="mt-3 space-y-2">
+                    <h3 className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                      {lang === 'es' ? 'Filas de ejemplo (datos protegidos)' : 'Sample rows (redacted)'}
+                    </h3>
+                    {pendingMappingPreview.preview.sampleRows.length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {lang === 'es' ? 'No hay filas de ejemplo disponibles.' : 'No sample rows available.'}
+                      </p>
+                    ) : (
+                      pendingMappingPreview.preview.sampleRows.map((row, rowIndex) => (
+                        <div
+                          key={`sample-${rowIndex}`}
+                          className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-2 sm:grid-cols-2"
+                        >
+                          {pendingMappingPreview.preview.headers.map((header, columnIndex) => (
+                            <div key={`sample-${rowIndex}-column-${columnIndex}`} className="min-w-0">
+                              <p className="break-words text-[10px] font-medium text-[var(--text-muted)]">
+                                {header || (lang === 'es' ? `Columna ${columnIndex + 1}` : `Column ${columnIndex + 1}`)}
+                              </p>
+                              <p className="break-words text-xs text-[var(--text-primary)]">
+                                {row[columnIndex] ?? ''}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={isReading || pendingMappingPreview.preview.headers.length === 0}
+                  onClick={() => void handleImportWithMapping()}
+                  className="fm-btn-gradient min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {isReading
+                    ? lang === 'es'
+                      ? 'Importando...'
+                      : 'Importing...'
+                    : lang === 'es'
+                      ? 'Importar con mapeo'
+                      : 'Import with mapping'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingMappingPreview(null)}
+                  className="min-h-[40px] rounded-lg border border-[var(--border-hairline)] px-3 py-2 text-xs font-medium"
+                >
+                  {lang === 'es' ? 'Cancelar' : 'Cancel'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Duplicate Preview Panel (only when matching already-saved entries) */}
+          {pendingReview && (
+            <div
+              role="region"
+              aria-label={lang === 'es' ? 'Revisión de movimientos repetidos' : 'Duplicate entries review'}
+              className="mt-4 rounded-xl border border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-soft)]/60 p-4"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-ochre)]"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {lang === 'es'
+                      ? `Encontramos ${pendingReview.duplicates.length} coincidencia(s) con movimientos ya guardados`
+                      : `Found ${pendingReview.duplicates.length} match(es) with already-saved entries`}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    {lang === 'es'
+                      ? `Hay ${pendingReview.uniqueToImport.length} movimiento(s) nuevos listos para agregar. Las coincidencias de abajo están desmarcadas para no repetirlas; marca cualquiera si fue una compra distinta.`
+                      : `${pendingReview.uniqueToImport.length} new entry(ies) are ready to add. Matching rows below are unchecked to avoid duplicates; check any row if it was a separate real purchase.`}
+                    {pendingReview.piiRedactedCount > 0 &&
+                      (lang === 'es'
+                        ? ` (${pendingReview.piiRedactedCount} números de cuenta ocultados.)`
+                        : ` (${pendingReview.piiRedactedCount} account numbers hidden.)`)}
+                  </p>
+
+                  <div className="mt-3 max-h-48 divide-y divide-[var(--border-hairline)] overflow-y-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                    {pendingReview.duplicates.slice(0, 50).map((match) => {
+                      const checked = Boolean(pendingReview.includeDuplicateIds[match.incoming.id]);
+                      return (
+                        <label
+                          key={match.incoming.id}
+                          className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-[var(--bg-canvas)]/70"
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) =>
+                                setPendingReview((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        includeDuplicateIds: {
+                                          ...prev.includeDuplicateIds,
+                                          [match.incoming.id]: e.target.checked,
+                                        },
+                                      }
+                                    : null,
+                                )
+                              }
+                              className="h-4 w-4 shrink-0 accent-[var(--accent-emerald)]"
+                            />
+                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)] shrink-0">
+                              {formatLocalizedDate(match.incoming.date, profile.region, lang)}
+                            </span>
+                            <span className="truncate font-medium text-[var(--text-primary)]">
+                              {match.incoming.description}
+                            </span>
+                          </span>
+                          <span className="font-mono font-semibold tabular-nums shrink-0">
+                            {match.incoming.type === 'income' ? '+' : '-'}
+                            {formatCurrency(match.incoming.amount, curr)}
+                          </span>
+                        </label>
+                      );
+                    })}
+                    {pendingReview.duplicates.length > 50 && (
+                      <p className="px-3 py-2 text-[11px] text-[var(--text-muted)]">
+                        {lang === 'es'
+                          ? `... y ${pendingReview.duplicates.length - 50} coincidencia(s) más.`
+                          : `... and ${pendingReview.duplicates.length - 50} more match(es).`}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleConfirmSelected}
+                      className="fm-btn-gradient min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold"
+                    >
+                      {(() => {
+                        const toImport = pendingReview.uniqueToImport.length + selectedDupCount;
+                        const toSkip = pendingReview.duplicates.length - selectedDupCount;
+                        if (toImport === 0) {
+                          return lang === 'es'
+                            ? `Omitir ${toSkip} coincidencia(s)`
+                            : `Skip all ${toSkip} match(es)`;
+                        }
+                        return lang === 'es'
+                          ? `Importar ${toImport} (omitir ${toSkip})`
+                          : `Import ${toImport} (skip ${toSkip})`;
+                      })()}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleImportAllWithDuplicates}
+                      className="min-h-[38px] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent-emerald)]"
+                    >
+                      {lang === 'es'
+                        ? `Importar todo (${pendingReview.uniqueToImport.length + pendingReview.duplicates.length})`
+                        : `Import all (${pendingReview.uniqueToImport.length + pendingReview.duplicates.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingReview(null)}
+                      className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      {lang === 'es' ? 'Cancelar' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {importNotice && (
+            <div
+              role={importNotice.tone === 'error' ? 'alert' : 'status'}
+              className={`mt-4 rounded-xl border p-3 text-xs font-medium ${
+                importNotice.tone === 'error'
+                  ? 'border-[var(--accent-terracotta)]/40 bg-[var(--accent-terracotta-soft)] text-[var(--accent-terracotta)]'
+                  : 'border-[var(--accent-emerald)]/30 bg-[var(--accent-emerald-soft)] text-[var(--text-primary)]'
+              }`}
+            >
+              {importNotice.text}
+            </div>
+          )}
+
+          {/* Export row */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3.5">
+            <p className="text-[11px] text-[var(--text-muted)]">
+              {lang === 'es'
+                ? 'Exporta tu historial limpio para abrirlo en Excel o Hojas de cálculo (formato antiguo .xls desactivado por seguridad).'
+                : 'Download your clean history for Excel or Sheets (legacy .xls files are blocked for safety).'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={transactions.length === 0}
+                onClick={() => void handleExportExcel()}
+                className="fm-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-45 whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
+                <span>{lang === 'es' ? 'Descargar Excel (.xlsx)' : 'Download Excel (.xlsx)'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={transactions.length === 0}
+                onClick={handleExportCsv}
+                className="fm-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-45 whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                <span>{lang === 'es' ? 'Descargar hoja de movimientos' : 'Download bank statement table'}</span>
+              </button>
+            </div>
+          </div>
+        </Disclosure>
+
+        <BankPortabilityPanel
+          state={state}
+          onSelectImport={openImportFilePicker}
+          onOpenQuickLog={onOpenQuickLog}
+        />
+
+        <Disclosure
+          title={disclosureTitle(
+            lang === 'es' ? 'Suscripciones' : 'Subscriptions',
+            subscriptionsSummary,
+          )}
+          panelClassName="space-y-4 p-3 sm:p-4"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-[var(--text-secondary)]">
+              {lang === 'es'
+                ? 'Deja 1 o 2 plataformas activas al mes y pausa el resto sin renunciar a tu entretenimiento.'
+                : 'Keep 1 to 2 platforms active each month and pause idle ones without giving up fun.'}
+            </p>
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-[var(--text-muted)]">
+                {lang === 'es' ? 'Costo anual si pagas todas' : 'Annual cost keeping all active'}:{' '}
+                <span className="font-mono font-semibold tabular-nums">
+                  {formatCurrency(allSubsAnnual, curr)}
+                </span>
+              </p>
+              <p className="font-mono text-sm font-bold tabular-nums text-[var(--accent-emerald)]">
+                {lang === 'es' ? 'Ahorro al año:' : 'Saved per year:'}{' '}
+                {formatCurrency(reclaimedAnnual, curr)}
+              </p>
+            </div>
+          </div>
+
+          {subscriptions.length === 0 ? (
+            <p className="mt-4 text-xs text-[var(--text-muted)]">
+              {lang === 'es'
+                ? 'Todavía no hay suscripciones registradas. Prueba el archivo de ejemplo para detectarlas automáticamente.'
+                : 'No subscriptions recorded yet. Load the sample file to spot recurring passes automatically.'}
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {subscriptions.map((sub) => {
+                const subName = getSubDisplayName(sub, lang);
+                return (
+                  <div
+                    key={sub.id}
+                    className="flex flex-col gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{subName}</p>
+                        <p className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                          {formatCurrency(sub.monthlyCost, curr)}
+                          {perMonthSuffix} · {formatCurrency(sub.monthlyCost * 12, curr)}
+                          {perYearSuffix}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onToggleSubscriptionRotation(sub.id)}
+                          aria-label={
+                            lang === 'es'
+                              ? `${sub.activeInRotation ? 'Pausar' : 'Activar'} ${subName}`
+                              : `${sub.activeInRotation ? 'Pause' : 'Activate'} ${subName}`
+                          }
+                          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            sub.activeInRotation
+                              ? 'bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]'
+                              : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {sub.activeInRotation ? (
+                            <>
+                              <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{lang === 'es' ? 'Activa' : 'Active'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{lang === 'es' ? 'Pausada' : 'Paused'}</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteSubId(pendingDeleteSubId === sub.id ? null : sub.id)}
+                          aria-label={lang === 'es' ? `Eliminar ${subName}` : `Delete ${subName}`}
+                          title={lang === 'es' ? 'Eliminar suscripción' : 'Delete subscription'}
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] transition-colors hover:border-[var(--accent-terracotta)]/50 hover:text-[var(--accent-terracotta)]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    {pendingDeleteSubId === sub.id && (
+                      <div className="rounded-lg border border-[var(--accent-terracotta)]/30 bg-[var(--accent-terracotta-soft)] p-2.5 text-xs">
+                        <p className="text-[var(--text-primary)]">
+                          {lang === 'es'
+                            ? 'Se quitará de futuras proyecciones. Tu historial pasado se conserva.'
+                            : 'Removed from future projections. Past transactions stay saved.'}
+                        </p>
+                        <div className="mt-2 flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteSubscription(sub.id);
+                              setPendingDeleteSubId(null);
+                            }}
+                            className="min-h-[34px] rounded-md border border-[var(--accent-terracotta)]/40 bg-[var(--accent-terracotta-soft)] px-2.5 font-semibold text-[var(--accent-terracotta)]"
+                          >
+                            {lang === 'es' ? 'Confirmar' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPendingDeleteSubId(null)}
+                            className="min-h-[34px] rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-2.5 font-medium text-[var(--text-primary)]"
+                          >
+                            {lang === 'es' ? 'Cancelar' : 'Cancel'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Disclosure>
+
+        <MediaAttachmentsPanel
+          scope="budget"
+          lang={lang}
+          region={profile.region}
+          defaultExpanded={false}
+          title={lang === 'es' ? 'Capturas, recibos y notas' : 'Screenshots, receipts, and notes'}
+        />
+      </div>
     </div>
   );
 };
