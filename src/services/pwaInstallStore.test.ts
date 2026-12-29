@@ -131,6 +131,51 @@ function createBeforeInstallPrompt(options: {
   };
 }
 
+interface FakeTimers {
+  setTimer: (callback: () => void, delayMs: number) => number;
+  clearTimer: (handle: unknown) => void;
+  runPending: () => void;
+  readonly delays: number[];
+  readonly pendingCount: number;
+  readonly clearCalls: number[];
+}
+
+function createFakeTimers(): FakeTimers {
+  let nextHandle = 1;
+  const pending = new Map<number, {delayMs: number; callback: () => void}>();
+  const clearCalls: number[] = [];
+
+  return {
+    setTimer(callback, delayMs) {
+      const handle = nextHandle;
+      nextHandle += 1;
+      pending.set(handle, {delayMs, callback});
+      return handle;
+    },
+    clearTimer(handle) {
+      const id = Number(handle);
+      clearCalls.push(id);
+      pending.delete(id);
+    },
+    runPending() {
+      const scheduled = Array.from(pending.values());
+      pending.clear();
+      for (const timer of scheduled) {
+        timer.callback();
+      }
+    },
+    get delays() {
+      return Array.from(pending.values()).map((timer) => timer.delayMs);
+    },
+    get pendingCount() {
+      return pending.size;
+    },
+    get clearCalls() {
+      return clearCalls;
+    },
+  };
+}
+
 describe('pwaInstallStore', () => {
   it('initializes once and shares events across multiple subscribers', () => {
     const mql = createMediaQueryList(false);
@@ -156,6 +201,7 @@ describe('pwaInstallStore', () => {
 
     assert.equal(prompt.prevented, true);
     assert.equal(store.getSnapshot().isInstallable, true);
+    assert.equal(store.getSnapshot().isInstalling, false);
     assert.deepEqual(seenByFirst, [true]);
     assert.deepEqual(seenBySecond, [true]);
 
@@ -165,8 +211,12 @@ describe('pwaInstallStore', () => {
   });
 
   it('clears deferredPrompt after prompt, returns structured outcomes, and prevents reuse', async () => {
+    const timers = createFakeTimers();
     const fake = createFakeWindow();
-    const store = new PWAInstallStore(() => fake.window);
+    const store = new PWAInstallStore(() => fake.window, {
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
     store.init();
 
     assert.equal(await store.install(), 'unavailable');
@@ -178,10 +228,19 @@ describe('pwaInstallStore', () => {
     assert.equal(acceptedResult, 'accepted');
     assert.equal(accepted.promptCalls, 1);
     assert.equal(store.getSnapshot().isInstallable, false);
-    assert.equal(store.getSnapshot().isInstalled, true);
+    assert.equal(store.getSnapshot().isInstalling, true);
+    assert.equal(store.getSnapshot().isInstalled, false);
     assert.equal(store.getSnapshot().lastOutcome, 'accepted');
+    assert.deepEqual(timers.delays, [12000]);
+    assert.equal(timers.pendingCount, 1);
     assert.equal(await store.install(), 'unavailable');
     assert.equal(accepted.promptCalls, 1);
+
+    timers.runPending();
+    assert.equal(store.getSnapshot().isInstalling, false);
+    assert.equal(store.getSnapshot().isInstalled, false);
+    assert.equal(store.getSnapshot().lastOutcome, 'unconfirmed');
+    assert.equal(timers.pendingCount, 0);
 
     const dismissedFake = createFakeWindow();
     const dismissedStore = new PWAInstallStore(() => dismissedFake.window);
@@ -193,10 +252,88 @@ describe('pwaInstallStore', () => {
     assert.equal(dismissedResult, 'dismissed');
     assert.equal(dismissed.promptCalls, 1);
     assert.equal(dismissedStore.getSnapshot().isInstallable, false);
+    assert.equal(dismissedStore.getSnapshot().isInstalling, false);
     assert.equal(dismissedStore.getSnapshot().isInstalled, false);
     assert.equal(dismissedStore.getSnapshot().lastOutcome, 'dismissed');
     assert.equal(await dismissedStore.install(), 'unavailable');
     assert.equal(dismissed.promptCalls, 1);
+  });
+
+  it('waits for appinstalled to confirm installation and clears the pending timer', async () => {
+    const timers = createFakeTimers();
+    const fake = createFakeWindow();
+    const store = new PWAInstallStore(() => fake.window, {
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
+    store.init();
+    const accepted = createBeforeInstallPrompt({outcome: 'accepted'});
+    fake.dispatch('beforeinstallprompt', accepted.event);
+
+    assert.equal(await store.install(), 'accepted');
+    assert.equal(store.getSnapshot().isInstalling, true);
+    assert.equal(store.getSnapshot().isInstalled, false);
+    assert.equal(timers.pendingCount, 1);
+
+    fake.dispatch('appinstalled');
+
+    assert.equal(store.getSnapshot().isInstalled, true);
+    assert.equal(store.getSnapshot().isInstalling, false);
+    assert.equal(store.getSnapshot().lastOutcome, 'accepted');
+    assert.equal(timers.pendingCount, 0);
+    assert.equal(timers.clearCalls.length, 1);
+
+    timers.runPending();
+    assert.equal(store.getSnapshot().isInstalled, true);
+    assert.equal(store.getSnapshot().lastOutcome, 'accepted');
+  });
+
+  it('confirms installation when standalone display mode activates while pending', async () => {
+    const timers = createFakeTimers();
+    const mql = createMediaQueryList(false);
+    const fake = createFakeWindow({mediaQueryList: mql});
+    const store = new PWAInstallStore(() => fake.window, {
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
+    store.init();
+    const accepted = createBeforeInstallPrompt({outcome: 'accepted'});
+    fake.dispatch('beforeinstallprompt', accepted.event);
+
+    assert.equal(await store.install(), 'accepted');
+    assert.equal(store.getSnapshot().isInstalling, true);
+    assert.equal(store.getSnapshot().isInstalled, false);
+    assert.equal(timers.pendingCount, 1);
+
+    mql.emitChange(true);
+
+    assert.equal(store.getSnapshot().isStandalone, true);
+    assert.equal(store.getSnapshot().isInstalled, true);
+    assert.equal(store.getSnapshot().isInstalling, false);
+    assert.equal(timers.pendingCount, 0);
+  });
+
+  it('clears the pending confirmation timer on dispose and honors a configured timeout', async () => {
+    const timers = createFakeTimers();
+    const fake = createFakeWindow();
+    const store = new PWAInstallStore(() => fake.window, {
+      confirmTimeoutMs: 250,
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
+    store.init();
+    const accepted = createBeforeInstallPrompt({outcome: 'accepted'});
+    fake.dispatch('beforeinstallprompt', accepted.event);
+    await store.install();
+
+    assert.deepEqual(timers.delays, [250]);
+    assert.equal(timers.pendingCount, 1);
+
+    store.dispose();
+    assert.equal(timers.pendingCount, 0);
+    assert.equal(timers.clearCalls.length, 1);
+    assert.equal(store.getSnapshot().isInstalling, false);
+    assert.equal(store.getSnapshot().isInstalled, false);
   });
 
   it('handles prompt errors and choice errors as error outcomes', async () => {
@@ -214,6 +351,7 @@ describe('pwaInstallStore', () => {
     assert.equal(promptErrorResult, 'error');
     assert.equal(store.getSnapshot().lastOutcome, 'error');
     assert.equal(store.getSnapshot().isInstallable, false);
+    assert.equal(store.getSnapshot().isInstalling, false);
     assert.equal(store.getSnapshot().isInstalled, false);
     assert.equal(await store.install(), 'unavailable');
 
@@ -226,6 +364,7 @@ describe('pwaInstallStore', () => {
     assert.equal(choiceErrorResult, 'error');
     assert.equal(store.getSnapshot().lastOutcome, 'error');
     assert.equal(store.getSnapshot().isInstallable, false);
+    assert.equal(store.getSnapshot().isInstalling, false);
     assert.equal(store.getSnapshot().isInstalled, false);
   });
 
@@ -240,6 +379,7 @@ describe('pwaInstallStore', () => {
     fake.dispatch('appinstalled');
 
     assert.equal(store.getSnapshot().isInstalled, true);
+    assert.equal(store.getSnapshot().isInstalling, false);
     assert.equal(store.getSnapshot().isInstallable, false);
   });
 

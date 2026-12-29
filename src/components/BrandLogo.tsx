@@ -1,6 +1,6 @@
 import React, {useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Check, Download, WifiOff} from 'lucide-react';
+import {Check, Download, HelpCircle, Loader2, WifiOff} from 'lucide-react';
 import {useOnlineStatus, usePWAInstall} from '../hooks/usePWAInstall';
 import {useDialog} from '../hooks/useDialog';
 
@@ -320,19 +320,21 @@ function getInstallGuideCopy(
       title: lang === 'es' ? 'Instalar FinMentor' : 'Install FinMentor',
       description:
         lang === 'es'
-          ? 'Puedes agregar FinMentor a tu pantalla de inicio desde el navegador.'
-          : 'You can add FinMentor to your home screen from the browser.',
+          ? 'Instala FinMentor desde Chrome para abrirlo como una app, no como una página guardada.'
+          : 'Install FinMentor from Chrome so it opens like an app, not as a saved webpage file.',
       steps:
         lang === 'es'
           ? [
-              'Abre el menú del navegador (Chrome).',
-              'Elige "Instalar app" o "Agregar a pantalla de inicio".',
-              'Confirma para agregar FinMentor.',
+              'Abre esta página directamente en Chrome, no dentro de un navegador integrado ni en una pestaña de la app de Google.',
+              'Toca el menú de tres puntos (⋮) de Chrome y elige "Instalar app" o "Agregar a pantalla de inicio".',
+              'No toques la flecha de descarga de arriba ("Descargar página"): solo guarda un archivo estático de página (.mhtml) y no instala FinMentor.',
+              'Si el acceso directo no aparece de inmediato en la pantalla de inicio, revisa el cajón de apps.',
             ]
           : [
-              'Open the browser menu (Chrome).',
-              'Choose "Install app" or "Add to Home screen".',
-              'Confirm to add FinMentor.',
+              'Open this page directly in Chrome, not inside an in-app browser or a Google Search app tab.',
+              'Tap the three-dot menu (⋮) in Chrome and choose "Install app" or "Add to Home screen".',
+              'Do not tap the top download arrow ("Download webpage"): it only saves a static webpage file (.mhtml) and does not install FinMentor.',
+              'If the home screen shortcut does not appear right away, check your app drawer.',
             ],
       note:
         lang === 'es'
@@ -374,16 +376,30 @@ export const PWAInstallButton: React.FC<{
   variant?: PWAInstallVariant;
   alwaysShow?: boolean;
 }> = ({label, lang, variant = 'card', alwaysShow = false}) => {
-  const {isInstallable, isInstalled, isIOS, isAndroid, install} = usePWAInstall();
+  const {
+    isInstallable,
+    isInstalled,
+    isInstalling,
+    isIOS,
+    isAndroid,
+    lastOutcome,
+    install,
+  } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const guideTitleId = useId();
   const guideDescriptionId = useId();
   useDialog({dialogRef, isOpen: showGuide, onClose: () => setShowGuide(false)});
+  const isUnconfirmed = !isInstalled && lastOutcome === 'unconfirmed';
+  const effectiveLabel = isUnconfirmed
+    ? lang === 'es'
+      ? '¿No se instaló? Ver pasos'
+      : 'Not installed? See steps'
+    : label;
 
   const handleInstallClick = async () => {
-    if (isInstalled) return;
-    if (!isInstallable) {
+    if (isInstalled || isInstalling) return;
+    if (isUnconfirmed || !isInstallable) {
       setShowGuide(true);
       return;
     }
@@ -423,7 +439,40 @@ export const PWAInstallButton: React.FC<{
     );
   }
 
-  if (!alwaysShow && !isInstallable && !isIOS) {
+  if (isInstalling) {
+    const pendingLabel = lang === 'es' ? 'Instalando...' : 'Installing...';
+    const spinnerClasses =
+      variant === 'menu' || variant === 'settings'
+        ? 'h-4 w-4 shrink-0 animate-spin text-[var(--accent-emerald)]'
+        : 'h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent-emerald)]';
+    if (variant === 'header') {
+      return (
+        <span
+          role="status"
+          aria-label={pendingLabel}
+          title={pendingLabel}
+          className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-2 rounded-full px-2.5 py-2 text-xs font-semibold whitespace-nowrap text-[var(--text-primary)] sm:px-3.5"
+        >
+          <Loader2 className={spinnerClasses} aria-hidden="true" />
+          <span className="hidden sm:inline">{pendingLabel}</span>
+        </span>
+      );
+    }
+    const pendingClasses =
+      variant === 'menu'
+        ? 'flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-[var(--text-primary)]'
+        : variant === 'settings'
+          ? 'fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-[var(--text-primary)]'
+          : 'fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap text-[var(--text-primary)]';
+    return (
+      <span role="status" aria-label={pendingLabel} className={pendingClasses}>
+        <Loader2 className={spinnerClasses} aria-hidden="true" />
+        <span>{pendingLabel}</span>
+      </span>
+    );
+  }
+
+  if (!alwaysShow && !isUnconfirmed && !isInstallable && !isIOS) {
     return null;
   }
 
@@ -452,12 +501,18 @@ export const PWAInstallButton: React.FC<{
       <button
         type="button"
         onClick={() => void handleInstallClick()}
-        aria-label={label}
-        title={variant === 'header' ? label : undefined}
+        aria-label={effectiveLabel}
+        title={variant === 'header' ? effectiveLabel : undefined}
         className={buttonClasses[variant]}
       >
-        <Download className={iconClasses} aria-hidden="true" />
-        <span className={variant === 'header' ? 'hidden sm:inline' : undefined}>{label}</span>
+        {isUnconfirmed ? (
+          <HelpCircle className={iconClasses} aria-hidden="true" />
+        ) : (
+          <Download className={iconClasses} aria-hidden="true" />
+        )}
+        <span className={variant === 'header' ? 'hidden sm:inline' : undefined}>
+          {effectiveLabel}
+        </span>
       </button>
 
       {showGuide && createPortal((

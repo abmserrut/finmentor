@@ -294,6 +294,117 @@ test('shows an install action in the header and opens an honest platform guide',
   runtimeErrors.expectNoErrors();
 });
 
+test('shows pending install status until appinstalled and offers clear steps after timeout', async ({
+  page,
+}, testInfo) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/landing');
+  await expect(page.locator('.fm-landing')).toBeVisible();
+
+  const header = page.locator('header.fm-landing-header');
+  const installButton = header.getByRole('button', {name: 'Install app'});
+  await expect(installButton).toBeVisible();
+
+  await page.clock.install();
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt');
+    Object.defineProperties(event, {
+      prompt: {value: () => Promise.resolve()},
+      userChoice: {
+        value: Promise.resolve({outcome: 'accepted', platform: 'web'}),
+      },
+    });
+    window.dispatchEvent(event);
+  });
+
+  await installButton.click();
+
+  const pending = header.getByRole('status', {name: 'Installing...'});
+  await expect(pending).toBeVisible();
+  await expect(pending.locator('svg')).toBeVisible();
+  await expect(pending.locator('svg.lucide-check')).toHaveCount(0);
+  await expect(header.locator('svg.lucide-check')).toHaveCount(0);
+  if (testInfo.project.name === 'desktop-chromium') {
+    await expect(pending).toContainText('Installing...');
+  }
+
+  await page.clock.runFor(12000);
+
+  const unconfirmedButton = header.getByRole('button', {
+    name: 'Not installed? See steps',
+  });
+  await expect(unconfirmedButton).toBeVisible();
+  await expect(header.getByRole('status')).toHaveCount(0);
+  await expect(header.locator('svg.lucide-check')).toHaveCount(0);
+  await expect(unconfirmedButton.locator('svg')).toBeVisible();
+
+  await unconfirmedButton.click();
+  const guideDialog = page.getByRole('dialog', {name: 'Install FinMentor'});
+  await expect(guideDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(guideDialog).toBeHidden();
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('appinstalled'));
+  });
+  const installedStatus = header.getByRole('status', {name: 'Installed'});
+  await expect(installedStatus).toBeVisible();
+  await expect(installedStatus.locator('svg.lucide-check')).toBeVisible();
+
+  runtimeErrors.expectNoErrors();
+});
+
+test('shows honest Android Chrome guidance instead of webpage download steps', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'Android Chrome guidance check');
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/landing');
+  await expect(page.locator('.fm-landing')).toBeVisible();
+
+  const header = page.locator('header.fm-landing-header');
+  await header.getByRole('button', {name: 'Install app'}).click();
+  const englishGuide = page.getByRole('dialog', {name: 'Install FinMentor'});
+  await expect(englishGuide).toBeVisible();
+  await expect(englishGuide).toContainText(/Open this page directly in Chrome/i);
+  await expect(englishGuide).toContainText(/Google Search app tab/i);
+  await expect(englishGuide).toContainText(/three-dot menu/i);
+  await expect(englishGuide).toContainText(/"Install app" or "Add to Home screen"/);
+  await expect(englishGuide).toContainText(
+    /Do not tap the top download arrow \("Download webpage"\)/i,
+  );
+  await expect(englishGuide).toContainText(/\.mhtml/);
+  await expect(englishGuide).toContainText(/does not install FinMentor/i);
+  await expect(englishGuide).toContainText(/app drawer/i);
+  await page.keyboard.press('Escape');
+  await expect(englishGuide).toBeHidden();
+
+  await page
+    .getByRole('group', {name: 'Language'})
+    .getByRole('button', {name: 'ES', exact: true})
+    .click();
+  const spanishButton = header.getByRole('button', {name: 'Instalar app'});
+  await expect(spanishButton).toBeVisible();
+  await spanishButton.click();
+  const spanishGuide = page.getByRole('dialog', {name: 'Instalar FinMentor'});
+  await expect(spanishGuide).toBeVisible();
+  await expect(spanishGuide).toContainText(/directamente en Chrome/i);
+  await expect(spanishGuide).toContainText(/app de Google/i);
+  await expect(spanishGuide).toContainText(/menú de tres puntos/i);
+  await expect(spanishGuide).toContainText(
+    /"Instalar app" o "Agregar a pantalla de inicio"/,
+  );
+  await expect(spanishGuide).toContainText(
+    /flecha de descarga de arriba \("Descargar página"\)/i,
+  );
+  await expect(spanishGuide).toContainText(/\.mhtml/);
+  await expect(spanishGuide).toContainText(/no instala FinMentor/i);
+  await expect(spanishGuide).toContainText(/cajón de apps/i);
+  await page.keyboard.press('Escape');
+  await expect(spanishGuide).toBeHidden();
+});
+
 test.describe('reduced motion', () => {
   test.use({reducedMotion: 'reduce'});
 
