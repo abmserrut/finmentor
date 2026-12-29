@@ -1,7 +1,7 @@
 import {handleClientLinkClick} from '../navigation';
 import React from 'react';
 import {ArrowUpRight, Moon, Sun} from 'lucide-react';
-import {FinMentorLockup} from '../components/BrandLogo';
+import {FinMentorLockup, PWAInstallButton} from '../components/BrandLogo';
 import {
   LANDING_LINKS,
   type LandingCopy,
@@ -40,12 +40,13 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <a
           href="#top"
+          aria-label="FinMentor"
           className="inline-flex shrink-0 items-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--fm-accion)]"
         >
           <FinMentorLockup
             variant="bare"
             iconSize={32}
-            wordmarkClassName="text-[19px] leading-none"
+            wordmarkClassName="hidden text-[19px] leading-none sm:inline"
           />
         </a>
 
@@ -129,6 +130,13 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           >
             {copy.header.demo}
           </a>
+
+          <PWAInstallButton
+            label={copy.header.installApp}
+            lang={lang}
+            variant="header"
+            alwaysShow
+          />
 
           <a
             href={LANDING_LINKS.openApp}

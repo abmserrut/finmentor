@@ -428,7 +428,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <PWAInstallButton label={UI_COPY[lang].actions.installApp} lang={lang} />
+              <PWAInstallButton
+                label={UI_COPY[lang].actions.installApp}
+                lang={lang}
+                variant="settings"
+                alwaysShow
+              />
               <button
                 type="button"
                 onClick={onOpenTour}
@@ -437,6 +442,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {es ? 'Guía rápida' : 'Quick tour'}
               </button>
             </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+              {es
+                ? 'Ábrela desde tu pantalla de inicio y sigue funcionando sin conexión.'
+                : 'Open it from your home screen and keep working offline.'}
+            </p>
           </section>
 
           <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">

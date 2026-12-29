@@ -1,6 +1,6 @@
-import React, {useRef, useState} from 'react';
+import React, {useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Download, WifiOff} from 'lucide-react';
+import {Check, Download, WifiOff} from 'lucide-react';
 import {useOnlineStatus, usePWAInstall} from '../hooks/usePWAInstall';
 import {useDialog} from '../hooks/useDialog';
 
@@ -273,71 +273,238 @@ export const TutorCompassIcon: React.FC<{
   );
 };
 
-export const PWAInstallButton: React.FC<{label: string; lang: 'es' | 'en'}> = ({label, lang}) => {
-  const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
+export type PWAInstallVariant = 'header' | 'menu' | 'card' | 'settings';
+
+interface InstallGuideCopy {
+  title: string;
+  description: string;
+  steps: string[];
+  note: string;
+  close: string;
+}
+
+function getInstallGuideCopy(
+  lang: 'es' | 'en',
+  isIOS: boolean,
+  isAndroid: boolean,
+): InstallGuideCopy {
+  if (isIOS) {
+    return {
+      title: lang === 'es' ? 'Instalar FinMentor' : 'Install FinMentor',
+      description:
+        lang === 'es'
+          ? 'Puedes agregar FinMentor a tu pantalla de inicio sin tienda de apps.'
+          : 'You can add FinMentor to your home screen without an app store.',
+      steps:
+        lang === 'es'
+          ? [
+              'Abre esta página en Safari.',
+              'Toca el botón Compartir.',
+              'Desplázate y elige "Agregar a pantalla de inicio".',
+            ]
+          : [
+              'Open this page in Safari.',
+              'Tap the Share button.',
+              'Scroll down and choose "Add to Home Screen".',
+            ],
+      note:
+        lang === 'es'
+          ? 'Tu progreso sigue guardado en este equipo.'
+          : 'Your progress stays saved on this device.',
+      close: lang === 'es' ? 'Entendido' : 'Got it',
+    };
+  }
+
+  if (isAndroid) {
+    return {
+      title: lang === 'es' ? 'Instalar FinMentor' : 'Install FinMentor',
+      description:
+        lang === 'es'
+          ? 'Puedes agregar FinMentor a tu pantalla de inicio desde el navegador.'
+          : 'You can add FinMentor to your home screen from the browser.',
+      steps:
+        lang === 'es'
+          ? [
+              'Abre el menú del navegador (Chrome).',
+              'Elige "Instalar app" o "Agregar a pantalla de inicio".',
+              'Confirma para agregar FinMentor.',
+            ]
+          : [
+              'Open the browser menu (Chrome).',
+              'Choose "Install app" or "Add to Home screen".',
+              'Confirm to add FinMentor.',
+            ],
+      note:
+        lang === 'es'
+          ? 'Tu progreso sigue guardado en este equipo.'
+          : 'Your progress stays saved on this device.',
+      close: lang === 'es' ? 'Entendido' : 'Got it',
+    };
+  }
+
+  return {
+    title: lang === 'es' ? 'Instalar FinMentor' : 'Install FinMentor',
+    description:
+      lang === 'es'
+        ? 'Puedes instalar FinMentor desde tu navegador de escritorio.'
+        : 'You can install FinMentor from your desktop browser.',
+    steps:
+      lang === 'es'
+        ? [
+            'En Chrome o Edge, busca el icono de instalación en la barra de direcciones.',
+            'O abre el menú del navegador y elige "Instalar FinMentor".',
+            'Si tu navegador no lo ofrece, sigue usando FinMentor en esta pestaña o guárdalo en favoritos.',
+          ]
+        : [
+            'In Chrome or Edge, look for the install icon in the address bar.',
+            'Or open the browser menu and choose "Install FinMentor".',
+            'If your browser does not offer it, keep using FinMentor in this tab or bookmark it.',
+          ],
+    note:
+      lang === 'es'
+        ? 'Tu progreso sigue guardado en este equipo.'
+        : 'Your progress stays saved on this device.',
+    close: lang === 'es' ? 'Entendido' : 'Got it',
+  };
+}
+
+export const PWAInstallButton: React.FC<{
+  label: string;
+  lang: 'es' | 'en';
+  variant?: PWAInstallVariant;
+  alwaysShow?: boolean;
+}> = ({label, lang, variant = 'card', alwaysShow = false}) => {
+  const {isInstallable, isInstalled, isIOS, isAndroid, install} = usePWAInstall();
+  const [showGuide, setShowGuide] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  useDialog({dialogRef, isOpen: showIOSGuide, onClose: () => setShowIOSGuide(false)});
+  const guideTitleId = useId();
+  const guideDescriptionId = useId();
+  useDialog({dialogRef, isOpen: showGuide, onClose: () => setShowGuide(false)});
 
-  if (isInstalled) return null;
+  const handleInstallClick = async () => {
+    if (isInstalled) return;
+    if (!isInstallable) {
+      setShowGuide(true);
+      return;
+    }
+    const result = await install();
+    if (result === 'error' || result === 'unavailable') {
+      setShowGuide(true);
+    }
+  };
 
-  if (isInstallable) {
+  if (isInstalled) {
+    const installedLabel = lang === 'es' ? 'App instalada' : 'Installed';
+    if (variant === 'header') {
+      return (
+        <span
+          role="status"
+          aria-label={installedLabel}
+          title={installedLabel}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--accent-positive)]"
+        >
+          <Check className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">{installedLabel}</span>
+        </span>
+      );
+    }
+    if (!alwaysShow && variant !== 'settings' && variant !== 'menu') {
+      return null;
+    }
+    const installedClasses =
+      variant === 'menu'
+        ? 'flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-[var(--text-secondary)]'
+        : 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)]';
     return (
+      <span className={installedClasses} role="status">
+        <Check className="h-4 w-4 shrink-0 text-[var(--accent-positive)]" aria-hidden="true" />
+        <span>{installedLabel}</span>
+      </span>
+    );
+  }
+
+  if (!alwaysShow && !isInstallable && !isIOS) {
+    return null;
+  }
+
+  const buttonClasses: Record<PWAInstallVariant, string> = {
+    header:
+      'fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center gap-2 rounded-full px-2.5 py-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)] sm:px-3.5',
+    menu:
+      'flex min-h-[44px] w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-canvas)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]',
+    card:
+      'fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]',
+    settings:
+      'fm-btn-secondary fm-gradient-border inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]',
+  };
+
+  const iconClasses =
+    variant === 'menu'
+      ? 'h-4 w-4 shrink-0 text-[var(--accent-emerald)]'
+      : variant === 'settings'
+        ? 'h-4 w-4 shrink-0 text-[var(--accent-emerald)]'
+        : 'h-3.5 w-3.5 shrink-0 text-[var(--accent-emerald)]';
+
+  const guide = getInstallGuideCopy(lang, isIOS, isAndroid);
+
+  return (
+    <>
       <button
         type="button"
-        onClick={install}
-        className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--fm-accion)]"
+        onClick={() => void handleInstallClick()}
+        aria-label={label}
+        title={variant === 'header' ? label : undefined}
+        className={buttonClasses[variant]}
       >
-        <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-        <span>{label}</span>
+        <Download className={iconClasses} aria-hidden="true" />
+        <span className={variant === 'header' ? 'hidden sm:inline' : undefined}>{label}</span>
       </button>
-    );
-  }
 
-  if (isIOS) {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={() => setShowIOSGuide(true)}
-          className="fm-btn-secondary fm-gradient-border inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap shrink-0"
+      {showGuide && createPortal((
+        <div
+          ref={dialogRef}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={guideTitleId}
+          aria-describedby={guideDescriptionId}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowGuide(false);
+          }}
         >
-          <Download className="h-3.5 w-3.5 text-[var(--accent-emerald)]" aria-hidden="true" />
-          <span>{lang === 'es' ? 'Instalar iOS' : 'Install iOS'}</span>
-        </button>
-
-        {showIOSGuide && createPortal((
-          <div
-            ref={dialogRef}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ios-install-title"
-          >
-            <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xl">
-              <h3 id="ios-install-title" className="font-display text-lg font-semibold">
-                {lang === 'es' ? 'Instalar en iPhone / iPad' : 'Install on iPhone / iPad'}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                {lang === 'es'
-                  ? '1. Toca el botón Compartir en Safari. 2. Desplázate y elige "Agregar a pantalla de inicio".'
-                  : '1. Tap the Share icon in Safari. 2. Scroll down and tap "Add to Home Screen".'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowIOSGuide(false)}
-                className="fm-btn-gradient fm-gradient-border mt-4 min-h-[44px] w-full rounded-lg px-4 py-2.5 text-sm font-semibold"
-              >
-                {lang === 'es' ? 'Entendido' : 'Got it'}
-              </button>
-            </div>
+          <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-xl">
+            <h3
+              id={guideTitleId}
+              className="font-display text-lg font-semibold text-[var(--text-primary)]"
+            >
+              {guide.title}
+            </h3>
+            <p
+              id={guideDescriptionId}
+              className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]"
+            >
+              {guide.description}
+            </p>
+            <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-[var(--text-primary)]">
+              {guide.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <p className="mt-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+              {guide.note}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowGuide(false)}
+              className="fm-btn-gradient fm-gradient-border mt-4 min-h-[44px] w-full rounded-lg px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-emerald)]"
+            >
+              {guide.close}
+            </button>
           </div>
-        ), document.body)}
-      </>
-    );
-  }
-
-  return null;
+        </div>
+      ), document.body)}
+    </>
+  );
 };
 
 export const OfflineIndicator: React.FC<{label: string}> = ({label}) => {

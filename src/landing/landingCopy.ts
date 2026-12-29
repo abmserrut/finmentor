@@ -59,6 +59,7 @@ export interface LandingCopy {
     languageLabel: string;
     themeLabel: string;
     demo: string;
+    installApp: string;
     openApp: string;
     openAppShort: string;
   };
@@ -275,6 +276,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       languageLabel: 'Language',
       themeLabel: 'Switch between dark and light theme',
       demo: 'Try demo',
+      installApp: 'Install app',
       openApp: 'Open app',
       openAppShort: 'Open',
     },
@@ -692,6 +694,7 @@ export const LANDING_COPY: Record<LandingLang, LandingCopy> = {
       languageLabel: 'Idioma',
       themeLabel: 'Cambiar entre tema oscuro y claro',
       demo: 'Probar demo',
+      installApp: 'Instalar app',
       openApp: 'Abrir app',
       openAppShort: 'Abrir',
     },

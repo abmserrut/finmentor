@@ -273,6 +273,7 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
     .map((p, i) => debtPt(i, debtTimeline.length, p.remainingBalance))
     .join(' ');
   const strategyDiff = Math.max(0, snowballRes.totalInterestPaid - avalancheRes.totalInterestPaid);
+  const hasDebtComparison = debts.length > 0 && activeDebtRes.baselineMonths > 0;
 
   const perMonthSuffix = lang === 'es' ? '/mes' : '/mo';
   const yearsUnit = lang === 'es' ? 'años' : 'years';
@@ -748,61 +749,82 @@ export const SimulatorEmpowermentView: React.FC<SimulatorEmpowermentViewProps> =
           </div>
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">
-              {lang === 'es' ? 'Intereses pagando solo mínimos' : 'Total interest on minimums'}
-            </p>
-            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--accent-terracotta)]">
-              {formatCurrency(activeDebtRes.baselineInterest, curr, true)}
-            </p>
-            <p className="mt-0.5 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-              {activeDebtRes.baselineMonths} {lang === 'es' ? 'meses' : 'months'}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-            <p className="text-xs text-[var(--text-muted)]">
-              {lang === 'es' ? 'Intereses ahorrados con abono extra' : 'Interest saved with extra pay'}
-            </p>
-            <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--accent-emerald)]">
-              {formatCurrency(activeDebtRes.interestSaved, curr, true)}
-            </p>
-            <p className="mt-0.5 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-              -{activeDebtRes.monthsSaved} {lang === 'es' ? 'meses antes' : 'months earlier'}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
-            <div className="flex justify-between text-xs">
-              <label htmlFor="debt-extra-slider" className="text-[var(--text-muted)]">
-                {lang === 'es' ? 'Abono extra al mes' : 'Extra monthly payment'}
-              </label>
-              <span className="font-mono font-bold tabular-nums">
-                {formatCurrency(extraDebtPayment, curr, true)}
-              </span>
+        {hasDebtComparison ? (
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+              <p className="text-xs text-[var(--text-muted)]">
+                {lang === 'es' ? 'Intereses pagando solo mínimos' : 'Total interest on minimums'}
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--accent-terracotta)]">
+                {formatCurrency(activeDebtRes.baselineInterest, curr, true)}
+              </p>
+              <p className="mt-0.5 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                {activeDebtRes.baselineMonths} {lang === 'es' ? 'meses' : 'months'}
+              </p>
             </div>
-            <input
-              id="debt-extra-slider"
-              type="range"
-              min={0}
-              max={curr === 'MXN' ? 12000 : 800}
-              step={curr === 'MXN' ? 250 : 20}
-              value={extraDebtPayment}
-              onChange={(e) => setExtraDebtPayment(Number(e.target.value))}
-              className={`mt-3 w-full ${extraDebtPayment===0?"accent-[var(--fm-deuda)]":extraDebtPayment>=(curr==="MXN"?3000:200)?"accent-[var(--fm-positivo)]":"accent-[var(--fm-cautela)]"}`}
-            />
-            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-              {strategyDiff > 1
-                ? lang === 'es'
-                  ? `Avalancha ahorra ${formatCurrency(strategyDiff, curr)} más que Bola de nieve.`
-                  : `Avalanche saves ${formatCurrency(strategyDiff, curr)} more than Snowball.`
-                : lang === 'es'
-                  ? 'Ambos métodos coinciden aquí porque tu deuda más cara también es la menor.'
-                  : 'Both methods match here because your highest-rate debt is also the smallest.'}
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+              <p className="text-xs text-[var(--text-muted)]">
+                {lang === 'es' ? 'Intereses ahorrados con abono extra' : 'Interest saved with extra pay'}
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--accent-emerald)]">
+                {formatCurrency(activeDebtRes.interestSaved, curr, true)}
+              </p>
+              <p className="mt-0.5 font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                {activeDebtRes.monthsSaved > 0
+                  ? `-${activeDebtRes.monthsSaved} ${lang === 'es' ? 'meses antes' : 'months earlier'}`
+                  : lang === 'es'
+                    ? 'Sin cambio en el plazo'
+                    : 'No timeline change yet'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="debt-extra-slider" className="text-[var(--text-muted)]">
+                  {lang === 'es' ? 'Abono extra al mes' : 'Extra monthly payment'}
+                </label>
+                <span className="font-mono font-bold tabular-nums">
+                  {formatCurrency(extraDebtPayment, curr, true)}
+                </span>
+              </div>
+              <input
+                id="debt-extra-slider"
+                type="range"
+                min={0}
+                max={curr === 'MXN' ? 12000 : 800}
+                step={curr === 'MXN' ? 250 : 20}
+                value={extraDebtPayment}
+                onChange={(e) => setExtraDebtPayment(Number(e.target.value))}
+                className={`mt-3 w-full ${extraDebtPayment===0?"accent-[var(--fm-deuda)]":extraDebtPayment>=(curr==="MXN"?3000:200)?"accent-[var(--fm-positivo)]":"accent-[var(--fm-cautela)]"}`}
+              />
+              <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                {strategyDiff > 1
+                  ? lang === 'es'
+                    ? `Avalancha ahorra ${formatCurrency(strategyDiff, curr)} más que Bola de nieve.`
+                    : `Avalanche saves ${formatCurrency(strategyDiff, curr)} more than Snowball.`
+                  : debts.length <= 1
+                    ? lang === 'es'
+                      ? 'Avalancha y Bola de nieve usan el mismo orden con una sola deuda.'
+                      : 'Avalanche and Snowball use the same order with a single debt.'
+                    : lang === 'es'
+                      ? 'Ambos métodos coinciden aquí porque tu deuda más cara también es la menor.'
+                      : 'Both methods match here because your highest-rate debt is also the smallest.'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 rounded-xl border border-dashed border-[var(--border-control)] bg-[var(--bg-canvas)] p-4">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              {lang === 'es' ? 'Aún sin deudas para comparar' : 'No payoff comparison yet'}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+              {lang === 'es'
+                ? 'Agrega una deuda abajo para comparar Avalancha y Bola de nieve.'
+                : 'Add a debt below to compare Avalanche and Snowball.'}
             </p>
           </div>
-        </div>
+        )}
 
         {capScenarios.length > 0 && (
           <div

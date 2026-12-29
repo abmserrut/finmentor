@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test';
 import {
+  expectHeaderControlsWithinViewport,
   expectNoHorizontalOverflow,
   expectNoSeriousA11yViolations,
   trackUnexpectedErrors,
@@ -216,6 +217,79 @@ test('has zero horizontal overflow across ES and EN, dark and light', async ({
     'light',
   );
   await expectNoHorizontalOverflow(page);
+
+  runtimeErrors.expectNoErrors();
+});
+
+test('shows an install action in the header and opens an honest platform guide', async ({
+  page,
+}, testInfo) => {
+  const runtimeErrors = trackUnexpectedErrors(page);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/landing');
+  await expect(page.locator('.fm-landing')).toBeVisible();
+  await expectHeaderControlsWithinViewport(page, 'header.fm-landing-header');
+  await expectNoHorizontalOverflow(page);
+
+  const header = page.locator('header.fm-landing-header');
+  const installButton = header.getByRole('button', {
+    name: /^(Install app|Instalar app)$/,
+  });
+  await expect(installButton).toBeVisible();
+  await expect(installButton.locator('svg.lucide-download')).toBeVisible();
+  await expect(header.locator('a[href="/app"]')).toBeVisible();
+  if (testInfo.project.name === 'desktop-chromium') {
+    await expect(header.getByRole('link', {name: /Try demo|Probar demo/})).toBeVisible();
+  }
+
+  await installButton.click();
+  const guideDialog = page.getByRole('dialog', {
+    name: /Install FinMentor|Instalar FinMentor/,
+  });
+  await expect(guideDialog).toBeVisible();
+  await expect(guideDialog).toContainText(
+    /address bar|browser menu|barra de direcciones|menú del navegador|Safari|Chrome/i,
+  );
+  await expect(guideDialog).toContainText(
+    /saved on this device|guardado en este equipo/i,
+  );
+  await expectNoSeriousA11yViolations(page, 'landing install guide');
+  await page.keyboard.press('Escape');
+  await expect(guideDialog).toBeHidden();
+
+  await page
+    .getByRole('button', {name: 'Switch between dark and light theme'})
+    .click();
+  await expect(page.locator('.fm-landing')).toHaveAttribute(
+    'data-landing-theme',
+    'light',
+  );
+  await installButton.click();
+  await expect(guideDialog).toBeVisible();
+  await expectNoSeriousA11yViolations(page, 'landing install guide light');
+  await page.keyboard.press('Escape');
+  await expect(guideDialog).toBeHidden();
+
+  await page
+    .getByRole('group', {name: 'Language'})
+    .getByRole('button', {name: 'ES', exact: true})
+    .click();
+  const spanishInstallButton = header.getByRole('button', {name: 'Instalar app'});
+  await expect(spanishInstallButton).toBeVisible();
+  await expect(header.locator('a[href="/app"]')).toBeVisible();
+  await expectHeaderControlsWithinViewport(page, 'header.fm-landing-header');
+  await expectNoHorizontalOverflow(page);
+
+  await spanishInstallButton.click();
+  const spanishGuideDialog = page.getByRole('dialog', {
+    name: 'Instalar FinMentor',
+  });
+  await expect(spanishGuideDialog).toBeVisible();
+  await expect(spanishGuideDialog).toContainText(
+    /barra de direcciones|menú del navegador|Safari|Chrome/i,
+  );
+  await page.keyboard.press('Escape');
+  await expect(spanishGuideDialog).toBeHidden();
 
   runtimeErrors.expectNoErrors();
 });

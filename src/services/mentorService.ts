@@ -329,14 +329,14 @@ const TUTOR_SCREEN_TOPICS: Record<
   },
   teacher: {
     es: {
-      concept: 'mi pregunta para el Tutor y mi conversación anterior',
-      offer: 'la oferta bancaria que estoy revisando con el Tutor',
-      habit: 'el siguiente paso que acordé con el Tutor',
+      concept: 'los fundamentos de un fondo de emergencia',
+      offer: 'una oferta bancaria que estoy comparando',
+      habit: 'mis gastos y ahorro de este mes',
     },
     en: {
-      concept: 'my question for the Tutor and my earlier conversation',
-      offer: 'the bank offer I am reviewing with the Tutor',
-      habit: 'the next step I planned with the Tutor',
+      concept: 'the basics of an emergency fund',
+      offer: 'a bank offer I am comparing',
+      habit: 'my spending and savings this month',
     },
   },
   learn: {

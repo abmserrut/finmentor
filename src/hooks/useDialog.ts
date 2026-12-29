@@ -131,10 +131,19 @@ export function useDialog<T extends HTMLElement>({
       }
     };
 
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (openDialogs[openDialogs.length - 1] !== dialog) return;
+      if (event.key !== 'Escape' || !closeOnEscapeRef.current) return;
+      event.preventDefault();
+      onCloseRef.current();
+    };
+
     dialog.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleDocumentKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
       dialog.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleDocumentKeyDown);
       unlockPage(dialog);
 
       if (originalTabIndex === null) dialog.removeAttribute('tabindex');
