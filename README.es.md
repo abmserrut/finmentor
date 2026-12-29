@@ -20,7 +20,9 @@
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Mira FinMentor en acción
 
-https://github.com/user-attachments/assets/80351950-8a1f-4193-ab5a-efcb0490a8d9
+https://github.com/user-attachments/assets/1da36179-bae9-4d27-ba02-4bcc6f8393ed
+
+
 
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
