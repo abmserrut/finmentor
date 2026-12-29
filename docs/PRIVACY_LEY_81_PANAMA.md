@@ -1,6 +1,6 @@
 # Privacy Baseline and Panama Ley 81 Notes
 
-This document describes FinMentor's operational privacy baseline aligned with the principles of Panama's Ley 81 de 2019 de Proteccion de Datos Personales (Personal Data Protection Law). It is an engineering transparency document, not a legal opinion, certification, or compliance seal. Final legal review by a licensed Panamanian attorney is recommended before monetization or commercial launch.
+This document describes FinMentor's operational privacy baseline aligned with the principles of Panama's Ley 81 de 26 de marzo de 2019 (Ley de Protección de Datos Personales), regulated by Decreto Ejecutivo 285 de 2021 and overseen by Panama's Autoridad Nacional de Transparencia y Acceso a la Información (ANTAI) ([antai.gob.pa](https://www.antai.gob.pa/)). It is an engineering transparency baseline, not legal advice, a certification, or a compliance seal. Final legal review by a licensed Panamanian attorney is recommended before monetization or commercial launch.
 
 ## 1. Data Minimization and Bank-Free Architecture
 
@@ -15,7 +15,7 @@ FinMentor keeps workspace storage local to the device and provides a strict Loca
 - Workspace data is stored in the browser using `localStorage` and IndexedDB on the user's device.
 - Local-Only mode blocks cloud sync and online AI requests, so no workspace data leaves the device while it is enabled.
 - Cloud backup is not active today. The non-Local-Only state is prepared for future optional backup but still keeps data on the device in the current app.
-- Automatic local restore points are stored on the device (up to 5) and can be cleared from the Privacy and your data screen.
+- Automatic local restore points are stored on the device (up to 5) and can be cleared from the Settings -> Privacy screen.
 - CSV and XLSX imports are parsed ephemerally in the browser. Account numbers are stripped during import handling and the original spreadsheet file is discarded right away.
 - JSON backups are exported, validated, and restored locally in the browser (maximum file size 5 MB). The user controls where exported backup files are stored.
 
@@ -36,16 +36,16 @@ Panama Ley 81 recognizes Access, Rectification, Cancellation, and Opposition (AR
 
 | Right | In-app mechanism | Notes |
 | --- | --- | --- |
-| Access | Open Privacy and your data to view local data controls, local restore points, and export a JSON backup of the workspace. | The user can inspect their local profile and entries directly in the app. No bank credentials or bank account data are held by the operator. |
+| Access | Open Settings -> Privacy to view local data controls, local restore points, and export a JSON backup of the workspace. | The user can inspect their local profile and entries directly in the app. No bank credentials or bank account data are held by the operator. |
 | Rectification | Edit entries and profile settings directly in the app, or restore a corrected JSON backup file. | Because workspace data stays on the device, corrections take effect locally without a server request. |
-| Cancellation (Erasure) | Use the "Erase all" confirmation in Privacy and your data to remove the saved profile and entries from the browser and return to the start screen. Local restore points can also be cleared separately, and users can clear browser site data. | No PII is intentionally written to server `audit_logs`. For any correspondence sent to the operator, deletion can be requested at `[CONTACT_EMAIL]`. |
+| Cancellation (Erasure) | Use the "Erase all" confirmation in Settings -> Privacy to remove the saved profile and entries from the browser and return to the start screen. Local restore points can also be cleared separately, and users can clear browser site data. | No PII is intentionally written to server `audit_logs`. For any correspondence sent to the operator, deletion can be requested at `finmentor.hundredth217@aleeas.com`. |
 | Opposition | Keep Local-Only mode enabled or turn off online tutor assistance to block all online tutor requests. | The app remains usable offline with deterministic calculators and guides. |
 
 Portability is also supported in practice through the local JSON backup export and restore controls.
 
-### Contact Placeholder
+### Data Rights Contact
 
-`[CONTACT_EMAIL]` is a placeholder. The operator must replace it with a monitored contact address before commercial launch so data rights requests can be received and answered.
+Data rights requests for Access, Rectification, Cancellation, Opposition, and portability can be sent to `finmentor.hundredth217@aleeas.com`.
 
 ## 5. Retention Policy and Processor Transparency
 
@@ -72,7 +72,7 @@ FinMentor makes no claim of ISO 27001, SOC 2, PCI DSS, or any other security cer
 
 ## 8. Operator Pre-Launch Legal Checklist
 
-- Replace `[CONTACT_EMAIL]` with a monitored contact address.
-- Confirm and publish infrastructure log retention details for Render and Vercel.
-- Confirm and disclose any third-party AI provider used by the online Tutor.
-- Obtain final legal review and sign-off from a licensed Panamanian attorney before monetization.
+- [x] Live forwarding contact address: `finmentor.hundredth217@aleeas.com`.
+- [ ] Review and publish infrastructure log retention details for Render and Vercel.
+- [ ] Confirm Groq terms and document the current data processing terms and retention policy.
+- [ ] Obtain final legal review and sign-off from a licensed Panamanian attorney before monetization.

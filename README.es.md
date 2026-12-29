@@ -108,6 +108,8 @@ Seis situaciones cotidianas de dinero, un solo espacio privado. Empieza con un p
 | **Interruptor Solo local** | Tus registros permanecen en tu navegador. Activa **Solo en este equipo** cuando quieras para pausar consultas en línea del Tutor. |
 | **Simulaciones educativas** | No ofrece asesoría financiera, fiscal, legal ni de inversión regulada. |
 
+[Base de privacidad y notas de Ley 81](docs/PRIVACY_LEY_81_PANAMA.md) · Contacto: finmentor.hundredth217@aleeas.com
+
 <p align="center"><img src="docs/assets/readme/divider.svg" alt="" width="100%"></p>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/dot-coral-dark.svg"><img src="docs/assets/readme/dot-coral-light.svg" alt="" width="11" height="15"></picture>&nbsp;Para desarrolladores
